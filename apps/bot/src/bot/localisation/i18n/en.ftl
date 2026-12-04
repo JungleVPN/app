@@ -68,29 +68,15 @@ main-text =
 
 setup-prompt-text =
     🌴 Welcome to the <code>Jungle</code>, <b>{ $username }</b>!
-    I’m @Ramazzaniii, the creator of <code>JungleVPN</code> 🌴
 
-    To get started, open the app and get your subscription 🙂
+    To get started, open the app or use the buttons bellow 🙂
 
-
-    My contacts:
-    <blockquote>
-        <code>Telegram</code>: @Ramazzaniii
-        <code>Channel</code>: @In_The_Jungle
-        <code>LinkedIn</code>: <a href="https://www.linkedin.com/in/ramazan-ittiev/">Link</a>
-    </blockquote>
 
 donate-text =
     Thank you for wanting to support the project 💙
 
     If you have ideas, thoughts, or any feedback — feel free to reach out, I’ll be happy to hear from you 🙂
 
-    My contacts:
-    <blockquote>
-        <code>Telegram</code>: @Ramazzaniii
-        <code>Channel</code>: @In_The_Jungle
-        <code>LinkedIn</code>: <a href="https://www.linkedin.com/in/ramazan-ittiev/">Link</a>
-    </blockquote>
 
 
 
@@ -443,7 +429,6 @@ support-text =
 
 invitation-text =
     Hello, my freind!
-    I’m @Ramazzaniii, the creator of <code>JungleVPN</code> 🌴
 
     You have been invited to the <b>Jungle</b> by <b>{ $username }</b> 🌴
 

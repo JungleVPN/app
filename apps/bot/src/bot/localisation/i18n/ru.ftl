@@ -62,30 +62,14 @@ main-text =
 
 setup-prompt-text =
     🌴 Добро пожаловать в <b>Jungle</b>, <b>{ $username }</b>!
-    Я @Ramazzaniii, автор проекта <code>JungleVPN</code> 🌴
 
-    Чтобы начать, открой mini app и подключайся 🙂
-
-
-    My contacts:
-    <blockquote>
-        <code>Telegram</code>: @Ramazzaniii
-        <code>Channel</code>: @In_The_Jungle
-        <code>LinkedIn</code>: <a href="https://www.linkedin.com/in/ramazan-ittiev/">Link</a>
-    </blockquote>
+    Чтобы начать, открой mini app и или используй кнопки ниже 🙂
 
 
 donate-text =
     Спасибо за желание поддержать проект! 💙
 
     Если есть идеи, мысли или просто фидбек — пиши, буду рад 🙂
-
-    Мои контакты:
-    <blockquote>
-        <code>Telegram</code>: @Ramazzaniii
-        <code>Канал</code>: @In_The_Jungle
-        <code>LinkedIn</code>: <a href="https://www.linkedin.com/in/ramazan-ittiev/">Ссылка</a>
-    </blockquote>
 
 
 devices-text =
@@ -421,7 +405,6 @@ support-text =
 
 invitation-text =
     Привет, мой друг!
-    Я @Ramazzaniii, автор проекта <code>JungleVPN</code> 🌴
 
     Тебя пригласил в <b>Jungle</b>, <b>{ $username }</b>
 
