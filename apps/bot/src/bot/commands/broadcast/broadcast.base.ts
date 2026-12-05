@@ -16,12 +16,16 @@ import { RemnaService } from '@remna/remna.service';
 import { mockBroadcastUserDto } from '@shared/mock-data';
 import { UserDto } from '@workspace/types';
 
+// Telegram allows roughly 30 messages per second per bot. Stay at half so replies
+// to users keep flowing while a broadcast is running.
+export const BROADCAST_MAX_SENDS_PER_SECOND = 15;
+
 export abstract class BroadcastBase {
   protected successCount = 0;
   protected failureCount = 0;
   protected errorMessages: string[] = [];
 
-  private readonly BATCH_SIZE = 25;
+  private readonly BATCH_SIZE = BROADCAST_MAX_SENDS_PER_SECOND;
   private readonly DELAY_MS = 1050;
 
   protected constructor(

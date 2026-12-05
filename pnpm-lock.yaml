@@ -96,6 +96,9 @@ importers:
 
   apps/bot:
     dependencies:
+      '@grammyjs/auto-retry':
+        specifier: ^2.0.2
+        version: 2.0.2(grammy@1.42.0)
       '@grammyjs/i18n':
         specifier: ^1.1.2
         version: 1.1.2(grammy@1.42.0)
@@ -1478,6 +1481,12 @@ packages:
 
   '@formatjs/intl-localematcher@0.6.2':
     resolution: {integrity: sha512-XOMO2Hupl0wdd172Y06h6kLpBz6Dv+J4okPLl4LPtzbr8f66WbIoy4ev98EBuZ6ZK4h5ydTN6XneT4QVpD7cdA==}
+
+  '@grammyjs/auto-retry@2.0.2':
+    resolution: {integrity: sha512-b4A4p5jlYDiQtW0c0FXYe11WMkYoiW+5rvOaDMCOk1h7Pu2SDl7B7gmFF8cthWCx2+M2nWLOsBxAgbBG4kKWYg==}
+    engines: {node: '>=12.20.0 || >=14.13.1'}
+    peerDependencies:
+      grammy: ^1.10.0
 
   '@grammyjs/i18n@1.1.2':
     resolution: {integrity: sha512-PcK06mxuDDZjxdZ5HywBhr+erEITsR816KP4DNIDDds1jpA45pfz/nS9FdZmzF8H6lMyPix3mV5WL1rT4q+BuA==}
@@ -6810,6 +6819,13 @@ snapshots:
   '@formatjs/intl-localematcher@0.6.2':
     dependencies:
       tslib: 2.8.1
+
+  '@grammyjs/auto-retry@2.0.2(grammy@1.42.0)':
+    dependencies:
+      debug: 4.4.3
+      grammy: 1.42.0
+    transitivePeerDependencies:
+      - supports-color
 
   '@grammyjs/i18n@1.1.2(grammy@1.42.0)':
     dependencies:

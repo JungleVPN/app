@@ -28,12 +28,13 @@ function buildSession(): SessionData {
 function buildCtx(
   match = '',
   setChatMenuButton: () => Promise<unknown> = () => Promise.resolve(undefined),
+  react: () => Promise<unknown> = () => Promise.resolve(undefined),
 ): BotContext {
   return {
     from: { id: 777_000, language_code: 'en' },
     match,
     session: buildSession(),
-    react: vi.fn().mockResolvedValue(undefined),
+    react,
     reply: vi.fn().mockResolvedValue(undefined),
     t: vi.fn().mockReturnValue('text'),
     api: {
@@ -183,5 +184,49 @@ describe('StartCommand.handle — menu button failure', () => {
 
     expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
     expect(mainMenu.build).toHaveBeenCalled();
+  });
+});
+
+describe('StartCommand.handle — reaction failure', () => {
+  const refusedReaction = () => Promise.reject(new Error('429: Too Many Requests'));
+
+  it('still greets the user when Telegram refuses the reaction', async () => {
+    const { command, mainMenu } = buildCommand();
+    const ctx = buildCtx('', undefined, refusedReaction);
+
+    await command.handle(ctx);
+
+    expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
+    expect(mainMenu.build).toHaveBeenCalled();
+  });
+
+  it('does not leak an unhandled rejection when Telegram refuses the reaction', async () => {
+    const { command } = buildCommand();
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', record);
+
+    await command.handle(buildCtx('', undefined, refusedReaction));
+    await new Promise((resolve) => setImmediate(resolve));
+    process.off('unhandledRejection', record);
+
+    expect(unhandled).toEqual([]);
+  });
+
+  it('does not wait for the reaction before answering', async () => {
+    const { command } = buildCommand();
+    const ctx = buildCtx('', undefined, () => new Promise(() => undefined));
+
+    await command.handle(ctx);
+
+    expect(ctx.reply).toHaveBeenCalled();
+  });
+
+  it('still records the start when the reaction fails', async () => {
+    const { command, analyticsService } = buildCommand();
+
+    await command.handle(buildCtx('', undefined, refusedReaction));
+
+    expect(analyticsService.trackBotStarted).toHaveBeenCalled();
   });
 });

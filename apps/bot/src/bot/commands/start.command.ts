@@ -4,6 +4,7 @@ import { MainMenuService } from '@bot/navigation/features/main/main.service';
 import { isValidUsername, withReferral } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
+import { redactBotToken } from '@utils/redact';
 import { decodeStartPayload } from '@utils/url';
 import { Bot } from 'grammy';
 import { AnalyticsService } from '../../analytics/analytics.service';
@@ -22,7 +23,9 @@ export class StartCommand {
   }
 
   async handle(ctx: BotContext): Promise<void> {
-    await ctx.react('❤');
+    ctx.react('❤').catch((error: unknown) => {
+      console.warn('Could not react to /start:', redactBotToken(error));
+    });
     if (!ctx.from?.id) return;
 
     ctx.session.userId = undefined;

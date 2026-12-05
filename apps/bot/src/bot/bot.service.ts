@@ -14,6 +14,7 @@ import { serializePerChat, sessionKey } from '@bot/middleware/serialize-per-chat
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
 import { MenuTree } from '@bot/navigation/menu.tree';
 import { PollService } from '@bot/poll/poll.service';
+import { installTelegramRetries } from '@bot/telegram-retries';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { redactBotToken } from '@utils/redact';
 import { Bot, GrammyError, HttpError, session } from 'grammy';
@@ -44,6 +45,8 @@ export class BotService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    installTelegramRetries(this.bot);
+
     rateLimitPerUser(this.bot, {
       ...USER_RATE_LIMIT,
       exemptUserIds: [Number(process.env.TELEGRAM_ADMIN_ID)],

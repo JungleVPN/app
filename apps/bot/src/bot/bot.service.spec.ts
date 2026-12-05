@@ -18,16 +18,21 @@ type Registrar = { register: (bot: Bot<BotContext>) => void };
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const TOKEN = '1234567890:AAHexampleExampleExampleExample_12345';
 
+type Transport = (method: string) => unknown;
+
 async function setup({
   adminId = '999',
   handlerError,
+  transport = () => ({ ok: true, result: true }),
 }: {
   adminId?: string;
   handlerError?: unknown;
+  transport?: Transport;
 } = {}) {
   vi.stubEnv('TELEGRAM_BOT_TOKEN', '1:test');
   vi.stubEnv('TELEGRAM_ADMIN_ID', adminId);
@@ -59,12 +64,17 @@ async function setup({
     noop as never,
   );
   service.bot.botInfo = offlineBotInfo;
+  const apiCalls: string[] = [];
+  service.bot.api.config.use((_prev, method) => {
+    apiCalls.push(method);
+    return Promise.resolve(transport(method) as never);
+  });
   await service.onModuleInit();
 
   const sendMessage = (fromId: number, chat: NonChannelChat = privateChat) =>
     service.bot.handleUpdate(textMessageUpdate({ chat, text: 'hi', fromId }));
 
-  return { service, handled, sendMessage };
+  return { service, handled, sendMessage, apiCalls };
 }
 
 describe('BotService update pipeline', () => {
@@ -132,5 +142,69 @@ describe('BotService update pipeline', () => {
 
     expect(log).toHaveBeenCalled();
     expect(inspect(log.mock.calls, { depth: 10 })).not.toContain(TOKEN);
+  });
+});
+
+describe('BotService Telegram flood handling', () => {
+  const floodWait = (retryAfter: number) => ({
+    ok: false,
+    error_code: 429,
+    description: 'Too Many Requests',
+    parameters: { retry_after: retryAfter },
+  });
+
+  it('waits out a short flood wait and retries the call', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const responses = [floodWait(1), { ok: true, result: true }];
+    const { service, apiCalls } = await setup({ transport: () => responses.shift() });
+
+    const answered = service.bot.api.answerPreCheckoutQuery('checkout-1', true);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(answered).resolves.toBe(true);
+    expect(apiCalls).toEqual(['answerPreCheckoutQuery', 'answerPreCheckoutQuery']);
+  });
+
+  it('does not hold a call for a long flood wait that would outlive a payment deadline', async () => {
+    const { service, apiCalls } = await setup({ transport: () => floodWait(60) });
+
+    await expect(service.bot.api.answerPreCheckoutQuery('checkout-1', true)).rejects.toBeInstanceOf(
+      GrammyError,
+    );
+    expect(apiCalls).toHaveLength(1);
+  });
+
+  it('gives up after a few flood waits instead of retrying forever', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const { service, apiCalls } = await setup({ transport: () => floodWait(1) });
+
+    const answered = service.bot.api
+      .answerPreCheckoutQuery('checkout-1', true)
+      .catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(await answered).toBeInstanceOf(GrammyError);
+    expect(apiCalls.length).toBeLessThanOrEqual(3);
+  });
+
+  it('does not retry a server error, which could duplicate a message that was delivered', async () => {
+    const { service, apiCalls } = await setup({
+      transport: () => ({ ok: false, error_code: 502, description: 'Bad Gateway' }),
+    });
+
+    await expect(service.bot.api.sendMessage(1, 'hi')).rejects.toBeInstanceOf(GrammyError);
+    expect(apiCalls).toHaveLength(1);
+  });
+
+  it('surfaces a network failure instead of retrying forever and holding the handler', async () => {
+    const failure = new HttpError('Network request failed', new Error('ECONNRESET'));
+    const { service, apiCalls } = await setup({
+      transport: () => {
+        throw failure;
+      },
+    });
+
+    await expect(service.bot.api.sendMessage(1, 'hi')).rejects.toBe(failure);
+    expect(apiCalls).toHaveLength(1);
   });
 });
