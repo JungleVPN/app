@@ -6,7 +6,7 @@ import { RouterProvider } from 'react-router';
 import '@/assets/globals.css';
 
 import { AnalyticsApiProvider, ApiProvider } from '@workspace/core/api';
-import { AppRoutesProvider, PaymentsApiProvider } from '@workspace/core/runtime';
+import { AppRoutesProvider, PaymentsApiProvider, SupabaseProvider } from '@workspace/core/runtime';
 import {
   captureAttribution,
   captureReferral,
@@ -17,6 +17,7 @@ import { analyticsClient } from '@/api/analytics';
 import { paymentsApi } from '@/api/payments.ts';
 import { backendClient } from '@/api/remnawave';
 import { ensureTelegramLaunchParams } from '@/lib/ensure-telegram-launch-params';
+import { createClient } from '@/lib/supabase';
 import { initTma } from '@/lib/tma-sdk';
 import { router } from '@/router';
 
@@ -74,7 +75,9 @@ void (async () => {
           <PaymentsApiProvider api={paymentsApi}>
             <AnalyticsApiProvider client={analyticsClient}>
               <ApiProvider client={backendClient}>
-                <RouterProvider router={router} />
+                <SupabaseProvider getClient={createClient}>
+                  <RouterProvider router={router} />
+                </SupabaseProvider>
               </ApiProvider>
             </AnalyticsApiProvider>
           </PaymentsApiProvider>

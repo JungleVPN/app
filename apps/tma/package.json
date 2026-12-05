@@ -12,8 +12,8 @@
     "lint": "biome check ./src"
   },
   "dependencies": {
-    "serve": "^14.2.4",
     "@heroui/styles": "^3.0.3",
+    "@supabase/supabase-js": "^2.103.3",
     "@tma.js/sdk-react": "^3.0.19",
     "@workspace/core": "workspace:*",
     "@workspace/types": "workspace:*",
@@ -24,6 +24,7 @@
     "react-dom": "^19.1.1",
     "react-i18next": "^15.0.0",
     "react-router": "^7.14.1",
+    "serve": "^14.2.4",
     "zustand": "^5.0.9"
   },
   "devDependencies": {

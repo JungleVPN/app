@@ -280,7 +280,11 @@
     "features_title": "Incluido en la suscripción",
     "feature_devices": "VPN para todos tus dispositivos",
     "feature_traffic": "Tráfico ilimitado. Servidores rápidos",
-    "feature_support": "Atención al cliente 24\/7"
+    "feature_support": "Atención al cliente 24\/7",
+    "code_title": "Este correo ya tiene una cuenta",
+    "code_description": "Te enviamos un código de 6 dígitos para confirmar que es tuyo:",
+    "error_email_linked_to_other_telegram": "Este correo está vinculado a otra cuenta de Telegram. Usa otro correo o contacta con soporte.",
+    "error_code_not_sent": "No se pudo enviar el código. Inténtalo de nuevo en un minuto."
   },
   "terms": {
     "pageTitle": "Condiciones de uso",

@@ -280,7 +280,11 @@
     "features_title": "Aboneliğe dahil olanlar",
     "feature_devices": "Tüm cihazlarınız için VPN",
     "feature_traffic": "Sınırsız trafik. Hızlı sunucular",
-    "feature_support": "7\/24 güler yüzlü destek"
+    "feature_support": "7\/24 güler yüzlü destek",
+    "code_title": "Bu e-postanın zaten bir hesabı var",
+    "code_description": "Sana ait olduğunu doğrulamak için 6 haneli bir kod gönderdik:",
+    "error_email_linked_to_other_telegram": "Bu e-posta başka bir Telegram hesabına bağlı. Farklı bir e-posta kullan veya destekle iletişime geç.",
+    "error_code_not_sent": "Kod gönderilemedi. Lütfen bir dakika sonra tekrar dene."
   },
   "terms": {
     "pageTitle": "Kullanım Koşulları",

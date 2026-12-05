@@ -280,7 +280,11 @@
     "features_title": "Termasuk dalam langganan",
     "feature_devices": "VPN untuk semua perangkat Anda",
     "feature_traffic": "Trafik tak terbatas. Server cepat",
-    "feature_support": "Layanan dukungan ramah 24\/7"
+    "feature_support": "Layanan dukungan ramah 24\/7",
+    "code_title": "Email ini sudah memiliki akun",
+    "code_description": "Kami mengirim kode 6 digit untuk memastikan email ini milikmu:",
+    "error_email_linked_to_other_telegram": "Email ini terhubung ke akun Telegram lain. Gunakan email lain atau hubungi dukungan.",
+    "error_code_not_sent": "Kode tidak dapat dikirim. Coba lagi dalam satu menit."
   },
   "terms": {
     "pageTitle": "Ketentuan Penggunaan",

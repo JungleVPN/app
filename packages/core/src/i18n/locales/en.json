@@ -280,7 +280,11 @@
     "features_title": "Included in the subscription",
     "feature_devices": "VPN for all your devices",
     "feature_traffic": "Unlimited traffic. Fast servers",
-    "feature_support": "Friendly support 24/7"
+    "feature_support": "Friendly support 24/7",
+    "code_title": "This email already has an account",
+    "code_description": "We sent a 6-digit code to confirm it is yours:",
+    "error_email_linked_to_other_telegram": "This email is linked to another Telegram account. Use a different email or contact support.",
+    "error_code_not_sent": "Could not send the code. Please try again in a minute."
   },
   "terms": {
     "pageTitle": "Terms of Use",

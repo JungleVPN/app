@@ -280,7 +280,11 @@
     "features_title": "Incluído na assinatura",
     "feature_devices": "VPN para todos os seus dispositivos",
     "feature_traffic": "Tráfego ilimitado. Servidores rápidos",
-    "feature_support": "Suporte atencioso 24 horas por dia, 7 dias por semana"
+    "feature_support": "Suporte atencioso 24 horas por dia, 7 dias por semana",
+    "code_title": "Este e-mail já tem uma conta",
+    "code_description": "Enviamos um código de 6 dígitos para confirmar que ele é seu:",
+    "error_email_linked_to_other_telegram": "Este e-mail está vinculado a outra conta do Telegram. Use outro e-mail ou fale com o suporte.",
+    "error_code_not_sent": "Não foi possível enviar o código. Tente novamente em um minuto."
   },
   "terms": {
     "pageTitle": "Termos de Uso",

@@ -104,3 +104,7 @@ export type NodeStatDto = {
   memoryTotal: number | null;
   cpuLoad: number | null;
 };
+
+export const EMAIL_VERIFICATION_REQUIRED_CODE = 'email_verification_required';
+export const EMAIL_LINKED_TO_OTHER_TELEGRAM_CODE = 'email_linked_to_other_telegram';
+export const EMAIL_IN_USE_CODE = 'email_in_use';

@@ -1,7 +1,11 @@
 import { backButton, type User } from '@tma.js/sdk-react';
+import {
+  EMAIL_LINKED_TO_OTHER_TELEGRAM_CODE,
+  EMAIL_VERIFICATION_REQUIRED_CODE,
+} from '@workspace/types';
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAnalyticsApi, useRemnawaveApi } from '../../../api';
+import { ApiClientError, useAnalyticsApi, useRemnawaveApi } from '../../../api';
 import { useNavigation } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
 import { useAuthStoreActions, useAuthStoreInfo, usePlatformStore } from '../../../stores';
@@ -18,6 +22,16 @@ import {
   trackEmailStepViewed,
   validateEmail,
 } from '../../../utils';
+import { useEmailCode } from '../emailCode/useEmailCode';
+
+type ConnectStep = 'email' | 'code';
+
+const conflictCode = (err: unknown): string | null => {
+  if (!(err instanceof ApiClientError) || err.status !== 409) return null;
+  const { data } = err;
+  if (typeof data !== 'object' || data === null || !('code' in data)) return null;
+  return typeof data.code === 'string' ? data.code : null;
+};
 
 export function useConnectEmail() {
   const { profileSubscriptionPath, authGateRedirectPath } = useAppRoutes();
@@ -29,6 +43,7 @@ export function useConnectEmail() {
   const [error, setError] = useState<string | null>(null);
   const [hasError, setHasError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [step, setStep] = useState<ConnectStep>('email');
   const { authUser, rmnUser, tgUser, loading } = useAuthStoreInfo();
   const { setRmnUser } = useAuthStoreActions();
   const { platformType } = usePlatformStore();
@@ -158,9 +173,10 @@ export function useConnectEmail() {
   //
   // If no account exists yet: create one with both email and telegramId so the user
   // can access their subscription from both Telegram and the web.
-  const submitTelegramUser = async (tgUser: User) => {
+  const submitTelegramUser = async (tgUser: User, loginToken?: string) => {
     const user = await remnawaveApi.connectEmail(email, {
       inviterId: getReferralUserId() ?? undefined,
+      ...(loginToken ? { loginToken } : {}),
     });
 
     setRmnUser(user ?? null);
@@ -177,6 +193,42 @@ export function useConnectEmail() {
     }
 
     navigate(profileSubscriptionPath);
+  };
+
+  const showError = (message: string) => {
+    setError(message);
+    setHasError(true);
+  };
+
+  const emailCode = useEmailCode({
+    email,
+    createUser: true,
+    countdownAtStart: false,
+    needsLoginToken: true,
+    unexpectedError: t('connectEmailPage.error_failed_to_create'),
+    resendError: () => t('connectEmailPage.error_code_not_sent'),
+    onVerified: async (loginToken) => {
+      if (tgUser) await submitTelegramUser(tgUser, loginToken);
+    },
+  });
+
+  const handleConnectRefusal = async (err: unknown) => {
+    const code = conflictCode(err);
+    if (code === EMAIL_LINKED_TO_OTHER_TELEGRAM_CODE) {
+      showError(t('connectEmailPage.error_email_linked_to_other_telegram'));
+      return;
+    }
+    if (code !== EMAIL_VERIFICATION_REQUIRED_CODE) {
+      showError(t('connectEmailPage.error_failed_to_create'));
+      return;
+    }
+    const { error: sendError } = await emailCode.requestCode();
+    if (sendError) {
+      showError(t('connectEmailPage.error_code_not_sent'));
+      return;
+    }
+    emailCode.restartCountdown();
+    setStep('code');
   };
 
   const handleSubmit = async (e: SyntheticEvent) => {
@@ -197,12 +249,18 @@ export function useConnectEmail() {
         trackEmailStepSubmitted({ days: null });
         await submitTelegramUser(tgUser);
       }
-    } catch {
-      setError(t('connectEmailPage.error_failed_to_create'));
-      setHasError(true);
+    } catch (err) {
+      await handleConnectRefusal(err);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleChangeEmail = () => {
+    setStep('email');
+    emailCode.reset();
+    setError('');
+    setHasError(false);
   };
 
   const isConnecting =
@@ -213,15 +271,23 @@ export function useConnectEmail() {
     setConnectAttempt((attempt) => attempt + 1);
   };
 
+  const onCodeStep = step === 'code';
+
   return {
     email,
-    error,
-    hasError,
-    isLoading,
+    error: onCodeStep ? emailCode.error : error,
+    hasError: onCodeStep ? emailCode.error !== null : hasError,
+    isLoading: isLoading || emailCode.loading,
     isConnecting,
     connectFailed,
     retryConnect,
     handleEmailChange,
     handleSubmit,
+    step,
+    otp: emailCode.otp,
+    resendTimer: emailCode.timer,
+    handleOtpChange: emailCode.handleOtpChange,
+    handleResend: emailCode.handleResend,
+    handleChangeEmail,
   };
 }

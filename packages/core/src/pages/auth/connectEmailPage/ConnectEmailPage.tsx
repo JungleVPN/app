@@ -3,11 +3,71 @@ import { IconArrowRight, IconCheck, IconMail } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { LoadError, Loading } from '../../../components';
 import { Block, Paragraph } from '../../../ui';
+import { EmailCodeForm } from '../emailCode/EmailCodeForm';
 import styles from './connectEmailPage.module.css';
 import { useConnectEmail } from './useConnectEmail';
 
+type CodeStepProps = Pick<
+  ReturnType<typeof useConnectEmail>,
+  | 'email'
+  | 'otp'
+  | 'error'
+  | 'hasError'
+  | 'isLoading'
+  | 'resendTimer'
+  | 'handleOtpChange'
+  | 'handleResend'
+  | 'handleChangeEmail'
+>;
+
+function CodeStep({
+  email,
+  otp,
+  error,
+  hasError,
+  isLoading,
+  resendTimer,
+  handleOtpChange,
+  handleResend,
+  handleChangeEmail,
+}: CodeStepProps) {
+  const { t } = useTranslation();
+
+  return (
+    <Form
+      className={'px-4 pt-2'}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleOtpChange(otp);
+      }}
+    >
+      <Block className={'p-4'}>
+        <div className='flex flex-col items-center gap-2'>
+          <Paragraph>{t('connectEmailPage.code_title')}</Paragraph>
+          <Description className='text-center'>
+            {t('connectEmailPage.code_description')}
+          </Description>
+          <strong>{email}</strong>
+
+          {hasError ? <Description className='text-center text-danger'>{error}</Description> : null}
+
+          <EmailCodeForm
+            otp={otp}
+            timer={resendTimer}
+            loading={isLoading}
+            onOtpChange={handleOtpChange}
+            onResend={handleResend}
+            onChangeEmail={handleChangeEmail}
+          />
+        </div>
+      </Block>
+    </Form>
+  );
+}
+
 export default function ConnectEmailPage() {
   const { t } = useTranslation();
+  const connect = useConnectEmail();
   const {
     email,
     error,
@@ -18,10 +78,11 @@ export default function ConnectEmailPage() {
     retryConnect,
     handleEmailChange,
     handleSubmit,
-  } = useConnectEmail();
+  } = connect;
 
   if (isConnecting) return <Loading />;
   if (connectFailed) return <LoadError reason='connect_email_to_tg' onRetry={retryConnect} />;
+  if (connect.step === 'code') return <CodeStep {...connect} />;
 
   const features = [
     t('connectEmailPage.feature_devices'),

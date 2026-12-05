@@ -280,7 +280,11 @@
     "features_title": "مشمول في الاشتراك",
     "feature_devices": "VPN لجميع أجهزتك",
     "feature_traffic": "حركة مرور غير محدودة. خوادم سريعة",
-    "feature_support": "دعم فني ودود على مدار الساعة"
+    "feature_support": "دعم فني ودود على مدار الساعة",
+    "code_title": "هذا البريد الإلكتروني لديه حساب بالفعل",
+    "code_description": "أرسلنا رمزًا من 6 أرقام لتأكيد أن البريد يخصك:",
+    "error_email_linked_to_other_telegram": "هذا البريد مرتبط بحساب Telegram آخر. استخدم بريدًا آخر أو تواصل مع الدعم.",
+    "error_code_not_sent": "تعذّر إرسال الرمز. حاول مرة أخرى بعد دقيقة."
   },
   "terms": {
     "pageTitle": "شروط الاستخدام",

@@ -1,8 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { User } from '@tma.js/sdk-react';
-import type { CreateUserResponseDto } from '@workspace/types';
+import {
+  type CreateUserResponseDto,
+  EMAIL_LINKED_TO_OTHER_TELEGRAM_CODE,
+  EMAIL_VERIFICATION_REQUIRED_CODE,
+} from '@workspace/types';
 import type { SyntheticEvent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiClientError } from '../../../../api';
 import { useConnectEmail } from '../useConnectEmail';
 
 const {
@@ -23,6 +28,8 @@ const {
   mockCurrentScope,
   mockTrackEmailStepViewed,
   mockTrackEmailStepSubmitted,
+  mockSignInWithOtp,
+  mockVerifyOtp,
 } = vi.hoisted(() => ({
   mockBackButtonHide: vi.fn(),
   mockConnectEmail: vi.fn(),
@@ -41,6 +48,8 @@ const {
   mockCurrentScope: vi.fn(),
   mockTrackEmailStepViewed: vi.fn(),
   mockTrackEmailStepSubmitted: vi.fn(),
+  mockSignInWithOtp: vi.fn(),
+  mockVerifyOtp: vi.fn(),
 }));
 
 vi.mock('@tma.js/sdk-react', () => ({
@@ -51,7 +60,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../../../../api', () => ({
+vi.mock('../../../../api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../api')>()),
   useRemnawaveApi: () => ({
     connectEmail: mockConnectEmail,
     upsertMyMetadata: mockUpsertMyMetadata,
@@ -69,6 +79,9 @@ vi.mock('../../../../runtime', () => ({
   useAppRoutes: () => ({
     profileSubscriptionPath: '/profile/subscription',
     authGateRedirectPath: '/login',
+  }),
+  useSupabaseClient: () => ({
+    auth: { signInWithOtp: mockSignInWithOtp, verifyOtp: mockVerifyOtp },
   }),
 }));
 
@@ -580,6 +593,273 @@ describe('useConnectEmail', () => {
       expect(mockClearReferral).toHaveBeenCalledTimes(1);
       expect(mockClearAttribution).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription');
+    });
+  });
+
+  describe('telegram flow: email that already has an account', () => {
+    const OWNER_EMAIL = 'owner@example.com';
+
+    const conflict = (code: string) =>
+      new ApiClientError({
+        status: 409,
+        message: 'Request failed: POST /users/connect/email (409)',
+        path: '/users/connect/email',
+        data: { code, message: 'conflict' },
+      });
+
+    const sessionFor = (accessToken: string) => ({
+      data: { session: { access_token: accessToken }, user: { email: OWNER_EMAIL } },
+      error: null,
+    });
+
+    const submitEmail = async (email: string) => {
+      setAuthState({ tgUser: createTgUser({ id: 777 }) });
+      setPlatform('telegram');
+      mockGetAttribution.mockReturnValue(null);
+      mockSignInWithOtp.mockResolvedValue({ data: {}, error: null });
+      const hook = renderHook(() => useConnectEmail());
+      act(() => {
+        hook.result.current.handleEmailChange(email);
+      });
+      await act(async () => {
+        await hook.result.current.handleSubmit(submitEvent());
+      });
+      return hook;
+    };
+
+    const askedForCode = async () => {
+      mockConnectEmail.mockRejectedValueOnce(conflict(EMAIL_VERIFICATION_REQUIRED_CODE));
+      return submitEmail(OWNER_EMAIL);
+    };
+
+    const enterCode = async (
+      result: Awaited<ReturnType<typeof submitEmail>>['result'],
+      code: string,
+    ) => {
+      await act(async () => {
+        await result.current.handleOtpChange(code);
+      });
+    };
+
+    it('links a new email straight away, without sending a code', async () => {
+      mockConnectEmail.mockResolvedValue(createRemnaUser({ telegramId: 777 }));
+
+      const { result } = await submitEmail('new@example.com');
+
+      expect(mockSignInWithOtp).not.toHaveBeenCalled();
+      expect(result.current.step).toBe('email');
+      expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription');
+    });
+
+    it('sends a login code to the email when its account needs proof of ownership', async () => {
+      const { result } = await askedForCode();
+
+      expect(mockSignInWithOtp).toHaveBeenCalledWith({
+        email: OWNER_EMAIL,
+        options: { shouldCreateUser: true },
+      });
+      expect(result.current.step).toBe('code');
+      expect(result.current.hasError).toBe(false);
+      expect(mockSetRmnUser).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it('links the account with the login token once the code is confirmed', async () => {
+      const { result } = await askedForCode();
+      mockVerifyOtp.mockResolvedValue(sessionFor('login-token'));
+      mockConnectEmail.mockResolvedValue(createRemnaUser({ id: 42, telegramId: 777 }));
+
+      await enterCode(result, '123456');
+
+      expect(mockVerifyOtp).toHaveBeenCalledWith({
+        email: OWNER_EMAIL,
+        token: '123456',
+        type: 'email',
+      });
+      expect(mockConnectEmail).toHaveBeenLastCalledWith(OWNER_EMAIL, {
+        inviterId: undefined,
+        loginToken: 'login-token',
+      });
+      expect(mockSetRmnUser).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }));
+      expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription');
+    });
+
+    it('waits for every digit before checking the code', async () => {
+      const { result } = await askedForCode();
+
+      await enterCode(result, '12345');
+
+      expect(result.current.otp).toBe('12345');
+      expect(mockVerifyOtp).not.toHaveBeenCalled();
+    });
+
+    it('asks again when the code is wrong, without linking', async () => {
+      const { result } = await askedForCode();
+      mockVerifyOtp.mockResolvedValue({
+        data: { session: null, user: null },
+        error: new Error('Token has expired or is invalid'),
+      });
+
+      await enterCode(result, '000000');
+
+      expect(result.current).toMatchObject({
+        step: 'code',
+        otp: '',
+        error: 'confirm.error_invalid_code',
+        hasError: true,
+      });
+      expect(mockConnectEmail).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it('asks again when the code is accepted but no login token comes back', async () => {
+      const { result } = await askedForCode();
+      mockVerifyOtp.mockResolvedValue({ data: { session: null, user: null }, error: null });
+
+      await enterCode(result, '123456');
+
+      expect(result.current).toMatchObject({
+        step: 'code',
+        error: 'confirm.error_invalid_code',
+        hasError: true,
+      });
+      expect(mockConnectEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a failed link after a confirmed code', async () => {
+      const { result } = await askedForCode();
+      mockVerifyOtp.mockResolvedValue(sessionFor('login-token'));
+      mockConnectEmail.mockRejectedValueOnce(new Error('network down'));
+
+      await enterCode(result, '123456');
+
+      expect(result.current).toMatchObject({
+        step: 'code',
+        otp: '',
+        error: 'connectEmailPage.error_failed_to_create',
+        hasError: true,
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it('stays on the email step when the code cannot be sent', async () => {
+      mockConnectEmail.mockRejectedValueOnce(conflict(EMAIL_VERIFICATION_REQUIRED_CODE));
+      setAuthState({ tgUser: createTgUser({ id: 777 }) });
+      setPlatform('telegram');
+      mockSignInWithOtp.mockResolvedValue({ data: {}, error: new Error('rate limited') });
+      const { result } = renderHook(() => useConnectEmail());
+      act(() => {
+        result.current.handleEmailChange(OWNER_EMAIL);
+      });
+      await act(async () => {
+        await result.current.handleSubmit(submitEvent());
+      });
+
+      expect(result.current).toMatchObject({
+        step: 'email',
+        error: 'connectEmailPage.error_code_not_sent',
+        hasError: true,
+      });
+    });
+
+    it('explains when the email belongs to another Telegram account, without sending a code', async () => {
+      mockConnectEmail.mockRejectedValueOnce(conflict(EMAIL_LINKED_TO_OTHER_TELEGRAM_CODE));
+
+      const { result } = await submitEmail(OWNER_EMAIL);
+
+      expect(result.current).toMatchObject({
+        step: 'email',
+        error: 'connectEmailPage.error_email_linked_to_other_telegram',
+        hasError: true,
+      });
+      expect(mockSignInWithOtp).not.toHaveBeenCalled();
+    });
+
+    it('keeps the generic error for any other refusal', async () => {
+      mockConnectEmail.mockRejectedValueOnce(
+        new ApiClientError({ status: 409, message: 'conflict', data: null }),
+      );
+
+      const { result } = await submitEmail(OWNER_EMAIL);
+
+      expect(result.current).toMatchObject({
+        step: 'email',
+        error: 'connectEmailPage.error_failed_to_create',
+        hasError: true,
+      });
+      expect(mockSignInWithOtp).not.toHaveBeenCalled();
+    });
+
+    it('tells the user when a new code could not be sent', async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = await askedForCode();
+        for (const _ of Array.from({ length: 60 })) {
+          act(() => {
+            vi.advanceTimersByTime(1000);
+          });
+        }
+        mockSignInWithOtp.mockResolvedValue({ data: {}, error: new Error('rate limited') });
+
+        await act(async () => {
+          await result.current.handleResend();
+        });
+
+        expect(result.current).toMatchObject({
+          step: 'code',
+          error: 'connectEmailPage.error_code_not_sent',
+          hasError: true,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('goes back to the email step to change the address', async () => {
+      const { result } = await askedForCode();
+      await enterCode(result, '12');
+
+      act(() => {
+        result.current.handleChangeEmail();
+      });
+
+      expect(result.current).toMatchObject({ step: 'email', otp: '', email: OWNER_EMAIL });
+    });
+
+    it('resends the code only after the countdown ends', async () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = await askedForCode();
+        expect(result.current.resendTimer).toBe(60);
+
+        await act(async () => {
+          await result.current.handleResend();
+        });
+        expect(mockSignInWithOtp).toHaveBeenCalledTimes(1);
+
+        for (const _ of Array.from({ length: 60 })) {
+          act(() => {
+            vi.advanceTimersByTime(1000);
+          });
+        }
+        expect(result.current.resendTimer).toBe(0);
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(result.current.resendTimer).toBe(0);
+
+        await act(async () => {
+          await result.current.handleResend();
+        });
+        expect(mockSignInWithOtp).toHaveBeenCalledTimes(2);
+        expect(mockSignInWithOtp).toHaveBeenLastCalledWith({
+          email: OWNER_EMAIL,
+          options: { shouldCreateUser: true },
+        });
+        expect(result.current.resendTimer).toBe(60);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

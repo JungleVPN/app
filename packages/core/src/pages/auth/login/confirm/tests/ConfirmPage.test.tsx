@@ -1,12 +1,23 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import ConfirmPage from '../ConfirmPage';
 
-const { mockNavigate, mockVerifyOtp } = vi.hoisted(() => ({
+const {
+  mockNavigate,
+  mockVerifyOtp,
+  mockSignInWithOtp,
+  mockTrackResent,
+  mockTrackResendFailed,
+  mockTrackVerifyFailed,
+} = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockVerifyOtp: vi.fn(),
+  mockSignInWithOtp: vi.fn(),
+  mockTrackResent: vi.fn(),
+  mockTrackResendFailed: vi.fn(),
+  mockTrackVerifyFailed: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -24,16 +35,18 @@ vi.mock('../../../../../hooks', () => ({
 
 vi.mock('../../../../../runtime', () => ({
   useAppRoutes: () => ({ profileSubscriptionPath: '/profile/subscription' }),
-  useSupabaseClient: () => ({ auth: { verifyOtp: mockVerifyOtp } }),
+  useSupabaseClient: () => ({
+    auth: { verifyOtp: mockVerifyOtp, signInWithOtp: mockSignInWithOtp },
+  }),
 }));
 
 vi.mock('../../../../../utils', () => ({
   captureReferral: vi.fn(),
   trackLoginEmailChanged: vi.fn(),
-  trackLoginOtpResendFailed: vi.fn(),
-  trackLoginOtpResent: vi.fn(),
+  trackLoginOtpResendFailed: mockTrackResendFailed,
+  trackLoginOtpResent: mockTrackResent,
   trackLoginOtpVerified: vi.fn(),
-  trackLoginOtpVerifyFailed: vi.fn(),
+  trackLoginOtpVerifyFailed: mockTrackVerifyFailed,
 }));
 
 const verified = () => ({ data: {}, error: null });
@@ -92,6 +105,7 @@ describe('ConfirmPage', () => {
     expect(await screen.findByText('confirm.error_invalid_code')).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('a11y.otpCode').value).toBe('');
     expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockTrackVerifyFailed).toHaveBeenCalledWith(rejected().error);
   });
 
   it('keeps the code and lets the user retry when verification fails unexpectedly', async () => {
@@ -147,5 +161,64 @@ describe('ConfirmPage', () => {
     enterCode('740899');
 
     expect(mockVerifyOtp).not.toHaveBeenCalled();
+  });
+
+  describe('resending the code', () => {
+    const waitOutCountdown = () => {
+      for (const _ of Array.from({ length: 60 })) {
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+      }
+    };
+
+    const withFakeTimers = async (run: () => Promise<void> | void) => {
+      vi.useFakeTimers();
+      try {
+        await run();
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+
+    it('holds the resend button while the first code is still fresh', () => {
+      renderConfirm();
+
+      expect(
+        screen.getByRole('button', { name: 'confirm.resend_in' }).hasAttribute('disabled'),
+      ).toBe(true);
+    });
+
+    it('sends a new code to an existing login only, once the countdown ends', () =>
+      withFakeTimers(async () => {
+        mockSignInWithOtp.mockResolvedValue({ data: {}, error: null });
+        renderConfirm();
+        waitOutCountdown();
+
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'confirm.resend_otp' }));
+        });
+
+        expect(mockSignInWithOtp).toHaveBeenCalledWith({
+          email: 'user@example.com',
+          options: { shouldCreateUser: false },
+        });
+        expect(mockTrackResent).toHaveBeenCalledTimes(1);
+      }));
+
+    it('shows why a new code could not be sent', () =>
+      withFakeTimers(async () => {
+        const failure = new Error('Email rate limit exceeded');
+        mockSignInWithOtp.mockResolvedValue({ data: {}, error: failure });
+        renderConfirm();
+        waitOutCountdown();
+
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'confirm.resend_otp' }));
+        });
+
+        expect(screen.getByText('Email rate limit exceeded')).toBeTruthy();
+        expect(mockTrackResendFailed).toHaveBeenCalledWith(failure);
+      }));
   });
 });

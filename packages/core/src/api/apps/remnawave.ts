@@ -216,9 +216,9 @@ export function createRemnawaveApi(client: ApiClient) {
 
     /**
      * Links an email to the authenticated user's account. If a different
-     * account already owns the email, links the authenticated Telegram
-     * identity to that account instead and returns the linked account.
-     * Replaces the old getUserByEmail → updateUser(otherUuid) pattern.
+     * account already owns the email, the backend answers 409 unless the
+     * caller is Telegram and also proves the email with a login token; then
+     * it links the Telegram identity to that account and returns it.
      */
     async linkEmail(email: string): Promise<UpdateUserResponseDto | null> {
       return client.post<UpdateUserResponseDto>(apiRoutes.remnawave.meLinkEmail, { email });
@@ -228,15 +228,20 @@ export function createRemnawaveApi(client: ApiClient) {
      * Find-or-create the remnawave user for a TMA user providing their email.
      * Replaces the old initUser() → updateUser/createUser chain on the
      * subscription page. Requires X-Telegram-Init-Data header.
+     *
+     * Linking the Telegram identity to an existing account also needs
+     * `loginToken`, a Supabase session token for that email; without it the
+     * backend answers 409 `email_verification_required`.
      */
     async connectEmail(
       email: string,
-      options: { inviterId?: number } = {},
+      { loginToken, ...options }: { inviterId?: number; loginToken?: string } = {},
     ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
-      return client.post<CreateUserResponseDto>(apiRoutes.remnawave.connectEmail, {
-        email,
-        ...options,
-      });
+      return client.post<CreateUserResponseDto>(
+        apiRoutes.remnawave.connectEmail,
+        { email, ...options },
+        loginToken ? { headers: { Authorization: `Bearer ${loginToken}` } } : undefined,
+      );
     },
   };
 }
