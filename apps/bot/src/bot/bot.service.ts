@@ -8,6 +8,7 @@ import { StartCommand } from '@bot/commands/start.command';
 import { InlineQueryListener } from '@bot/listeners/inline-query.listener';
 import { TelegramStarsListener } from '@bot/listeners/telegram-stars.listener';
 import { LocalisationService } from '@bot/localisation/localisation.service';
+import { ignoreChatsBotHasLeft } from '@bot/middleware/ignore-left-chats';
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
 import { MenuTree } from '@bot/navigation/menu.tree';
 import { PollService } from '@bot/poll/poll.service';
@@ -40,6 +41,8 @@ export class BotService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    ignoreChatsBotHasLeft(this.bot);
+
     this.bot.use(
       session({
         initial: initialSession,
