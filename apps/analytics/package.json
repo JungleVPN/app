@@ -20,7 +20,6 @@
     "@nestjs/typeorm": "^10.0.2",
     "@workspace/database": "workspace:*",
     "@workspace/types": "workspace:*",
-    "googleapis": "^144.0.0",
     "pg": "^8.13.0",
     "posthog-node": "^5.46.1",
     "reflect-metadata": "^0.2.2",
