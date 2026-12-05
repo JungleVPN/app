@@ -15,8 +15,6 @@ vi.mock('../../../../../stores', () => ({
 }));
 vi.mock('../../../../../ui', () => ({
   Block: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
-vi.mock('../../../../../ui/Paragraph', () => ({
   Paragraph: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 
