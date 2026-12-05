@@ -6,6 +6,7 @@ import { parseTelegramInitData } from './telegram-init-data';
 export interface AnyCredentialRequest {
   authenticatedTelegramId?: number;
   authenticatedEmail?: string;
+  verifiedEmail?: string;
   headers: Record<string, string | string[] | undefined>;
 }
 
@@ -32,6 +33,7 @@ export class AnyCredentialGuard implements CanActivate {
       );
       const { telegramId } = parseTelegramInitData(initDataRaw, botToken, maxAge);
       req.authenticatedTelegramId = telegramId;
+      req.verifiedEmail = this.emailProvenByLoginToken(req);
       return true;
     }
 
@@ -44,6 +46,14 @@ export class AnyCredentialGuard implements CanActivate {
     }
 
     throw new UnauthorizedException('Authentication required');
+  }
+
+  private emailProvenByLoginToken(req: AnyCredentialRequest): string | undefined {
+    const authHeader = this.header(req, 'authorization');
+    if (!authHeader?.startsWith('Bearer ')) return undefined;
+
+    const publicKeyJwk = this.config.getOrThrow<string>('SUPABASE_JWT_PUBLIC_KEY');
+    return parseSupabaseJwt(authHeader.slice(7), publicKeyJwk).email;
   }
 
   private header(req: AnyCredentialRequest, name: string): string | undefined {

@@ -8,6 +8,7 @@ export interface AuthenticatedRequest {
   authenticatedUserId: number;
   authenticatedEmail?: string;
   authenticatedTelegramId?: number;
+  verifiedEmail?: string;
   headers: Record<string, string | string[] | undefined>;
 }
 
@@ -55,6 +56,7 @@ export class ClientUserGuard implements CanActivate {
 
     req.authenticatedUserId = userId;
     req.authenticatedTelegramId = telegramId;
+    req.verifiedEmail = this.emailProvenByLoginToken(req);
     return true;
   }
 
@@ -70,6 +72,14 @@ export class ClientUserGuard implements CanActivate {
     req.authenticatedUserId = userId;
     req.authenticatedEmail = email;
     return true;
+  }
+
+  private emailProvenByLoginToken(req: AuthenticatedRequest): string | undefined {
+    const authHeader = this.header(req, 'authorization');
+    if (!authHeader?.startsWith('Bearer ')) return undefined;
+
+    const publicKeyJwk = this.config.getOrThrow<string>('SUPABASE_JWT_PUBLIC_KEY');
+    return parseSupabaseJwt(authHeader.slice(7), publicKeyJwk).email;
   }
 
   private header(req: AuthenticatedRequest, name: string): string | undefined {

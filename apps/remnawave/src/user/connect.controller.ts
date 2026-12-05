@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
 import type { CreateUserResponseDto, UpdateUserResponseDto } from '@workspace/types';
 import { AnyCredentialGuard, type AnyCredentialRequest } from '../auth/any-credential.guard';
+import { assertTelegramMayClaim } from './email-ownership';
 import { UserService } from './user.service';
 
 /**
@@ -16,7 +17,9 @@ export class ConnectController {
    * Find-or-create the remnawave user for an authenticated client.
    *
    * TMA (X-Telegram-Init-Data):
-   *   1. Find by body.email — if found, link telegramId to it and return it.
+   *   1. Find by body.email — if found, link telegramId to it and return it, but only
+   *      when it has no other Telegram id and a login token in Authorization proves
+   *      the caller owns the email (409 otherwise).
    *   2. Find by telegramId — if found, save email on it and return it.
    *   3. Neither found — create a new account with both identifiers.
    *
@@ -32,7 +35,11 @@ export class ConnectController {
     @Req() req: AnyCredentialRequest,
     @Body() body: { email?: string; inviterId?: number },
   ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
-    const { authenticatedTelegramId: telegramId, authenticatedEmail: jwtEmail } = req;
+    const {
+      authenticatedTelegramId: telegramId,
+      authenticatedEmail: jwtEmail,
+      verifiedEmail,
+    } = req;
     const origin = this.header(req, 'origin');
 
     if (jwtEmail) {
@@ -41,7 +48,12 @@ export class ConnectController {
 
     if (telegramId) {
       const email = body.email ?? '';
-      return this.handleTelegramConnect(telegramId, email, body.inviterId);
+      return this.handleTelegramConnect({
+        telegramId,
+        email,
+        inviterId: body.inviterId,
+        verifiedEmail,
+      });
     }
 
     return null;
@@ -64,15 +76,22 @@ export class ConnectController {
     return this.userService.createUser({ email, inviterId, origin });
   }
 
-  private async handleTelegramConnect(
-    telegramId: number,
-    email: string,
-    inviterId?: number,
-  ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
+  private async handleTelegramConnect({
+    telegramId,
+    email,
+    inviterId,
+    verifiedEmail,
+  }: {
+    telegramId: number;
+    email: string;
+    inviterId?: number;
+    verifiedEmail?: string;
+  }): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
     if (email) {
       const emailUsers = await this.userService.getUserByEmail(email);
       const emailUser = this.first(emailUsers);
       if (emailUser) {
+        assertTelegramMayClaim(emailUser, { email, telegramId, verifiedEmail });
         return this.userService.updateUser({ id: emailUser.id, telegramId, email });
       }
     }

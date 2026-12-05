@@ -24,6 +24,7 @@ import { AuthenticatedUserId } from '../auth/authenticated-user.decorator';
 import type { AuthenticatedRequest } from '../auth/client-user.guard';
 import { ClientUserGuard } from '../auth/client-user.guard';
 import { HwidService } from '../hwid/hwid.service';
+import { assertTelegramMayClaim, emailInUse } from './email-ownership';
 import { UserService } from './user.service';
 
 /**
@@ -125,8 +126,9 @@ export class MeController {
    *
    * If a different account already owns the provided email, this endpoint
    * links the authenticated Telegram identity to that account and returns it
-   * (the active account changes). Otherwise the email is saved on the current
-   * account.
+   * (the active account changes) — only when that account has no other Telegram
+   * id and a login token in Authorization proves the caller owns the email.
+   * Anything else is a 409. An unused email is saved on the current account.
    */
   @Post('link-email')
   @HttpCode(HttpStatus.OK)
@@ -141,7 +143,13 @@ export class MeController {
     const emailUsers = await this.userService.getUserByEmail(body.email);
     const emailUser = emailUsers?.[0] ?? null;
 
-    if (emailUser && emailUser.id !== userId && telegramId) {
+    if (emailUser && emailUser.id !== userId) {
+      if (!telegramId) throw emailInUse();
+      assertTelegramMayClaim(emailUser, {
+        email: body.email,
+        telegramId,
+        verifiedEmail: req.verifiedEmail,
+      });
       return this.userService.updateUser({ id: emailUser.id, telegramId });
     }
 
