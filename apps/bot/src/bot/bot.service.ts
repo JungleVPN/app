@@ -9,10 +9,13 @@ import { InlineQueryListener } from '@bot/listeners/inline-query.listener';
 import { TelegramStarsListener } from '@bot/listeners/telegram-stars.listener';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { ignoreChatsBotHasLeft } from '@bot/middleware/ignore-left-chats';
+import { rateLimitPerUser, USER_RATE_LIMIT } from '@bot/middleware/rate-limit-per-user';
+import { serializePerChat, sessionKey } from '@bot/middleware/serialize-per-chat';
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
 import { MenuTree } from '@bot/navigation/menu.tree';
 import { PollService } from '@bot/poll/poll.service';
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { redactBotToken } from '@utils/redact';
 import { Bot, GrammyError, HttpError, session } from 'grammy';
 
 @Injectable()
@@ -41,14 +44,14 @@ export class BotService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    rateLimitPerUser(this.bot, {
+      ...USER_RATE_LIMIT,
+      exemptUserIds: [Number(process.env.TELEGRAM_ADMIN_ID)],
+    });
     ignoreChatsBotHasLeft(this.bot);
 
-    this.bot.use(
-      session({
-        initial: initialSession,
-        getSessionKey: (ctx) => ctx.chat?.id.toString() ?? ctx.from?.id.toString(),
-      }),
-    );
+    this.bot.use(serializePerChat());
+    this.bot.use(session({ initial: initialSession, getSessionKey: sessionKey }));
 
     this.bot.use(this.localService.i18n);
 
@@ -68,11 +71,11 @@ export class BotService implements OnModuleInit {
     this.bot.catch((err) => {
       const e = err.error;
       if (e instanceof GrammyError) {
-        console.log('GrammyError. Error in request:', e);
+        console.log('GrammyError. Error in request:', redactBotToken(e));
       } else if (e instanceof HttpError) {
-        console.log('HttpError. Could not contact Telegram:', e);
+        console.log('HttpError. Could not contact Telegram:', redactBotToken(e));
       } else {
-        console.log('Unknown error:', e);
+        console.log('Unknown error:', redactBotToken(e));
       }
     });
   }

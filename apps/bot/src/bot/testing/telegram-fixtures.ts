@@ -20,7 +20,7 @@ export const otherSupergroupChat: Chat.SupergroupChat = {
 
 const botUser: User = { id: 1, is_bot: true, first_name: 'Bot' };
 
-const botInfo: UserFromGetMe = {
+export const offlineBotInfo: UserFromGetMe = {
   ...botUser,
   is_bot: true,
   username: 'test_bot',
@@ -34,25 +34,86 @@ const botInfo: UserFromGetMe = {
   can_manage_bots: false,
 };
 
-export const buildOfflineBot = (): Bot<BotContext> => new Bot<BotContext>('1:test', { botInfo });
+export const buildOfflineBot = (): Bot<BotContext> =>
+  new Bot<BotContext>('1:test', { botInfo: offlineBotInfo });
+
+const userWithId = (id: number): User => ({ id, is_bot: false, first_name: 'Eve' });
 
 export const textMessageUpdate = ({
   chat,
   text,
   entities,
+  fromId = 777_000,
+  updateId = 1,
 }: {
   chat: NonChannelChat;
   text: string;
   entities?: Array<{ type: 'bot_command'; offset: number; length: number }>;
+  fromId?: number;
+  updateId?: number;
 }): Update => ({
-  update_id: 1,
+  update_id: updateId,
   message: {
     message_id: 10,
     date: 0,
     chat,
-    from: { id: 777_000, is_bot: false, first_name: 'Eve' },
+    from: userWithId(fromId),
     text,
     entities,
+  },
+});
+
+export const inlineQueryUpdate = ({
+  fromId,
+  query,
+}: {
+  fromId: number;
+  query: string;
+}): Update => ({
+  update_id: 5,
+  inline_query: { id: 'inline-1', from: userWithId(fromId), query, offset: '' },
+});
+
+export const pollStateUpdate = (): Update => ({
+  update_id: 6,
+  poll: {
+    id: 'poll-1',
+    question: 'Question?',
+    options: [{ persistent_id: 'option-1', text: 'Yes', voter_count: 0 }],
+    total_voter_count: 0,
+    is_closed: false,
+    is_anonymous: false,
+    type: 'regular',
+    allows_multiple_answers: false,
+    allows_revoting: false,
+  },
+});
+
+export const preCheckoutQueryUpdate = ({ fromId }: { fromId: number }): Update => ({
+  update_id: 3,
+  pre_checkout_query: {
+    id: 'checkout-1',
+    from: userWithId(fromId),
+    currency: 'XTR',
+    total_amount: 100,
+    invoice_payload: '{}',
+  },
+});
+
+export const successfulPaymentUpdate = ({ fromId }: { fromId: number }): Update => ({
+  update_id: 4,
+  message: {
+    message_id: 11,
+    date: 0,
+    chat: { id: fromId, type: 'private', first_name: 'Eve' },
+    from: userWithId(fromId),
+    successful_payment: {
+      currency: 'XTR',
+      total_amount: 100,
+      invoice_payload: '{}',
+      telegram_payment_charge_id: 'charge-1',
+      provider_payment_charge_id: 'provider-1',
+    },
   },
 });
 

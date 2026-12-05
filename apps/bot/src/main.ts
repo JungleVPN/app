@@ -1,7 +1,8 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
+import { startPolling } from '@bot/start-polling';
 import { NestFactory } from '@nestjs/core';
-import { registerProcessErrorHandlers } from '@utils/process-error-handlers';
+import { exitOnFailure, registerProcessErrorHandlers } from '@utils/process-error-handlers';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -37,6 +38,9 @@ async function bootstrap() {
   console.log(`Server is running on http://localhost:${port}`);
 
   const bot = app.get(BotService).bot;
-  await bot.start();
+  await startPolling(bot);
 }
-bootstrap();
+exitOnFailure(bootstrap(), {
+  log: console.error,
+  exit: (code) => globalThis.process.exit(code),
+});
