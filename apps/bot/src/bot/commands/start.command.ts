@@ -22,7 +22,7 @@ export class StartCommand {
   }
 
   async handle(ctx: BotContext): Promise<void> {
-    await ctx.react('🍌');
+    await ctx.react('❤');
     if (!ctx.from?.id) return;
 
     ctx.session.userId = undefined;
