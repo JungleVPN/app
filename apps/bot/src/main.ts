@@ -1,9 +1,12 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { NestFactory } from '@nestjs/core';
+import { registerProcessErrorHandlers } from '@utils/process-error-handlers';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  registerProcessErrorHandlers({ log: console.error });
+
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
   });
