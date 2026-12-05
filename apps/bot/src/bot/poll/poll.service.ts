@@ -4,8 +4,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
 import { mockBroadcastUserDto } from '@shared/mock-data';
 import { Bot } from 'grammy';
-import { PollAnswer } from '../../analytics/analytics.model';
-import { AnalyticsService } from '../../analytics/analytics.service';
 
 interface ActivePoll {
   question: string;
@@ -22,7 +20,6 @@ export class PollService {
   private readonly adminId = Number(process.env.TELEGRAM_ADMIN_ID);
 
   constructor(
-    private readonly analyticsService: AnalyticsService,
     private readonly remnaService: RemnaService,
   ) {}
 
@@ -74,18 +71,6 @@ export class PollService {
       }
 
       this.logger.log('Received answer for poll:', pollData.question, 'from user:', user.id);
-
-      const selectedOptions = option_ids.map((id) => pollData.options[id]);
-
-      const answer: PollAnswer = {
-        question: pollData.question,
-        userId: user.id,
-        userName: `${user.first_name || user.username} ${user.last_name || ''}`.trim(),
-        options: selectedOptions,
-        dateAndTime: new Date().toLocaleString(),
-      };
-
-      await this.analyticsService.addPollData(answer);
     });
   }
 

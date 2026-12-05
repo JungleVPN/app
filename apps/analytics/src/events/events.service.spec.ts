@@ -11,13 +11,6 @@ vi.mock('@workspace/database', () => ({
   UserAttribution: class {},
 }));
 
-vi.mock('googleapis', () => ({
-  google: {
-    auth: { JWT: class {} },
-    sheets: () => ({ spreadsheets: { values: { append: vi.fn() } } }),
-  },
-}));
-
 function buildRepo(save = vi.fn().mockResolvedValue(undefined)) {
   return { save } as unknown as Repository<AnalyticsEventEntity>;
 }
@@ -36,8 +29,6 @@ function buildService({
   postHog = buildPostHog(),
   attributionRepo = { save: vi.fn().mockResolvedValue(undefined) } as unknown as Repository<any>,
 } = {}) {
-  process.env.GOOGLE_API_KEY = 'test-key';
-  process.env.GOOGLE_EMAIL = 'test@example.com';
   const service = new EventsService(attributionRepo, repo, postHog);
   return { service, repo, postHog, attributionRepo };
 }
@@ -392,7 +383,7 @@ describe('EventsService.trackUserCreated()', () => {
     });
   });
 
-  it('still persists attribution to the db and sheets when PostHog identify throws', async () => {
+  it('still persists attribution to the db when PostHog identify throws', async () => {
     const identify = vi.fn().mockImplementation(() => {
       throw new Error('posthog down');
     });
