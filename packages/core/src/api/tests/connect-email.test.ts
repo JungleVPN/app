@@ -33,7 +33,7 @@ describe('connectEmail', () => {
   });
 
   it('sends only the Telegram credential when no login token is given', async () => {
-    await createApi().connectEmail('new@example.com', { inviterId: 7 });
+    await createApi().connectEmail('new@example.com', { referralCode: 'Nw.sig' });
 
     expect(lastRequest()).toEqual({
       url: 'https://api.test/users/connect/email',
@@ -41,7 +41,7 @@ describe('connectEmail', () => {
         'Content-Type': 'application/json',
         'X-Telegram-Init-Data': 'signed-init-data',
       },
-      body: { email: 'new@example.com', inviterId: 7 },
+      body: { email: 'new@example.com', referralCode: 'Nw.sig' },
     });
   });
 

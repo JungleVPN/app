@@ -7,8 +7,8 @@ export type UserDevice = 'ios' | 'android' | 'macOS' | 'windows';
 export type StartPayload =
   | {
       type: 'referral';
-      /** Remnawave numeric userId of the inviter; null when the code is invalid. */
-      value: number | null;
+      /** The signed referral code, verified again server-side; null when the code is invalid. */
+      value: string | null;
     }
   | {
       type: 'ad';

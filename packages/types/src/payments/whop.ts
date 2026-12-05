@@ -14,8 +14,8 @@ export interface CreatePublicWhopCheckoutDto {
   planId: string;
   /** Tolt affiliate referral id (`window.tolt_referral`), when present. */
   toltReferralId?: string | null;
-  /** Referring user id captured from a `?ref=` link, when present. */
-  inviterId?: number;
+  /** Signed referral code captured from a `?ref=` link, when present. */
+  referralCode?: string;
 }
 
 /**

@@ -37,7 +37,6 @@ vi.mock('../../../../utils', () => ({
   rememberPendingYookassaPayment,
   rememberPendingPurchase,
   trackCheckoutStarted,
-  getReferralUserId: () => 42,
 }));
 vi.mock('../../../../components', () => ({
   Loading: () => null,
@@ -97,7 +96,6 @@ describe('RuStartCheckoutPage', () => {
       planId: 'ru-3',
       returnUrl: 'https://ru.jungle.test/payment/success',
       toltReferralId: 'tolt-1',
-      inviterId: 42,
       adClicks: { gclid: 'g-1' },
     });
   });

@@ -3,7 +3,6 @@ import { loadPlans } from '../../../hooks';
 import { useAppRoutes, usePaymentsApi } from '../../../runtime';
 import {
   getAdClicks,
-  getReferralUserId,
   rememberPendingPurchase,
   rememberPendingYookassaPayment,
   trackCheckoutStarted,
@@ -33,7 +32,6 @@ export default function RuStartCheckoutPage() {
       planId,
       returnUrl: `${window.location.origin}${paymentReturnPath}`,
       toltReferralId: window.tolt_referral ?? null,
-      inviterId: getReferralUserId() ?? undefined,
       adClicks: getAdClicks(),
     });
 

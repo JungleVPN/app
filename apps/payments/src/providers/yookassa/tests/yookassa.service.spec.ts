@@ -1456,6 +1456,16 @@ describe('YookassaService', () => {
       expect(mockEmit).not.toHaveBeenCalled();
     });
 
+    it('does not forward a bare inviter id when it creates the payer account', async () => {
+      mockYkFindOneBy.mockResolvedValue(null);
+
+      await runWithRetryPause(
+        makeSucceededPayload({ metadata: { email: 'example@mail.com', inviterId: '5' } }),
+      );
+
+      expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'example@mail.com');
+    });
+
     it('does not fulfil a record with no userId to attribute it to', async () => {
       mockYkFindOneBy.mockResolvedValue({ userId: null, selectedPeriod: 30, paidAt: null });
 

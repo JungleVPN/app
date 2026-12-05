@@ -135,12 +135,8 @@ export class PaddleWebhookService {
       throw new Error(`Paddle transaction ${transaction.id}: unrecognised price id ${priceId}`);
     }
 
-    const inviterId = customData.inviterId ? Number(customData.inviterId) : undefined;
     const origin = customData.signupOrigin ?? null;
-    const userId = await this.remnaUserResolver.resolveOrCreate(undefined, email, {
-      inviterId,
-      origin,
-    });
+    const userId = await this.remnaUserResolver.resolveOrCreate(undefined, email, { origin });
 
     const amount = toMajorUnits(
       transaction.details?.totals?.grandTotal ?? transaction.details?.totals?.total,

@@ -120,7 +120,7 @@ export class WhopProvider {
     confirmationToken: string;
     returnUrl: string;
     toltReferralId?: string | null;
-    inviterId?: number;
+    referralCode?: string;
     origin?: string;
     promoCode?: string;
     adClicks?: AdClicks | null;
@@ -130,7 +130,7 @@ export class WhopProvider {
       ...adClickMetadata(input.adClicks),
     };
     if (input.toltReferralId) metadata.toltReferralId = input.toltReferralId;
-    if (input.inviterId != null) metadata.inviterId = String(input.inviterId);
+    if (input.referralCode) metadata.referralCode = input.referralCode;
     if (input.origin) metadata.signupOrigin = input.origin;
 
     const promo = input.promoCode

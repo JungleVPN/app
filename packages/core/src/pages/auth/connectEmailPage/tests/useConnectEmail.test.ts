@@ -24,7 +24,7 @@ const {
   mockClearReferral,
   mockClearAttribution,
   mockGetAttribution,
-  mockGetReferralUserId,
+  mockGetReferral,
   mockCurrentScope,
   mockTrackEmailStepViewed,
   mockTrackEmailStepSubmitted,
@@ -44,7 +44,7 @@ const {
   mockClearReferral: vi.fn(),
   mockClearAttribution: vi.fn(),
   mockGetAttribution: vi.fn(),
-  mockGetReferralUserId: vi.fn(),
+  mockGetReferral: vi.fn(),
   mockCurrentScope: vi.fn(),
   mockTrackEmailStepViewed: vi.fn(),
   mockTrackEmailStepSubmitted: vi.fn(),
@@ -100,7 +100,7 @@ vi.mock('../../../../utils', async (importOriginal) => {
     clearReferral: mockClearReferral,
     clearAttribution: mockClearAttribution,
     getAttribution: mockGetAttribution,
-    getReferralUserId: mockGetReferralUserId,
+    getReferral: mockGetReferral,
     currentScope: mockCurrentScope,
     trackEmailStepViewed: mockTrackEmailStepViewed,
     trackEmailStepSubmitted: mockTrackEmailStepSubmitted,
@@ -360,13 +360,13 @@ describe('useConnectEmail', () => {
       setPlatform('web');
       mockConnectEmail.mockResolvedValue(createRemnaUser({ shortUuid: 'new-short' }));
       mockGetAttribution.mockReturnValue(null);
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       await act(async () => {
         renderHook(() => useConnectEmail());
       });
 
-      expect(mockConnectEmail).toHaveBeenCalledWith('', { inviterId: undefined });
+      expect(mockConnectEmail).toHaveBeenCalledWith('', { referralCode: undefined });
       expect(mockSetRmnUser).toHaveBeenCalledWith(
         expect.objectContaining({ shortUuid: 'new-short' }),
       );
@@ -377,14 +377,14 @@ describe('useConnectEmail', () => {
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
       mockGetAttribution.mockReturnValue({ platform: 'web' });
-      mockGetReferralUserId.mockReturnValue(1001);
+      mockGetReferral.mockReturnValue('MTAwMQ.sig');
       mockConnectEmail.mockResolvedValue(createRemnaUser({ shortUuid: 'new-short' }));
 
       await act(async () => {
         renderHook(() => useConnectEmail());
       });
 
-      expect(mockConnectEmail).toHaveBeenCalledWith('', { inviterId: 1001 });
+      expect(mockConnectEmail).toHaveBeenCalledWith('', { referralCode: 'MTAwMQ.sig' });
       expect(mockTrackUserCreated).toHaveBeenCalledWith(
         expect.objectContaining({ shortUuid: 'new-short' }),
         { platform: 'web' },
@@ -409,7 +409,7 @@ describe('useConnectEmail', () => {
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
       mockConnectEmail.mockResolvedValue(null);
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       await act(async () => {
         renderHook(() => useConnectEmail());
@@ -423,7 +423,7 @@ describe('useConnectEmail', () => {
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
       mockConnectEmail.mockRejectedValue(new Error('network down'));
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       await act(async () => {
         renderHook(() => useConnectEmail());
@@ -438,7 +438,7 @@ describe('useConnectEmail', () => {
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
       mockConnectEmail.mockRejectedValue(new Error('network down'));
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       const { result } = renderHook(() => useConnectEmail());
 
@@ -450,7 +450,7 @@ describe('useConnectEmail', () => {
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
       mockConnectEmail.mockResolvedValue(null);
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       const { result } = renderHook(() => useConnectEmail());
 
@@ -464,7 +464,7 @@ describe('useConnectEmail', () => {
         .mockRejectedValueOnce(new Error('network down'))
         .mockResolvedValue(createRemnaUser());
       mockGetAttribution.mockReturnValue(null);
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
       const { result } = renderHook(() => useConnectEmail());
       await waitFor(() => expect(result.current.connectFailed).toBe(true));
 
@@ -481,7 +481,7 @@ describe('useConnectEmail', () => {
       mockCurrentScope.mockReturnValue('global');
       setAuthState({ authUser: { id: 'auth-1' } });
       setPlatform('web');
-      mockGetReferralUserId.mockReturnValue(null);
+      mockGetReferral.mockReturnValue(null);
 
       await act(async () => {
         renderHook(() => useConnectEmail());
@@ -560,7 +560,7 @@ describe('useConnectEmail', () => {
         await result.current.handleSubmit(submitEvent());
       });
 
-      expect(mockConnectEmail).toHaveBeenCalledWith('tg@example.com', { inviterId: undefined });
+      expect(mockConnectEmail).toHaveBeenCalledWith('tg@example.com', { referralCode: undefined });
       expect(mockSetRmnUser).toHaveBeenCalledWith(
         expect.objectContaining({ id: 1003, telegramId: 777 }),
       );
@@ -572,7 +572,7 @@ describe('useConnectEmail', () => {
       setPlatform('telegram');
       mockConnectEmail.mockResolvedValue(createRemnaUser({ telegramId: 888 }));
       mockGetAttribution.mockReturnValue({ platform: 'telegram' });
-      mockGetReferralUserId.mockReturnValue(1001);
+      mockGetReferral.mockReturnValue('MTAwMQ.sig');
       const { result } = renderHook(() => useConnectEmail());
 
       act(() => {
@@ -583,7 +583,7 @@ describe('useConnectEmail', () => {
       });
 
       expect(mockConnectEmail).toHaveBeenCalledWith('newtg@example.com', {
-        inviterId: 1001,
+        referralCode: 'MTAwMQ.sig',
       });
       expect(mockSetRmnUser).toHaveBeenCalledWith(expect.objectContaining({ telegramId: 888 }));
       expect(mockTrackUserCreated).toHaveBeenCalledWith(
@@ -677,7 +677,7 @@ describe('useConnectEmail', () => {
         type: 'email',
       });
       expect(mockConnectEmail).toHaveBeenLastCalledWith(OWNER_EMAIL, {
-        inviterId: undefined,
+        referralCode: undefined,
         loginToken: 'login-token',
       });
       expect(mockSetRmnUser).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }));

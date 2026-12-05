@@ -44,7 +44,7 @@ export class UserController {
   @HttpCode(HttpStatus.CREATED)
   async createUser(
     @Body() body: Pick<Remnawave.CreateUserRequestDto, 'telegramId' | 'email' | 'description'> & {
-      inviterId?: number;
+      referralCode?: string;
     },
     @Headers('origin') origin?: string,
   ): Promise<Remnawave.CreateUserResponseDto> {

@@ -112,7 +112,6 @@ export {
   captureReferral,
   clearReferral,
   getReferral,
-  getReferralUserId,
 } from './analytics/referral';
 export { scrollToTop } from './browser/scrollToTop';
 export {

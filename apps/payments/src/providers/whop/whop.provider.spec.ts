@@ -201,11 +201,15 @@ describe('WhopProvider', () => {
       );
     });
 
-    it('carries the affiliate referral, inviter and signup origin when present', async () => {
+    it('carries the affiliate referral, referral code and signup origin when present', async () => {
       const { provider, whopClientService } = providerWith();
 
       await provider.payCheckout(
-        payment({ toltReferralId: 'tolt_9', inviterId: 1337, origin: 'https://jungle-vpn.com' }),
+        payment({
+          toltReferralId: 'tolt_9',
+          referralCode: 'MTMzNw.sig',
+          origin: 'https://jungle-vpn.com',
+        }),
       );
 
       expect(whopClientService.createPayment).toHaveBeenCalledWith(
@@ -213,7 +217,7 @@ describe('WhopProvider', () => {
           metadata: {
             email: 'payer@test.com',
             toltReferralId: 'tolt_9',
-            inviterId: '1337',
+            referralCode: 'MTMzNw.sig',
             signupOrigin: 'https://jungle-vpn.com',
           },
         }),

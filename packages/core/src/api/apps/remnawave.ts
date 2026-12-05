@@ -185,6 +185,13 @@ export function createRemnawaveApi(client: ApiClient) {
       }
     },
 
+    async getMyReferralCode(): Promise<string | null> {
+      const { referralCode } = await client.get<{ referralCode: string | null }>(
+        apiRoutes.remnawave.meReferralCode,
+      );
+      return referralCode;
+    },
+
     async getMyDevices(): Promise<GetUserHwidDevicesCommand.Response['response'] | null> {
       try {
         return await client.get<GetUserHwidDevicesCommand.Response['response']>(
@@ -235,7 +242,7 @@ export function createRemnawaveApi(client: ApiClient) {
      */
     async connectEmail(
       email: string,
-      { loginToken, ...options }: { inviterId?: number; loginToken?: string } = {},
+      { loginToken, ...options }: { referralCode?: string; loginToken?: string } = {},
     ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
       return client.post<CreateUserResponseDto>(
         apiRoutes.remnawave.connectEmail,

@@ -24,6 +24,7 @@ import {
   UserDto,
   type UserScope,
 } from '@workspace/types';
+import { decodeReferralCode, generateReferralCode } from '@workspace/types/referral-code';
 import axios from 'axios';
 import { addDays } from 'date-fns';
 import { Bot } from 'grammy';
@@ -192,13 +193,21 @@ export class UserService implements OnModuleInit {
     );
   }
 
+  private get referralSecret(): string {
+    return this.configService.get('REFERRAL_CODE_SECRET', '');
+  }
+
+  referralCodeFor(userId: number): string | null {
+    return this.referralSecret ? generateReferralCode(userId, this.referralSecret) : null;
+  }
+
   private get referralsBaseUrl(): string {
     return process.env.REFERRALS_URL || 'http://localhost:3004/referrals';
   }
 
   async createUser(
     payload: Pick<CreateUserRequestDto, 'telegramId' | 'email' | 'description'> & {
-      inviterId?: number;
+      referralCode?: string;
       origin?: string | null;
     },
   ): Promise<CreateUserResponseDto> {
@@ -230,7 +239,7 @@ export class UserService implements OnModuleInit {
 
     const expireAt = isTelegramSignup ? addDays(new Date(), trialDays) : new Date(Date.now());
 
-    const { inviterId, origin, ...rest } = payload;
+    const { referralCode, origin, ...rest } = payload;
 
     const body: CreateUserRequestDto = {
       ...rest,
@@ -250,7 +259,8 @@ export class UserService implements OnModuleInit {
 
     await this.stampScope(user.id, scope);
 
-    if (inviterId) {
+    const inviterId = referralCode ? decodeReferralCode(referralCode, this.referralSecret) : null;
+    if (inviterId !== null) {
       await this.notifyReferral(inviterId, user.id);
     }
 

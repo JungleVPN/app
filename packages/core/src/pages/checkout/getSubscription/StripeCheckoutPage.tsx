@@ -1,6 +1,5 @@
 import { Loading } from '../../../components';
 import { usePaymentsApi } from '../../../runtime';
-import { getReferralUserId } from '../../../utils';
 import { ActiveSubscriptionDialog } from './components/ActiveSubscriptionDialog';
 import { CheckoutForm } from './components/CheckoutForm';
 import { type CheckoutRequest, useCheckout } from './hooks/useCheckout';
@@ -19,7 +18,6 @@ export default function StripeCheckoutPage() {
       email,
       planId,
       toltReferralId: window.tolt_referral ?? null,
-      inviterId: getReferralUserId() ?? undefined,
     });
 
     if (!session?.url) throw new Error('Stripe returned no checkout URL');

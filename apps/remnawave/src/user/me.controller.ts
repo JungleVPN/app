@@ -82,6 +82,14 @@ export class MeController {
     return this.userService.getUserMetadata(userId);
   }
 
+  @Get('referral-code')
+  @UseGuards(ClientUserGuard)
+  async getReferralCode(
+    @AuthenticatedUserId() userId: number,
+  ): Promise<{ referralCode: string | null }> {
+    return { referralCode: this.userService.referralCodeFor(userId) };
+  }
+
   @Put('metadata')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ClientUserGuard)

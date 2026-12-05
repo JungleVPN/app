@@ -319,7 +319,6 @@ describe('StripeWebhookService', () => {
         await service.handleWebhook(makeInvoiceEvent('invoice.payment_succeeded'));
 
         expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'payer@test.com', {
-          inviterId: undefined,
           origin: null,
         });
       });
@@ -336,11 +335,11 @@ describe('StripeWebhookService', () => {
         expect(mockResolveOrCreate).toHaveBeenCalledWith(
           undefined,
           'payer@test.com',
-          expect.objectContaining({ inviterId: undefined, origin: 'https://jungle-vpn.com' }),
+          expect.objectContaining({ origin: 'https://jungle-vpn.com' }),
         );
       });
 
-      it('credits the inviter captured before the account existed', async () => {
+      it('does not forward a bare inviter id captured before the account existed', async () => {
         mockRetrieveCustomer.mockResolvedValue(anonymousCustomer({ inviterId: '1337' }));
 
         await service.handleWebhook(makeInvoiceEvent('invoice.payment_succeeded'));
@@ -348,8 +347,9 @@ describe('StripeWebhookService', () => {
         expect(mockResolveOrCreate).toHaveBeenCalledWith(
           undefined,
           'payer@test.com',
-          expect.objectContaining({ inviterId: 1337, origin: null }),
+          { origin: null },
         );
+        expect(mockResolveOrCreate.mock.calls[0]?.[2]).not.toHaveProperty('inviterId');
       });
 
       it('gives the new account the subscription it just paid for', async () => {

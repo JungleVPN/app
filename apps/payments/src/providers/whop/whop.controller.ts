@@ -101,7 +101,7 @@ export class WhopController {
       confirmationToken: dto.confirmationToken,
       returnUrl: dto.returnUrl,
       toltReferralId: dto.toltReferralId,
-      inviterId: dto.inviterId,
+      referralCode: dto.referralCode,
       origin,
       promoCode: dto.promoCode,
       adClicks: dto.adClicks,

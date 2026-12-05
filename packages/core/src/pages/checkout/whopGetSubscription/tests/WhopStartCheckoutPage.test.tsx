@@ -233,7 +233,7 @@ vi.mock('../../../../runtime', () => ({
   usePaymentsApi: () => api,
 }));
 vi.mock('../../../../utils', () => ({
-  getReferralUserId: () => 7,
+  getReferral: () => 'Nw.sig',
   trackCheckoutStarted,
   formatIntlPrice: (amount: string, currency: string) => `${amount} ${currency}`,
 }));
@@ -422,7 +422,7 @@ describe('WhopStartCheckoutPage', () => {
         email: 'payer@test.com',
         planId: 'whop-30',
         toltReferralId: null,
-        inviterId: 7,
+        referralCode: 'Nw.sig',
       },
       selectedPeriod: 30,
       promo: SPRING20,

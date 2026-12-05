@@ -320,7 +320,6 @@ export class YookassaService {
 
     const emailFromMetadata = metadata?.email;
     const userIdFromMetadata = metadata?.userId;
-    const inviterIdFromMetadata = metadata?.inviterId ? Number(metadata.inviterId) : undefined;
 
     if (!emailFromMetadata && !userIdFromMetadata) {
       throw new Error(`Yookassa transaction ${id} has no email or userId in metadata`);
@@ -341,9 +340,6 @@ export class YookassaService {
       (await this.remnaUserResolver.resolveOrCreate(
         userIdFromMetadata?.toString(),
         emailFromMetadata?.toString(),
-        {
-          inviterId: inviterIdFromMetadata,
-        },
       ));
 
     if (!userId || record?.selectedPeriod == null) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePaymentsApi } from '../../../../runtime';
-import { getReferralUserId, trackCheckoutStarted } from '../../../../utils';
+import { getReferral, trackCheckoutStarted } from '../../../../utils';
 import { type CheckoutRequest, useCheckout } from '../../getSubscription/hooks/useCheckout';
 import type { WhopCheckoutState } from '../../whopCheckout/whopCheckoutState';
 
@@ -34,7 +34,7 @@ export function usePreparedCheckout() {
       email,
       planId,
       toltReferralId: window.tolt_referral ?? null,
-      inviterId: getReferralUserId() ?? undefined,
+      referralCode: getReferral() ?? undefined,
     };
     const {
       accountId,

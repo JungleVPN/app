@@ -195,22 +195,35 @@ describe('WhopWebhookService', () => {
       });
     });
 
-    it('resolves the payer from the checkout email, carrying inviter and signup origin', async () => {
+    it('resolves the payer from the checkout email, carrying the referral code and signup origin', async () => {
       const { service, remnaUserResolver } = setup();
 
       await service.handleWebhook(
         paymentSucceeded({
           metadata: {
             email: ' payer@test.com ',
-            inviterId: '1337',
+            referralCode: 'MTMzNw.sig',
             signupOrigin: 'https://jungle-vpn.com',
           },
         }),
       );
 
       expect(remnaUserResolver.resolveOrCreate).toHaveBeenCalledWith(undefined, 'payer@test.com', {
-        inviterId: 1337,
+        referralCode: 'MTMzNw.sig',
         origin: 'https://jungle-vpn.com',
+      });
+    });
+
+    it('drops a bare inviter id left in the checkout metadata', async () => {
+      const { service, remnaUserResolver } = setup();
+
+      await service.handleWebhook(
+        paymentSucceeded({ metadata: { email: 'payer@test.com', inviterId: '5' } }),
+      );
+
+      expect(remnaUserResolver.resolveOrCreate).toHaveBeenCalledWith(undefined, 'payer@test.com', {
+        referralCode: undefined,
+        origin: null,
       });
     });
 
@@ -222,7 +235,7 @@ describe('WhopWebhookService', () => {
       expect(remnaUserResolver.resolveOrCreate).toHaveBeenCalledWith(
         undefined,
         'whop-user@test.com',
-        { inviterId: undefined, origin: null },
+        { referralCode: undefined, origin: null },
       );
     });
 

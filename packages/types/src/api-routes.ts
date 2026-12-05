@@ -84,6 +84,7 @@ export const apiRoutes = {
     // ── client-facing (ClientUserGuard — no user id in path) ──────────────
     me: '/users/me',
     meMetadata: '/users/me/metadata',
+    meReferralCode: '/users/me/referral-code',
     meDevices: '/users/me/devices',
     meDevice: (hwid: string) => `/users/me/devices/${encodeURIComponent(hwid)}`,
     meTelegramPhoto: '/users/me/telegram-photo',

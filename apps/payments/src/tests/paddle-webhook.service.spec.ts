@@ -173,7 +173,6 @@ describe('PaddleWebhookService', () => {
       await service.handleWebhook(makeTransactionEvent('transaction.completed'));
 
       expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'payer@test.com', {
-        inviterId: undefined,
         origin: null,
       });
       expect(mockHandleUserUpdates).toHaveBeenCalledWith(
@@ -188,7 +187,7 @@ describe('PaddleWebhookService', () => {
       );
     });
 
-    it('forwards the inviter and signup origin captured at checkout', async () => {
+    it('forwards the signup origin but not a bare inviter id captured at checkout', async () => {
       await service.handleWebhook(
         makeTransactionEvent('transaction.completed', {
           customData: {
@@ -200,9 +199,9 @@ describe('PaddleWebhookService', () => {
       );
 
       expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'payer@test.com', {
-        inviterId: 1337,
         origin: 'https://jungle-vpn.com',
       });
+      expect(mockResolveOrCreate.mock.calls[0]?.[2]).not.toHaveProperty('inviterId');
     });
 
     it('records the settled amount and auto-payment flag for analytics', async () => {

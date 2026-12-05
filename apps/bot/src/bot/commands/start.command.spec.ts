@@ -9,6 +9,7 @@ import {
   textMessageUpdate,
 } from '@bot/testing/telegram-fixtures';
 import { RemnaService } from '@remna/remna.service';
+import { generateReferralCode } from '@workspace/types/referral-code';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsService } from '../../analytics/analytics.service';
 import { StartCommand } from './start.command';
@@ -118,6 +119,42 @@ describe('StartCommand.handle — bot_started tracking', () => {
     expect(analyticsService.trackBotStarted).toHaveBeenCalledWith(
       expect.objectContaining({ adCode: undefined }),
     );
+  });
+});
+
+describe('StartCommand.handle — Mini App referral link', () => {
+  const SECRET = 'bot-referral-secret';
+  const TMA_URL = 'https://tma.test';
+
+  const menuButtonUrlFor = async (match: string): Promise<string> => {
+    vi.stubEnv('REFERRAL_CODE_SECRET', SECRET);
+    vi.stubEnv('TMA_APP_URL', TMA_URL);
+    const urls: string[] = [];
+    const setChatMenuButton = async (args: { menu_button: { web_app: { url: string } } }) => {
+      urls.push(args.menu_button.web_app.url);
+    };
+    const { command } = buildCommand();
+
+    await command.handle(buildCtx(match, setChatMenuButton as () => Promise<unknown>));
+    vi.unstubAllEnvs();
+
+    return urls[0] ?? '';
+  };
+
+  it('carries the signed referral code, not the inviter id, into the Mini App link', async () => {
+    const code = generateReferralCode(1337, SECRET);
+
+    const url = await menuButtonUrlFor(`ref_${code}`);
+
+    expect(url).toBe(`${TMA_URL}?ref=${encodeURIComponent(code)}`);
+  });
+
+  it('leaves the Mini App link bare when the referral code is not validly signed', async () => {
+    const code = generateReferralCode(1337, 'other-secret');
+
+    const url = await menuButtonUrlFor(`ref_${code}`);
+
+    expect(url).toBe(TMA_URL);
   });
 });
 

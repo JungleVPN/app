@@ -459,9 +459,9 @@ export class WhopWebhookService {
     if (!email) {
       throw new Error(`Whop payment ${payment.id} has no payer email`);
     }
-    const inviterId = payment.metadata?.inviterId ? Number(payment.metadata.inviterId) : undefined;
+    const referralCode = payment.metadata?.referralCode;
     const origin = payment.metadata?.signupOrigin ?? null;
-    return this.remnaUserResolver.resolveOrCreate(undefined, email, { inviterId, origin });
+    return this.remnaUserResolver.resolveOrCreate(undefined, email, { referralCode, origin });
   }
 
   private async handlePaymentFailed(payment: WhopPaymentData): Promise<void> {

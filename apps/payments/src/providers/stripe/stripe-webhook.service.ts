@@ -179,13 +179,10 @@ export class StripeWebhookService {
    * a second checkout) lands on one account rather than two.
    */
   private async resolveUserForInvoice(payload: StripeInvoicePayload): Promise<number> {
-    const inviterId = payload.metadata.inviterId ? Number(payload.metadata.inviterId) : undefined;
-
     // The origin decides RU vs. global, and therefore whether a trial applies.
     // Webhook time cannot know it — only the checkout page did, so it travels
     // on the customer metadata.
     return await this.remnaUserResolver.resolveOrCreate(payload.metadata.userId, payload.email, {
-      inviterId,
       origin: payload.metadata.signupOrigin ?? null,
     });
   }

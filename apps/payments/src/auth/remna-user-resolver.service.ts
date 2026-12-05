@@ -51,7 +51,7 @@ export class RemnaUserResolverService {
   async resolveOrCreate(
     userId: string | undefined,
     email: string | undefined,
-    options: { inviterId?: number; origin?: string | null } = {},
+    options: { referralCode?: string; origin?: string | null } = {},
   ): Promise<number> {
     const existingUserId = userId
       ? await this.findById(Number(userId))
@@ -63,7 +63,7 @@ export class RemnaUserResolverService {
 
     const { data } = await this.http.post<CreateUserResponseDto>(
       apiRoutes.remnawave.users,
-      { email, inviterId: options.inviterId },
+      { email, referralCode: options.referralCode },
       { headers: options.origin ? { origin: options.origin } : {} },
     );
 

@@ -33,7 +33,7 @@ export class ConnectController {
   @UseGuards(AnyCredentialGuard)
   async connectEmail(
     @Req() req: AnyCredentialRequest,
-    @Body() body: { email?: string; inviterId?: number },
+    @Body() body: { email?: string; referralCode?: string },
   ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
     const {
       authenticatedTelegramId: telegramId,
@@ -43,7 +43,7 @@ export class ConnectController {
     const origin = this.header(req, 'origin');
 
     if (jwtEmail) {
-      return this.handleWebConnect(jwtEmail, body.inviterId, origin);
+      return this.handleWebConnect({ email: jwtEmail, referralCode: body.referralCode, origin });
     }
 
     if (telegramId) {
@@ -51,7 +51,7 @@ export class ConnectController {
       return this.handleTelegramConnect({
         telegramId,
         email,
-        inviterId: body.inviterId,
+        referralCode: body.referralCode,
         verifiedEmail,
       });
     }
@@ -64,27 +64,31 @@ export class ConnectController {
     return Array.isArray(val) ? val[0] : val;
   }
 
-  private async handleWebConnect(
-    email: string,
-    inviterId?: number,
-    origin?: string,
-  ): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
+  private async handleWebConnect({
+    email,
+    referralCode,
+    origin,
+  }: {
+    email: string;
+    referralCode?: string;
+    origin?: string;
+  }): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
     const emailUsers = await this.userService.getUserByEmail(email);
     const user = this.first(emailUsers);
     if (user) return user;
 
-    return this.userService.createUser({ email, inviterId, origin });
+    return this.userService.createUser({ email, referralCode, origin });
   }
 
   private async handleTelegramConnect({
     telegramId,
     email,
-    inviterId,
+    referralCode,
     verifiedEmail,
   }: {
     telegramId: number;
     email: string;
-    inviterId?: number;
+    referralCode?: string;
     verifiedEmail?: string;
   }): Promise<CreateUserResponseDto | UpdateUserResponseDto | null> {
     if (email) {
@@ -105,7 +109,7 @@ export class ConnectController {
     return this.userService.createUser({
       email: email || undefined,
       telegramId,
-      inviterId,
+      referralCode,
     });
   }
 

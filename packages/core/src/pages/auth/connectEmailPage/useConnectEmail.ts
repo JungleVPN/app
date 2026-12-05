@@ -15,7 +15,7 @@ import {
   clearReferral,
   currentScope,
   getAttribution,
-  getReferralUserId,
+  getReferral,
   phCapture,
   phIdentify,
   trackEmailStepSubmitted,
@@ -108,7 +108,7 @@ export function useConnectEmail() {
     connectingRef.current = true;
 
     remnawaveApi
-      .connectEmail('', { inviterId: getReferralUserId() ?? undefined })
+      .connectEmail('', { referralCode: getReferral() ?? undefined })
       .then((user) => {
         if (!user) {
           connectingRef.current = false;
@@ -175,7 +175,7 @@ export function useConnectEmail() {
   // can access their subscription from both Telegram and the web.
   const submitTelegramUser = async (tgUser: User, loginToken?: string) => {
     const user = await remnawaveApi.connectEmail(email, {
-      inviterId: getReferralUserId() ?? undefined,
+      referralCode: getReferral() ?? undefined,
       ...(loginToken ? { loginToken } : {}),
     });
 

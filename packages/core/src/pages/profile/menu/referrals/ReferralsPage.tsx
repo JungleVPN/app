@@ -1,11 +1,12 @@
 import { Button } from '@heroui/react';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRemnawaveApi } from '../../../../api';
 import { Step } from '../../../../components';
 import { coreEnv, getTelegramStickerUrl } from '../../../../env';
 import { useBackButton, useClipboard, useNavigation } from '../../../../hooks';
-import { useAuthStoreInfo, useNavbarStore, usePlatformStore } from '../../../../stores';
+import { useNavbarStore, usePlatformStore } from '../../../../stores';
 import { Page, TgsSticker } from '../../../../ui';
 import { Paragraph } from '../../../../ui/Paragraph';
 import { currentScope } from '../../../../utils';
@@ -15,10 +16,19 @@ export default function ReferralsPage() {
   const navigate = useNavigation();
   const { copy, copied } = useClipboard();
   const { setNavbarVisible } = useNavbarStore();
-  const { rmnUser } = useAuthStoreInfo();
   const { platformType } = usePlatformStore();
 
+  const remnawaveApi = useRemnawaveApi();
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+
   useBackButton(() => navigate(-1));
+
+  useEffect(() => {
+    remnawaveApi
+      .getMyReferralCode()
+      .then(setReferralCode)
+      .catch(() => setReferralCode(null));
+  }, [remnawaveApi]);
 
   useEffect(() => {
     setNavbarVisible(false);
@@ -32,7 +42,7 @@ export default function ReferralsPage() {
   const scope = currentScope();
 
   const domain = platformType === 'telegram' || scope === 'ru' ? formattedUrl : coreEnv.globalUrl;
-  const referralLink = `${domain}/?ref=${rmnUser?.id}`;
+  const referralLink = referralCode ? `${domain}/?ref=${referralCode}` : '';
 
   return (
     <Page

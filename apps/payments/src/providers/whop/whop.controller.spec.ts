@@ -172,11 +172,11 @@ describe('WhopController.payPublicCheckout', () => {
     });
   });
 
-  it('charges the resolved Whop plan, forwarding the card, return page, referral, inviter and origin', async () => {
+  it('charges the resolved Whop plan, forwarding the card, return page, referrals and origin', async () => {
     const { controller, whopProvider } = controllerWith();
 
     await controller.payPublicCheckout(
-      payDto({ email: '  Payer@Test.com ', toltReferralId: 'tolt_9', inviterId: 1337 }),
+      payDto({ email: '  Payer@Test.com ', toltReferralId: 'tolt_9', referralCode: 'MTMzNw.sig' }),
       PAYER_IP,
       'https://jungle-vpn.com',
     );
@@ -188,9 +188,20 @@ describe('WhopController.payPublicCheckout', () => {
       confirmationToken: 'ctok_1',
       returnUrl: 'https://app.test/payment/success',
       toltReferralId: 'tolt_9',
-      inviterId: 1337,
+      referralCode: 'MTMzNw.sig',
       origin: 'https://jungle-vpn.com',
     });
+  });
+
+  it('drops a bare inviter id instead of charging with it', async () => {
+    const { controller, whopProvider } = controllerWith();
+    const forged = { ...payDto(), inviterId: 5 };
+
+    await controller.payPublicCheckout(forged, PAYER_IP, undefined);
+
+    expect(whopProvider.payCheckout).toHaveBeenCalledWith(
+      expect.not.objectContaining({ inviterId: expect.anything() }),
+    );
   });
 
   it('forwards the ad click ids for reporting the paid purchase', async () => {

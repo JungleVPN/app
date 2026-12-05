@@ -50,13 +50,13 @@ describe('RemnaUserResolverService.resolveOrCreate', () => {
     const service = resolverWith({ get: vi.fn().mockResolvedValue({ data: [] }), post });
 
     await service.resolveOrCreate(undefined, 'new@test.com', {
-      inviterId: 99,
+      referralCode: 'OTk.sig',
       origin: 'https://jungle-vpn.com',
     });
 
     expect(post).toHaveBeenCalledWith(
       '/users',
-      expect.objectContaining({ inviterId: 99 }),
+      { email: 'new@test.com', referralCode: 'OTk.sig' },
       expect.objectContaining({ headers: { origin: 'https://jungle-vpn.com' } }),
     );
   });

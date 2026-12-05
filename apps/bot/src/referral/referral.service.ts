@@ -1,6 +1,6 @@
 import * as process from 'node:process';
 import { Injectable } from '@nestjs/common';
-import { generateReferralCode } from '@utils/url';
+import { generateReferralCode } from '@workspace/types/referral-code';
 
 @Injectable()
 export class ReferralService {

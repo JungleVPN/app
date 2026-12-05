@@ -16,7 +16,7 @@ export const WhopWebhookEnvelopeSchema = z.object({
 const WhopMetadataSchema = z
   .object({
     email: z.string().optional(),
-    inviterId: z.string().optional(),
+    referralCode: z.string().optional(),
     toltReferralId: z.string().optional(),
     signupOrigin: z.string().optional(),
     /** Ad click ids (see `adClickMetadata`), read back for ad platform reporting. */
