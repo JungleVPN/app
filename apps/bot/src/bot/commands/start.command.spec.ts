@@ -1,6 +1,13 @@
 import { BotContext, SessionData } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
+import {
+  buildOfflineBot,
+  type NonChannelChat,
+  privateChat,
+  supergroupChat,
+  textMessageUpdate,
+} from '@bot/testing/telegram-fixtures';
 import { RemnaService } from '@remna/remna.service';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsService } from '../../analytics/analytics.service';
@@ -18,7 +25,10 @@ function buildSession(): SessionData {
   } as SessionData;
 }
 
-function buildCtx(match = ''): BotContext {
+function buildCtx(
+  match = '',
+  setChatMenuButton: () => Promise<unknown> = () => Promise.resolve(undefined),
+): BotContext {
   return {
     from: { id: 777_000, language_code: 'en' },
     match,
@@ -27,7 +37,7 @@ function buildCtx(match = ''): BotContext {
     reply: vi.fn().mockResolvedValue(undefined),
     t: vi.fn().mockReturnValue('text'),
     api: {
-      setChatMenuButton: vi.fn().mockResolvedValue(undefined),
+      setChatMenuButton,
     },
   } as unknown as BotContext;
 }
@@ -53,7 +63,7 @@ function buildCommand({ getUserByTgIdResult = null as object | null } = {}) {
 
   const command = new StartCommand(mainMenu, mainMenuService, remnaService, analyticsService);
 
-  return { command, analyticsService, remnaService };
+  return { command, analyticsService, remnaService, mainMenu };
 }
 
 describe('StartCommand.handle — bot_started tracking', () => {
@@ -107,5 +117,71 @@ describe('StartCommand.handle — bot_started tracking', () => {
     expect(analyticsService.trackBotStarted).toHaveBeenCalledWith(
       expect.objectContaining({ adCode: undefined }),
     );
+  });
+});
+
+const startMessageFrom = (chat: NonChannelChat) =>
+  textMessageUpdate({
+    chat,
+    text: '/start',
+    entities: [{ type: 'bot_command', offset: 0, length: 6 }],
+  });
+
+async function dispatchStart(chat: NonChannelChat) {
+  const { command, analyticsService } = buildCommand();
+  const telegramCalls: string[] = [];
+  const bot = buildOfflineBot();
+  bot.api.config.use((_prev, method) => {
+    telegramCalls.push(method);
+    return Promise.resolve({ ok: true, result: true } as never);
+  });
+  bot.use((ctx, next) => {
+    Object.assign(ctx, { session: buildSession(), t: () => 'text' });
+    return next();
+  });
+  command.register(bot);
+
+  await bot.handleUpdate(startMessageFrom(chat));
+
+  return { telegramCalls, analyticsService };
+}
+
+describe('StartCommand — chat type', () => {
+  it('greets a user who sends /start in a private chat', async () => {
+    const { telegramCalls } = await dispatchStart(privateChat);
+
+    expect(telegramCalls).toContain('sendMessage');
+  });
+
+  it('does not touch Telegram or analytics when /start arrives from a supergroup', async () => {
+    const { telegramCalls, analyticsService } = await dispatchStart(supergroupChat);
+
+    expect(telegramCalls).toEqual([]);
+    expect(analyticsService.trackBotStarted).not.toHaveBeenCalled();
+  });
+});
+
+describe('StartCommand.handle — menu button failure', () => {
+  it('does not leak an unhandled rejection when Telegram refuses the menu button', async () => {
+    const { command } = buildCommand();
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', record);
+
+    await command.handle(buildCtx('', () => Promise.reject(new Error('403: bot was blocked'))));
+    await new Promise((resolve) => setImmediate(resolve));
+    process.off('unhandledRejection', record);
+
+    expect(unhandled).toEqual([]);
+  });
+
+  it('still answers the user when Telegram refuses the menu button', async () => {
+    const { command, mainMenu } = buildCommand();
+    const ctx = buildCtx('', () => Promise.reject(new Error('403: bot was blocked')));
+
+    await command.handle(ctx);
+
+    expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
+    expect(mainMenu.build).toHaveBeenCalled();
   });
 });

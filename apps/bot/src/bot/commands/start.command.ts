@@ -18,7 +18,7 @@ export class StartCommand {
   ) {}
 
   register(bot: Bot<BotContext>) {
-    bot.command('start', (ctx) => this.handle(ctx));
+    bot.chatType('private').command('start', (ctx) => this.handle(ctx));
   }
 
   async handle(ctx: BotContext): Promise<void> {
@@ -35,14 +35,18 @@ export class StartCommand {
     const rmnUser = users?.[0] ?? null;
 
     const tmaAppUrl = process.env.TMA_APP_URL || 'https://app.thejungle.pro';
-    void ctx.api.setChatMenuButton({
-      chat_id: ctx.from?.id,
-      menu_button: {
-        type: 'web_app',
-        text: ctx.t('menu-app-button-label'),
-        web_app: { url: withReferral(ctx, tmaAppUrl) },
-      },
-    });
+    ctx.api
+      .setChatMenuButton({
+        chat_id: ctx.from?.id,
+        menu_button: {
+          type: 'web_app',
+          text: ctx.t('menu-app-button-label'),
+          web_app: { url: withReferral(ctx, tmaAppUrl) },
+        },
+      })
+      .catch((error: unknown) => {
+        console.warn('Could not set chat menu button:', error);
+      });
 
     if (!rmnUser) {
       const username = isValidUsername(ctx.from?.username)
