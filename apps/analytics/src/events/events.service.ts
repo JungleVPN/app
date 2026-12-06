@@ -92,19 +92,22 @@ export class EventsService {
       const userId = 'userId' in event ? event.userId : null;
       const telegramId = 'telegramId' in event ? event.telegramId : null;
       const email = 'email' in event && typeof event.email === 'string' ? event.email : null;
+      const invitedUserId = 'invitedUserId' in event ? event.invitedUserId : null;
       // An anonymous global checkout has no account yet — the address the payer
       // typed is the only identity it carries, and dropping the event would put
       // a hole at the top of the funnel that matters most.
       const distinctId =
         userId != null
           ? String(userId)
-          : telegramId != null
-            ? `tg:${telegramId}`
-            : email
-              ? `email:${email.trim().toLowerCase()}`
-              : event.event === 'payment_error'
-                ? `payment:${event.provider}:${event.paymentId ?? 'unknown'}`
-                : null;
+          : invitedUserId != null
+            ? String(invitedUserId)
+            : telegramId != null
+              ? `tg:${telegramId}`
+              : email
+                ? `email:${email.trim().toLowerCase()}`
+                : event.event === 'payment_error'
+                  ? `payment:${event.provider}:${event.paymentId ?? 'unknown'}`
+                  : null;
 
       if (!distinctId) {
         this.logger.warn(`No identity for PostHog capture: event=${event.event}`);

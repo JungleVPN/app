@@ -129,7 +129,33 @@ describe('EventsService.trackEvent()', () => {
       expect(capture).toHaveBeenCalledWith('tg:999', 'bot_started', expect.any(Object));
     });
 
-    it('skips PostHog when no identity is available', async () => {
+    it('skips PostHog when a malformed event arrives with no identity', async () => {
+      const capture = vi.fn();
+      const { service } = buildService({ postHog: buildPostHog(capture) });
+
+      await service.trackEvent(JSON.parse('{"event":"referral_linked","inviterUserId":1002}'));
+
+      expect(capture).not.toHaveBeenCalled();
+    });
+
+    it('keys referral_linked by the invited user and keeps the inviter as a property', async () => {
+      const capture = vi.fn();
+      const { service } = buildService({ postHog: buildPostHog(capture) });
+
+      await service.trackEvent({
+        event: 'referral_linked',
+        invitedUserId: 3440,
+        inviterUserId: 846,
+      });
+
+      expect(capture).toHaveBeenCalledWith(
+        '3440',
+        'referral_linked',
+        expect.objectContaining({ inviterUserId: 846 }),
+      );
+    });
+
+    it('keys referral_reward_granted by the invited user and keeps the inviter as a property', async () => {
       const capture = vi.fn();
       const { service } = buildService({ postHog: buildPostHog(capture) });
 
@@ -139,7 +165,11 @@ describe('EventsService.trackEvent()', () => {
         inviterUserId: 1002,
       });
 
-      expect(capture).not.toHaveBeenCalled();
+      expect(capture).toHaveBeenCalledWith(
+        '1001',
+        'referral_reward_granted',
+        expect.objectContaining({ inviterUserId: 1002 }),
+      );
     });
 
     it('keys a payment_error without a user by its payment id', async () => {
