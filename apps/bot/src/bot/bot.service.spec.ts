@@ -103,6 +103,50 @@ describe('BotService update pipeline', () => {
     expect(handled).toEqual([]);
   });
 
+  it('leaves a group as soon as someone adds the bot to it', async () => {
+    const { service, apiCalls } = await setup();
+
+    await service.bot.handleUpdate(botMembershipUpdate({ chat: supergroupChat, status: 'member' }));
+
+    expect(apiCalls).toEqual(['leaveChat']);
+  });
+
+  it('ignores a message from a group and leaves that group', async () => {
+    const { handled, sendMessage, apiCalls } = await setup();
+
+    await sendMessage(1, supergroupChat);
+
+    expect(handled).toEqual([]);
+    expect(apiCalls).toEqual(['leaveChat']);
+  });
+
+  it('does not try to leave a group it was already removed from', async () => {
+    const { service, apiCalls } = await setup();
+
+    await service.bot.handleUpdate(botMembershipUpdate({ chat: supergroupChat, status: 'kicked' }));
+
+    expect(apiCalls).toEqual([]);
+  });
+
+  it('keeps ignoring a group when Telegram refuses to let the bot leave it', async () => {
+    const { handled, sendMessage, apiCalls } = await setup({
+      transport: () => ({ ok: false, error_code: 400, description: 'Bad Request' }),
+    });
+
+    await expect(sendMessage(1, supergroupChat)).resolves.toBeUndefined();
+    expect(handled).toEqual([]);
+    expect(apiCalls).toEqual(['leaveChat']);
+  });
+
+  it('handles messages in a private chat', async () => {
+    const { handled, sendMessage, apiCalls } = await setup();
+
+    await sendMessage(1, privateChat);
+
+    expect(handled.map((entry) => entry.chatId)).toEqual([privateChat.id]);
+    expect(apiCalls).toEqual([]);
+  });
+
   it('keeps one session per chat across updates', async () => {
     const { handled, sendMessage } = await setup();
 

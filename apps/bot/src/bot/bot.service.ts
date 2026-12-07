@@ -8,7 +8,7 @@ import { StartCommand } from '@bot/commands/start.command';
 import { InlineQueryListener } from '@bot/listeners/inline-query.listener';
 import { TelegramStarsListener } from '@bot/listeners/telegram-stars.listener';
 import { LocalisationService } from '@bot/localisation/localisation.service';
-import { ignoreChatsBotHasLeft } from '@bot/middleware/ignore-left-chats';
+import { privateChatsOnly } from '@bot/middleware/private-chats-only';
 import { rateLimitPerUser, USER_RATE_LIMIT } from '@bot/middleware/rate-limit-per-user';
 import { serializePerChat, sessionKey } from '@bot/middleware/serialize-per-chat';
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
@@ -46,12 +46,12 @@ export class BotService implements OnModuleInit {
 
   async onModuleInit() {
     installTelegramRetries(this.bot);
+    privateChatsOnly(this.bot);
 
     rateLimitPerUser(this.bot, {
       ...USER_RATE_LIMIT,
       exemptUserIds: [Number(process.env.TELEGRAM_ADMIN_ID)],
     });
-    ignoreChatsBotHasLeft(this.bot);
 
     this.bot.use(serializePerChat());
     this.bot.use(session({ initial: initialSession, getSessionKey: sessionKey }));
