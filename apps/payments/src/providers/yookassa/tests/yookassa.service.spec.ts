@@ -1315,6 +1315,34 @@ describe('YookassaService', () => {
         });
       });
 
+      it('charges the price less a percentage promo', async () => {
+        mockPromoResolve.mockResolvedValue({ type: 'percentage', percent: 10 });
+
+        await service.createPaymentSession(baseDto({ promoCode: 'WELLCOME_10' }));
+
+        expect(mockProviderCreate).toHaveBeenCalledWith(
+          expect.objectContaining({ amount: { value: '539.10', currency: 'RUB' } }),
+        );
+      });
+
+      it('charges the full price for a promo that adds days instead', async () => {
+        mockPromoResolve.mockResolvedValue({ type: 'bonus_months', days: 7 });
+
+        await service.createPaymentSession(baseDto({ promoCode: 'FREE7' }));
+
+        expect(mockProviderCreate).toHaveBeenCalledWith(
+          expect.objectContaining({ amount: { value: '599', currency: 'RUB' } }),
+        );
+      });
+
+      it('stores the discounted amount with the payment', async () => {
+        mockPromoResolve.mockResolvedValue({ type: 'percentage', percent: 10 });
+
+        await service.createPaymentSession(baseDto({ promoCode: 'WELLCOME_10' }));
+
+        expect(mockYkCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: '539.10' }));
+      });
+
       it('stores the code normalized, so redemption is not case sensitive', async () => {
         await service.createPaymentSession(baseDto({ promoCode: '  welcome  ' }));
 

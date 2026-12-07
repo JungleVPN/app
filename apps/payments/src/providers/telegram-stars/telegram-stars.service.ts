@@ -105,7 +105,13 @@ export class TelegramStarsService implements OnModuleInit {
     ctx: { userId: number; userStatus?: string; selectedPeriod: number },
   ): Promise<string> {
     try {
-      await this.promoService.resolve(code, ctx);
+      const effect = await this.promoService.resolve(code, ctx);
+      if (effect.type === 'percentage') {
+        throw new PromoInvalidError(
+          'This promo code cannot be used with Telegram Stars.',
+          'unsupported_effect',
+        );
+      }
       return code.trim().toUpperCase();
     } catch (err) {
       if (err instanceof PromoInvalidError) {

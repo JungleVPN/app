@@ -199,16 +199,20 @@ describe('PromoService', () => {
       );
     });
 
-    it('refuses discount promos, which only the provider holding the code can charge', async () => {
+    it('accepts a percentage promo, which our checkout takes off the price', async () => {
       const percentage = makePromo({ effect: { type: 'percentage', percent: 10 } });
+
+      await expect(
+        setup({ promo: percentage }).service.resolve('FREE2', { userId: 1000 }),
+      ).resolves.toEqual({ type: 'percentage', percent: 10 });
+    });
+
+    it('refuses a fixed-amount promo, which only the provider holding the code can charge', async () => {
       const fixed = makePromo({ effect: { type: 'fixed_amount', amount: 2, currency: 'EUR' } });
 
-      const rejected = setup({ promo: percentage }).service.resolve('FREE2', { userId: 1000 });
+      const rejected = setup({ promo: fixed }).service.resolve('FREE2', { userId: 1000 });
       await expect(rejected).rejects.toThrow(/cannot be used here/);
       await expect(rejected).rejects.toMatchObject({ code: 'unsupported_effect' });
-      await expect(
-        setup({ promo: fixed }).service.resolve('FREE2', { userId: 1000 }),
-      ).rejects.toMatchObject({ code: 'unsupported_effect' });
     });
 
     it('enforces the per-user limit', async () => {
@@ -302,9 +306,17 @@ describe('PromoService', () => {
       await expect(service.applyToMonths('FREE2', 30, ctx)).resolves.toBe(32);
     });
 
-    it('grants no bonus for a discount promo', async () => {
+    it('records the redemption of a percentage promo without adding days', async () => {
       const { service, insert } = setup({
         promo: makePromo({ effect: { type: 'percentage', percent: 10 } }),
+      });
+      await expect(service.applyToMonths('FREE2', 30, ctx)).resolves.toBe(30);
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ promoCode: 'FREE2' }));
+    });
+
+    it('grants and records nothing for a fixed-amount promo', async () => {
+      const { service, insert } = setup({
+        promo: makePromo({ effect: { type: 'fixed_amount', amount: 2, currency: 'EUR' } }),
       });
       await expect(service.applyToMonths('FREE2', 30, ctx)).resolves.toBe(30);
       expect(insert).not.toHaveBeenCalled();

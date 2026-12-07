@@ -28,6 +28,7 @@ import {
   type PaymentSession,
   Payments,
   type PaymentWebhookNotification,
+  type PromoEffect,
   type RefundWebhookNotification,
   WebhookEvent,
   WebhookEventEnum,
@@ -35,6 +36,7 @@ import {
 } from '@workspace/types';
 import { Repository } from 'typeorm';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
+import { discountedAmount } from '../../promo/promo.applier';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
 import { ToltService } from '../../tolt/tolt.service';
 
@@ -162,14 +164,21 @@ export class YookassaService {
             providerCurrency('yookassa'),
           );
     const selectedPeriod = plan?.billingPeriod ?? 0;
-    const amountValue = plan ? String(plan.basePrice) : this.paymentsUtils.getExtraDevicePriceRUB();
 
     // Validate any promo up front so the user gets immediate feedback. Only
     // subscription payments carry promos; the binding check is at fulfillment.
-    const validatedPromoCode =
+    const validatedPromo =
       purpose !== 'extra_device' && promoCode && userId
         ? await this.validatePromoOrThrow(promoCode, { userId, userStatus, selectedPeriod })
         : null;
+    const validatedPromoCode = validatedPromo?.code ?? null;
+
+    const amountValue = plan
+      ? formatRoubles(
+          validatedPromo ? discountedAmount(plan.basePrice, validatedPromo.effect) : plan.basePrice,
+          plan.basePrice,
+        )
+      : this.paymentsUtils.getExtraDevicePriceRUB();
 
     const request: Payments.CreatePaymentRequest = {
       ...paymentFields,
@@ -227,10 +236,10 @@ export class YookassaService {
   private async validatePromoOrThrow(
     code: string,
     ctx: { userId: number; userStatus?: string; selectedPeriod: number },
-  ): Promise<string> {
+  ): Promise<{ code: string; effect: PromoEffect }> {
     try {
-      await this.promoService.resolve(code, ctx);
-      return code.trim().toUpperCase();
+      const effect = await this.promoService.resolve(code, ctx);
+      return { code: code.trim().toUpperCase(), effect };
     } catch (err) {
       if (err instanceof PromoInvalidError) {
         throw new BadRequestException(err.message);
@@ -780,6 +789,10 @@ function subscriptionDetails(record: YookassaPayment, renewsAt: Date): Subscript
     renewsAt,
     status: 'active',
   };
+}
+
+function formatRoubles(amount: number, basePrice: number): string {
+  return amount === basePrice ? String(basePrice) : amount.toFixed(2);
 }
 
 function errorMessage(err: unknown): string {

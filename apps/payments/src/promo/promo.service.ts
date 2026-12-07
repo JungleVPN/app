@@ -18,6 +18,9 @@ import { bonusMonthsFromEffect } from './promo.applier';
 
 const WELCOME_PROMO_PREFIX = 'WELLCOME_';
 
+/** Effects our own checkouts can honour; a fixed amount is charged only by the provider holding the code. */
+const SUPPORTED_EFFECTS: readonly PromoEffect['type'][] = ['bonus_months', 'percentage'];
+
 /** Thrown by `resolve` when a code cannot be used; `code` localizes on the client. */
 export class PromoInvalidError extends Error {
   constructor(
@@ -89,7 +92,7 @@ export class PromoService {
       throw new PromoInvalidError('This promo code has expired.', 'expired');
     }
 
-    if (promo.effect.type !== 'bonus_months') {
+    if (!SUPPORTED_EFFECTS.includes(promo.effect.type)) {
       throw new PromoInvalidError('This promo code cannot be used here.', 'unsupported_effect');
     }
 
@@ -252,8 +255,11 @@ export class PromoService {
         return days;
       }
 
-      if (promo.effect.type !== 'bonus_months' || !PromoService.coversPeriod(promo, days)) {
-        this.logger.warn(`Promo ${normalized} grants no bonus on a ${days}-day plan`);
+      if (
+        !SUPPORTED_EFFECTS.includes(promo.effect.type) ||
+        !PromoService.coversPeriod(promo, days)
+      ) {
+        this.logger.warn(`Promo ${normalized} does not apply to a ${days}-day plan`);
         return days;
       }
 

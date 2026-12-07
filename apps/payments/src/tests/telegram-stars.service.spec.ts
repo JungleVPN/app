@@ -95,6 +95,15 @@ describe('TelegramStarsService.createInvoice (promo)', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('rejects a percentage promo, since a Stars invoice has a fixed price', async () => {
+    const { service, repo } = makeService(async () => ({ type: 'percentage', percent: 10 }));
+
+    await expect(
+      service.createInvoice({ ...baseInvoiceDto, promoCode: 'WELLCOME_10' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
   it('does not validate a promo for extra_device purchases', async () => {
     const { service, repo, resolve } = makeService();
     await service.createInvoice({ ...baseInvoiceDto, purpose: 'extra_device', promoCode: 'FREE2' });
