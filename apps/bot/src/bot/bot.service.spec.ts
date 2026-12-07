@@ -29,10 +29,12 @@ async function setup({
   adminId = '999',
   handlerError,
   transport = () => ({ ok: true, result: true }),
+  trackBotError = vi.fn(),
 }: {
   adminId?: string;
   handlerError?: unknown;
   transport?: Transport;
+  trackBotError?: ReturnType<typeof vi.fn>;
 } = {}) {
   vi.stubEnv('TELEGRAM_BOT_TOKEN', '1:test');
   vi.stubEnv('TELEGRAM_ADMIN_ID', adminId);
@@ -62,6 +64,7 @@ async function setup({
     noop as never,
     noop as never,
     noop as never,
+    { trackBotError } as never,
   );
   service.bot.botInfo = offlineBotInfo;
   const apiCalls: string[] = [];
@@ -186,6 +189,30 @@ describe('BotService update pipeline', () => {
 
     expect(log).toHaveBeenCalled();
     expect(inspect(log.mock.calls, { depth: 10 })).not.toContain(TOKEN);
+  });
+});
+
+describe('BotService error tracking', () => {
+  it('reports a failed handler with the user who hit it', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const trackBotError = vi.fn();
+    const { service, sendMessage } = await setup({
+      handlerError: new Error(`boom with bot${TOKEN}`),
+      trackBotError,
+    });
+
+    const botError = await sendMessage(42).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    await service.bot.errorHandler(botError as Parameters<typeof service.bot.errorHandler>[0]);
+
+    expect(trackBotError).toHaveBeenCalledWith({
+      kind: 'handler_failed',
+      telegramId: 42,
+      reason: expect.any(String),
+    });
+    expect(inspect(trackBotError.mock.calls)).not.toContain(TOKEN);
   });
 });
 

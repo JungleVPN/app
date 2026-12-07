@@ -62,6 +62,7 @@ function buildCommand({ getUserByTgIdResult = null as object | null, promoText =
 
   const analyticsService = {
     trackBotStarted: vi.fn().mockResolvedValue(undefined),
+    trackBotError: vi.fn().mockResolvedValue(undefined),
   } as unknown as AnalyticsService;
 
   const welcomePromoService = {
@@ -130,6 +131,31 @@ describe('StartCommand.handle — bot_started tracking', () => {
     expect(analyticsService.trackBotStarted).toHaveBeenCalledWith(
       expect.objectContaining({ adCode: undefined }),
     );
+  });
+});
+
+describe('StartCommand.handle — error tracking', () => {
+  it('reports a menu button failure with the ad code so the ad flow shows where it broke', async () => {
+    const { command, analyticsService } = buildCommand();
+    const ctx = buildCtx('adCode_love_chat_bot', () => Promise.reject(new Error('chat not found')));
+
+    await command.handle(ctx);
+    await vi.waitFor(() => expect(analyticsService.trackBotError).toHaveBeenCalled());
+
+    expect(analyticsService.trackBotError).toHaveBeenCalledWith({
+      kind: 'menu_button_failed',
+      telegramId: 777_000,
+      adCode: 'love_chat_bot',
+      reason: 'chat not found',
+    });
+  });
+
+  it('does not report an error when the menu button is set', async () => {
+    const { command, analyticsService } = buildCommand();
+
+    await command.handle(buildCtx());
+
+    expect(analyticsService.trackBotError).not.toHaveBeenCalled();
   });
 });
 

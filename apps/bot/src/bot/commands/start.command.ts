@@ -5,7 +5,7 @@ import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { isValidUsername, withReferral } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
-import { redactBotToken } from '@utils/redact';
+import { errorReason, redactBotToken } from '@utils/redact';
 import { decodeStartPayload } from '@utils/url';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsService } from '../../analytics/analytics.service';
@@ -39,6 +39,10 @@ export class StartCommand {
     const users = await this.remnaService.getUserByTgId(ctx.from.id);
     const rmnUser = users?.[0] ?? null;
 
+    const adCode =
+      ctx.session.startPayload?.type === 'ad' ? ctx.session.startPayload.value : undefined;
+    const telegramId = ctx.from.id;
+
     const tmaAppUrl = process.env.TMA_APP_URL || 'https://app.thejungle.pro';
     ctx.api
       .setChatMenuButton({
@@ -50,7 +54,13 @@ export class StartCommand {
         },
       })
       .catch((error: unknown) => {
-        console.warn('Could not set chat menu button:', error);
+        console.warn('Could not set chat menu button:', redactBotToken(error));
+        this.analyticsService.trackBotError({
+          kind: 'menu_button_failed',
+          telegramId,
+          adCode,
+          reason: errorReason(error),
+        });
       });
 
     if (!rmnUser) {
@@ -83,9 +93,6 @@ export class StartCommand {
 
       await this.mainMenuService.init(ctx, this.mainMenu, undefined, rmnUser);
     }
-
-    const adCode =
-      ctx.session.startPayload?.type === 'ad' ? ctx.session.startPayload.value : undefined;
 
     this.analyticsService.trackBotStarted({
       telegramId: ctx.from.id,

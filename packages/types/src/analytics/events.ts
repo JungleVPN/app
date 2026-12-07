@@ -9,6 +9,17 @@ export type BotStartedEvent = {
   isReturningUser: boolean;
 };
 
+export type BotErrorKind = 'handler_failed' | 'menu_button_failed';
+
+/** A failure inside the Telegram bot, keyed to the user it hit so it shows up in their PostHog flow. */
+export type BotErrorEvent = {
+  event: 'bot_error';
+  kind: BotErrorKind;
+  telegramId: number | null;
+  adCode?: string | null;
+  reason: string;
+};
+
 export type TmaOpenedEvent = {
   event: 'tma_opened';
   telegramId: number;
@@ -151,6 +162,7 @@ export type UserFirstConnectedEvent = {
 
 export type AnalyticsEvent =
   | BotStartedEvent
+  | BotErrorEvent
   | TmaOpenedEvent
   | UserCreatedEvent
   | PaymentSucceededEvent

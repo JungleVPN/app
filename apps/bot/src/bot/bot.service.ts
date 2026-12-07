@@ -16,7 +16,8 @@ import { MenuTree } from '@bot/navigation/menu.tree';
 import { PollService } from '@bot/poll/poll.service';
 import { installTelegramRetries } from '@bot/telegram-retries';
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { redactBotToken } from '@utils/redact';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { errorReason, redactBotToken } from '@utils/redact';
 import { Bot, GrammyError, HttpError, session } from 'grammy';
 
 @Injectable()
@@ -36,6 +37,7 @@ export class BotService implements OnModuleInit {
     private readonly inlineQueryListener: InlineQueryListener,
     private readonly telegramStarsListener: TelegramStarsListener,
     private readonly pollService: PollService,
+    private readonly analyticsService: AnalyticsService,
   ) {
     if (!this.token) {
       throw new Error('TELEGRAM_BOT_TOKEN missing');
@@ -73,6 +75,11 @@ export class BotService implements OnModuleInit {
 
     this.bot.catch((err) => {
       const e = err.error;
+      this.analyticsService.trackBotError({
+        kind: 'handler_failed',
+        telegramId: err.ctx.from?.id ?? null,
+        reason: errorReason(e),
+      });
       if (e instanceof GrammyError) {
         console.log('GrammyError. Error in request:', redactBotToken(e));
       } else if (e instanceof HttpError) {
