@@ -6,6 +6,7 @@ import { ReferralMenuService } from '@bot/navigation/features/referral/referral.
 import { RevokeSubMenuService } from '@bot/navigation/features/subscription/revokeSub.service';
 import { SubscriptionMenu } from '@bot/navigation/features/subscription/subscription.menu';
 import { SupportMenu } from '@bot/navigation/features/support/support.menu';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { Module } from '@nestjs/common';
 import { CurrencyService } from '@payments/currency-service/currency.service';
 import { PaymentsService } from '@payments/payments.service';
@@ -17,6 +18,7 @@ import { MenuTree } from './menu.tree';
   providers: [
     // SERVICES
     MainMenuService,
+    WelcomePromoService,
     RevokeSubMenuService,
     ReferralMenuService,
     RemnaService,
@@ -34,6 +36,7 @@ import { MenuTree } from './menu.tree';
   exports: [
     // SERVICES
     MainMenuService,
+    WelcomePromoService,
     RevokeSubMenuService,
     ReferralMenuService,
     // MENUS

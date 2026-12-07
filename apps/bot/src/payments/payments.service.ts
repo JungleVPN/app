@@ -5,7 +5,9 @@ import { createBackendClient } from '@utils/http-client';
 import {
   apiRoutes,
   CreateYookassaSessionDto,
+  PublicPromoDto,
   SavedMethodDto,
+  WelcomePromoResponse,
   TelegramStarsPaymentSucceededDto,
 } from '@workspace/types';
 import { AxiosInstance, AxiosResponse } from 'axios';
@@ -42,6 +44,16 @@ export class PaymentsService {
     }
 
     return res.data;
+  }
+
+  async getWelcomePromo(params: { userId?: number } = {}): Promise<PublicPromoDto | null> {
+    const res = await this.backend.get<WelcomePromoResponse>(apiRoutes.payments.promoWelcome, {
+      params,
+    });
+    if (res.status >= 400) {
+      throw new Error(`Welcome promo lookup failed: ${res.status}`);
+    }
+    return res.data.promo;
   }
 
   /**

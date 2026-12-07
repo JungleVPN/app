@@ -47,6 +47,7 @@ export const apiRoutes = {
     plans: '/plans',
     promos: '/promo',
     promoValidate: '/promo/validate',
+    promoWelcome: '/promo/welcome',
     toltReferral: '/tolt/referral',
     toltClick: '/tolt/click',
     myTransactions: '/my-transactions',

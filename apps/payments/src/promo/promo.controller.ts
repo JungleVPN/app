@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
 import {
   type PublicPromosResponse,
+  type WelcomePromoResponse,
   scopeForOrigin,
   type ValidatePromoDto,
   type ValidatePromoResponse,
@@ -34,6 +35,23 @@ export class PromoController {
       featuredFilter === undefined ? { scope } : { scope, featured: featuredFilter },
     );
     return { promos };
+  }
+
+  /**
+   * The welcome promo to advertise to a user who has not paid yet, whatever the
+   * storefront; a paying `userId` gets none.
+   */
+  @Get('welcome')
+  async welcome(@Query('userId') userId?: string): Promise<WelcomePromoResponse> {
+    const parsedUserId = userId === undefined ? undefined : Number(userId);
+    if (parsedUserId !== undefined && !Number.isInteger(parsedUserId)) {
+      throw new BadRequestException('userId must be an integer');
+    }
+
+    const promo = await this.promoService.findWelcomePromo(
+      parsedUserId === undefined ? {} : { userId: parsedUserId },
+    );
+    return { promo };
   }
 
   /**

@@ -16,6 +16,8 @@ import type {
 import { DataSource, In, Repository } from 'typeorm';
 import { bonusMonthsFromEffect } from './promo.applier';
 
+const WELCOME_PROMO_PREFIX = 'WELLCOME_';
+
 /** Thrown by `resolve` when a code cannot be used; `code` localizes on the client. */
 export class PromoInvalidError extends Error {
   constructor(
@@ -156,12 +158,12 @@ export class PromoService {
     scope,
     featured,
   }: {
-    scope: UserScope;
+    scope?: UserScope;
     featured?: boolean;
   }): Promise<PublicPromoDto[]> {
     const candidates = await this.promoRepo.find({
       where: {
-        scope: In([scope, 'all']),
+        ...(scope === undefined ? {} : { scope: In([scope, 'all']) }),
         active: true,
         ...(featured === undefined ? {} : { featured }),
       },
@@ -178,6 +180,13 @@ export class PromoService {
 
     const hasRoom = await Promise.all(showable.map((promo) => this.hasRedemptionsLeft(promo)));
     return showable.filter((_, index) => hasRoom[index]).map(PromoService.toPublic);
+  }
+
+  async findWelcomePromo({ userId }: { userId?: number } = {}): Promise<PublicPromoDto | null> {
+    if (userId !== undefined && (await this.hasEverPaid(userId))) return null;
+
+    const promos = await this.listAvailable({});
+    return promos.find((promo) => promo.code.startsWith(WELCOME_PROMO_PREFIX)) ?? null;
   }
 
   /** Non-throwing wrapper for the validation endpoint. */

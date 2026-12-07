@@ -13,6 +13,7 @@ import { UserNotConnectedListener } from '@bot/listeners/user-not-connected.list
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
 import { RevokeSubMenuService } from '@bot/navigation/features/subscription/revokeSub.service';
 import { MenuModule } from '@bot/navigation/menu.module';
@@ -44,6 +45,7 @@ import { BotService } from './bot.service';
     AnalyticsService,
     // MENU SERVICES
     MainMenuService,
+    WelcomePromoService,
     RevokeSubMenuService,
     MainMenu,
     LocalisationService,

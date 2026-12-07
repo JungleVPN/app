@@ -9,6 +9,7 @@ import {
   textMessageUpdate,
 } from '@bot/testing/telegram-fixtures';
 import { RemnaService } from '@remna/remna.service';
+import type { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { generateReferralCode } from '@workspace/types/referral-code';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsService } from '../../analytics/analytics.service';
@@ -44,7 +45,7 @@ function buildCtx(
   } as unknown as BotContext;
 }
 
-function buildCommand({ getUserByTgIdResult = null as object | null } = {}) {
+function buildCommand({ getUserByTgIdResult = null as object | null, promoText = '' } = {}) {
   const remnaService = {
     getUserByTgId: vi.fn().mockResolvedValue(getUserByTgIdResult ? [getUserByTgIdResult] : null),
     getUserLang: vi.fn().mockResolvedValue(null),
@@ -63,9 +64,19 @@ function buildCommand({ getUserByTgIdResult = null as object | null } = {}) {
     trackBotStarted: vi.fn().mockResolvedValue(undefined),
   } as unknown as AnalyticsService;
 
-  const command = new StartCommand(mainMenu, mainMenuService, remnaService, analyticsService);
+  const welcomePromoService = {
+    textFor: vi.fn().mockResolvedValue(promoText),
+  } as unknown as WelcomePromoService;
 
-  return { command, analyticsService, remnaService, mainMenu };
+  const command = new StartCommand(
+    mainMenu,
+    mainMenuService,
+    remnaService,
+    analyticsService,
+    welcomePromoService,
+  );
+
+  return { command, analyticsService, remnaService, mainMenu, welcomePromoService };
 }
 
 describe('StartCommand.handle — bot_started tracking', () => {
@@ -214,13 +225,18 @@ describe('StartCommand.handle — menu button failure', () => {
   });
 
   it('still answers the user when Telegram refuses the menu button', async () => {
-    const { command, mainMenu } = buildCommand();
+    const { command } = buildCommand();
     const ctx = buildCtx('', () => Promise.reject(new Error('403: bot was blocked')));
 
     await command.handle(ctx);
 
     expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
-    expect(mainMenu.build).toHaveBeenCalled();
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'text',
+      expect.objectContaining({
+        reply_markup: expect.objectContaining({ inline_keyboard: expect.any(Array) }),
+      }),
+    );
   });
 });
 
@@ -228,13 +244,18 @@ describe('StartCommand.handle — reaction failure', () => {
   const refusedReaction = () => Promise.reject(new Error('429: Too Many Requests'));
 
   it('still greets the user when Telegram refuses the reaction', async () => {
-    const { command, mainMenu } = buildCommand();
+    const { command } = buildCommand();
     const ctx = buildCtx('', undefined, refusedReaction);
 
     await command.handle(ctx);
 
     expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
-    expect(mainMenu.build).toHaveBeenCalled();
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'text',
+      expect.objectContaining({
+        reply_markup: expect.objectContaining({ inline_keyboard: expect.any(Array) }),
+      }),
+    );
   });
 
   it('does not leak an unhandled rejection when Telegram refuses the reaction', async () => {
@@ -265,5 +286,58 @@ describe('StartCommand.handle — reaction failure', () => {
     await command.handle(buildCtx('', undefined, refusedReaction));
 
     expect(analyticsService.trackBotStarted).toHaveBeenCalled();
+  });
+});
+
+describe('StartCommand.handle — welcome promo', () => {
+  const ctxWithWelcomeText = () => {
+    const ctx = buildCtx();
+    (ctx.t as ReturnType<typeof vi.fn>).mockReturnValue('WELCOME');
+    return ctx;
+  };
+
+  it('adds the promo below the welcome message for a new user', async () => {
+    const { command } = buildCommand({ promoText: 'PROMO' });
+    const ctx = ctxWithWelcomeText();
+
+    await command.handle(ctx);
+
+    expect(ctx.reply).toHaveBeenCalledWith('WELCOME\n\nPROMO', expect.anything());
+  });
+
+  it('sends the plain welcome message when there is no promo', async () => {
+    const { command } = buildCommand({ promoText: '' });
+    const ctx = ctxWithWelcomeText();
+
+    await command.handle(ctx);
+
+    expect(ctx.reply).toHaveBeenCalledWith('WELCOME', expect.anything());
+  });
+
+  it('offers a Connect button that opens the Mini App, carrying the referral code', async () => {
+    vi.stubEnv('TMA_APP_URL', 'https://tma.test');
+    vi.stubEnv('REFERRAL_CODE_SECRET', 'bot-referral-secret');
+    const code = generateReferralCode(1337, 'bot-referral-secret');
+    const { command } = buildCommand();
+    const ctx = buildCtx(`ref_${code}`);
+
+    await command.handle(ctx);
+    vi.unstubAllEnvs();
+
+    const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(options.reply_markup.inline_keyboard).toEqual([
+      [{ text: 'text', web_app: { url: `https://tma.test?ref=${encodeURIComponent(code)}` } }],
+    ]);
+  });
+
+  it('leaves the promo to the main screen for an existing user', async () => {
+    const { command, welcomePromoService } = buildCommand({
+      getUserByTgIdResult: { id: 1000 },
+      promoText: 'PROMO',
+    });
+
+    await command.handle(buildCtx());
+
+    expect(welcomePromoService.textFor).not.toHaveBeenCalled();
   });
 });

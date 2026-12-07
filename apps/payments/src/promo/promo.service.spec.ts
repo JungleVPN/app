@@ -330,7 +330,11 @@ function matchesWhere(actual: unknown, expected: unknown): boolean {
 }
 
 /** A service over a promos table holding `promos`, with `redeemed` redemptions per code. */
-function setupListing(opts: { promos: Promo[]; redeemed?: Record<string, number> }) {
+function setupListing(opts: {
+  promos: Promo[];
+  redeemed?: Record<string, number>;
+  payments?: AdminPaymentDto[];
+}) {
   const promoRepo = {
     find: vi.fn(({ where }: { where: Partial<Promo> }) =>
       Promise.resolve(
@@ -354,7 +358,7 @@ function setupListing(opts: { promos: Promo[]; redeemed?: Record<string, number>
     promoRepo as unknown as Repository<Promo>,
     redemptionRepo as unknown as Repository<PromoRedemption>,
     {} as DataSource,
-    {} as AdminService,
+    { search: vi.fn().mockResolvedValue(opts.payments ?? []) } as unknown as AdminService,
     {} as AnalyticsClientService,
   );
 }
@@ -502,5 +506,82 @@ describe('PromoService.listAvailable', () => {
       ],
     });
     expect(codesOf(await service.listAvailable({ scope: 'global' }))).toEqual(['NEWER', 'OLDER']);
+  });
+});
+
+describe('PromoService.findWelcomePromo', () => {
+  const welcome = (overrides: Partial<Promo> = {}) =>
+    makeGlobal({
+      code: 'WELLCOME_10',
+      effect: { type: 'percentage', percent: 10 },
+      duration: 'first_payment',
+      eligibility: 'new',
+      ...overrides,
+    });
+
+  it('offers a WELLCOME_ percentage promo of the storefront', async () => {
+    const service = setupListing({ promos: [welcome()] });
+
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({
+      code: 'WELLCOME_10',
+      effect: { type: 'percentage', percent: 10 },
+    });
+  });
+
+  it('offers nothing when no promo starts with WELLCOME_', async () => {
+    const service = setupListing({
+      promos: [welcome({ code: 'SPRING_10' }), welcome({ code: 'MY_WELLCOME_10' })],
+    });
+
+    await expect(service.findWelcomePromo()).resolves.toBeNull();
+  });
+
+  it('offers a WELLCOME_ promo that adds subscription days', async () => {
+    const service = setupListing({
+      promos: [welcome({ effect: { type: 'bonus_months', days: 7 } })],
+    });
+
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({
+      effect: { type: 'bonus_months', days: 7 },
+    });
+  });
+
+  it('picks the newest of several WELLCOME_ promos', async () => {
+    const service = setupListing({
+      promos: [
+        welcome({ code: 'WELLCOME_OLD', createdAt: new Date(2026, 1, 1) }),
+        welcome({ code: 'WELLCOME_NEW', createdAt: new Date(2026, 5, 1) }),
+      ],
+    });
+
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({
+      code: 'WELLCOME_NEW',
+    });
+  });
+
+  it('offers a promo whatever storefront it belongs to', async () => {
+    const service = setupListing({ promos: [welcome({ scope: 'ru' })] });
+
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({ code: 'WELLCOME_10' });
+  });
+
+  it('offers nothing to a user who has already paid for a subscription', async () => {
+    const service = setupListing({
+      promos: [welcome()],
+      payments: [makePayment({ userId: 1000 })],
+    });
+
+    await expect(service.findWelcomePromo({ userId: 1000 })).resolves.toBeNull();
+  });
+
+  it('still offers it to a user whose payments never settled', async () => {
+    const service = setupListing({
+      promos: [welcome()],
+      payments: [makePayment({ userId: 1000, paidAt: null })],
+    });
+
+    await expect(service.findWelcomePromo({ userId: 1000 })).resolves.toMatchObject({
+      code: 'WELLCOME_10',
+    });
   });
 });

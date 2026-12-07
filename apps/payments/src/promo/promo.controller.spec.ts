@@ -67,3 +67,43 @@ describe('PromoController.list', () => {
     await expect(controller.list(undefined, GLOBAL_ORIGIN)).resolves.toEqual({ promos: [] });
   });
 });
+
+describe('PromoController.welcome', () => {
+  const WELCOME: PublicPromoDto = {
+    ...PROMO,
+    code: 'WELLCOME_10',
+    effect: { type: 'percentage', percent: 10 },
+  };
+
+  function setupWelcome(promo: PublicPromoDto | null) {
+    const promoService = { findWelcomePromo: vi.fn().mockResolvedValue(promo) };
+    return {
+      controller: new PromoController(promoService as unknown as PromoService),
+      promoService,
+    };
+  }
+
+  it('answers with the welcome promo for the user', async () => {
+    const { controller, promoService } = setupWelcome(WELCOME);
+
+    await expect(controller.welcome('1000')).resolves.toEqual({ promo: WELCOME });
+    expect(promoService.findWelcomePromo).toHaveBeenCalledWith({ userId: 1000 });
+  });
+
+  it('works for an anonymous visitor without a user id', async () => {
+    const { controller, promoService } = setupWelcome(WELCOME);
+
+    await controller.welcome(undefined);
+    expect(promoService.findWelcomePromo.mock.lastCall).toStrictEqual([{}]);
+  });
+
+  it('answers with no promo when none is on offer', async () => {
+    const { controller } = setupWelcome(null);
+    await expect(controller.welcome(undefined)).resolves.toEqual({ promo: null });
+  });
+
+  it('rejects a user id that is not a number', async () => {
+    const { controller } = setupWelcome(WELCOME);
+    await expect(controller.welcome('abc')).rejects.toThrow();
+  });
+});

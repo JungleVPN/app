@@ -1,12 +1,13 @@
 import { BotContext, initialSession } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { isValidUsername, withReferral } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
 import { redactBotToken } from '@utils/redact';
 import { decodeStartPayload } from '@utils/url';
-import { Bot } from 'grammy';
+import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsService } from '../../analytics/analytics.service';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class StartCommand {
     readonly mainMenuService: MainMenuService,
     readonly remnaService: RemnaService,
     readonly analyticsService: AnalyticsService,
+    readonly welcomePromoService: WelcomePromoService,
   ) {}
 
   register(bot: Bot<BotContext>) {
@@ -56,15 +58,16 @@ export class StartCommand {
         ? ctx.from?.username
         : ctx.t('dear-friend');
 
-      await ctx.reply(
-        ctx.t('setup-prompt-text', {
-          username: username!,
-        }),
-        {
-          parse_mode: 'HTML',
-          reply_markup: this.mainMenu.build(ctx),
-        },
-      );
+      const promoText = await this.welcomePromoService.textFor(ctx);
+      const welcomeText = ctx.t('setup-prompt-text', { username: username! });
+
+      await ctx.reply([welcomeText, promoText].filter(Boolean).join('\n\n'), {
+        parse_mode: 'HTML',
+        reply_markup: new InlineKeyboard().webApp(
+          ctx.t('connect-button-label'),
+          withReferral(ctx, tmaAppUrl),
+        ),
+      });
     } else {
       ctx.session.user = initialSession().user;
       ctx.session.userId = rmnUser.id;

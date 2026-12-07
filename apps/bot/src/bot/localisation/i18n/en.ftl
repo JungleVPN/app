@@ -66,10 +66,9 @@ main-text =
 setup-prompt-text =
     🌴 Welcome to <b>Jungle</b>, <b>{ $username }</b>!
 
-    🎁 <b>3 days free</b> to try it out
-    ⚡️ Fast, secure VPN with unlimited traffic
-
-    Tap <b>Connect</b> to get started 📶
+    ✨ <b>3 days free</b> to try it out
+    ⚡️ Unlimited traffic
+    📱 Unlimited devices
 
 
 donate-text =
@@ -452,3 +451,21 @@ referral-not-active-text =
     🔒 <b>Referrals are for active subscribers</b>
 
     Subscribe or renew to start earning bonus days.
+
+
+welcome-promo-text =
+
+
+    🎁 <b>{ $kind ->
+        [percentage] { $value }% off your first payment
+       *[bonus_months] +{ $value } days on your first payment
+    }</b>
+
+    <blockquote>Promo code:</blockquote> 🎁🎁🎁<code>{ $code }</code>
+
+    <i>Tap the code to copy it, then paste it at checkout</i>
+
+    { $hasEnd ->
+        [true] Valid until { $endsAt }
+       *[false] { "" }
+    }

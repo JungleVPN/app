@@ -98,6 +98,11 @@ export interface ListPromosQuery {
 }
 
 /** Response from GET /promo — usable promos of the caller's storefront, newest first. */
+/** Body of GET /promo/welcome: the welcome discount on offer, if any. */
+export interface WelcomePromoResponse {
+  promo: PublicPromoDto | null;
+}
+
 export interface PublicPromosResponse {
   promos: PublicPromoDto[];
 }
