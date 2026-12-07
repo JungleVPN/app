@@ -42,7 +42,10 @@ export class InlineQueryListener {
         : ctx.t('dear-friend');
 
       const title = this.localService.i18n.t(locale, 'invite-inline-title');
-      const description = this.localService.i18n.t(locale, 'invite-inline-description');
+      const referralBonusInDays = process.env.REFERRAL_BONUS_IN_DAYS || '30';
+      const description = this.localService.i18n.t(locale, 'invite-inline-description', {
+        referralBonusInDays,
+      });
 
       await ctx.answerInlineQuery([
         {
@@ -54,6 +57,7 @@ export class InlineQueryListener {
           input_message_content: {
             message_text: ctx.t('invitation-text', {
               username: username!,
+              referralBonusInDays,
             }),
             parse_mode: 'HTML',
           },

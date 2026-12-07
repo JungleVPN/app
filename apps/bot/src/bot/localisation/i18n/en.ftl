@@ -6,7 +6,6 @@ web-button-label = Web Pay 🌍
 menu-app-button-label = Profile 🌴
 connect-instruction-text = Tap the button below to open the app and connect 📶
 extend-button-label = Extend ➕
-pay-button-label = Pay 💶
 pay-instruction-text = Tap the button below to open the app and pay 💳
 donate-button-label = Donate 💶
 available-countries-button-label = Countries 🌍
@@ -28,11 +27,11 @@ add-link-button-label = Add link 🔗
 add-v2raytun-profile-button-label = Add to v2raytun 🔗
 add-happ-profile-button-label = Add to Happ 🔗
 new-link-button-label = New link 🔄
-referra-button-label = Referral 🤝
+referra-button-label = Invite & earn 🤝
 invite-button-label = Invite 🖖
-invite-inline-title = Invite a friend to JUNGLE 🌴
-invite-inline-description = Thank you for inviting people to the Jungle 🙃
-chanel-button-label = Telegram chanel 🌟
+invite-inline-title = Try Jungle VPN 🌴
+invite-inline-description = Fast, secure VPN. Join through my invite and we both get +{ $referralBonusInDays } days.
+chanel-button-label = Telegram channel 🌟
 chanel-instruction-text = My Telegram channel where I post useful information and news regarding the service 🌟
 broadcast-sent-success = ✅ Message sent to all users!
 error-menu-outdated = Something changed, try /start again
@@ -61,38 +60,22 @@ main-text =
     }
     </blockquote>
 
+    📢 News: @In_The_Jungle
 
-    <blockquote>
-        <code>Channel</code>: @In_The_Jungle
-    </blockquote>
 
 setup-prompt-text =
-    🌴 Welcome to the <code>Jungle</code>, <b>{ $username }</b>!
+    🌴 Welcome to <b>Jungle</b>, <b>{ $username }</b>!
 
-    To get started, open the app or use the buttons bellow 🙂
+    🎁 <b>3 days free</b> to try it out
+    ⚡️ Fast, secure VPN with unlimited traffic
+
+    Tap <b>Connect</b> to get started 📶
 
 
 donate-text =
     Thank you for wanting to support the project 💙
 
     If you have ideas, thoughts, or any feedback — feel free to reach out, I’ll be happy to hear from you 🙂
-
-
-
-
-available-countries-text =
-    🌍 Here’s the list of countries available for connection:
-
-    ╠ 🇩🇪 Germany
-    ╠ 🇵🇱 Poland
-    ╠ 🇫🇮 Finland
-    ╠ 🇷🇺 Russia
-    ╚ More coming…
-
-    Also...
-
-    ⚡️ Unlimited traffic
-    🔒 Access to Russian and international resources
 
 
 devices-text =
@@ -148,27 +131,23 @@ subscription-text =
     <i>Tap the «Download» button</i>
 
     2️⃣ Tap «Add profile».
-
     <i>Choose the desired location and tap the connect button</i>
 
+    <b>Already have the app? Use your link:</b>
 
     <b><i>{ $subUrl }</i></b>
 
-    <b>Here’s the link if you already have the app</b>
-
-
 
 user-not-connected-24 =
-    I can see that you haven't connected yet
+    Haven't connected yet?
 
-    Running into any difficulties setting up? Let me know and I'll help you get online 🙂
-
+    Setup takes about a minute. If something is stuck, tap <b>Support</b> and I'll help 🙂
 
 
 user-not-connected-48 =
     Still not connected 👀
 
-    It's been 48 hours — is something not working? Tell me what's going on, I'll help you fix it, it takes less than a minute 🙂
+    Tell me what's going wrong via <b>Support</b> and I'll sort it out 🙂
 
 
 expires-in-48-hours-subscription-text =
@@ -196,7 +175,7 @@ expires-in-24-hours-subscription-text =
 expired-subscription-text =
     Your subscription has expired, but you don't have any active payment methods to activate it 🥲
 
-    Click the button bellow to make a payment
+    Click the button below to make a payment
 
     With love, Jungle 🌴
 
@@ -217,7 +196,6 @@ expired-48-hours-ago-subscription-text =
     Your Jungle  🌴
 
 
-
 torrent-warning-text =
     Warning!
 
@@ -230,7 +208,6 @@ torrent-warning-text =
     Thank you for understanding!
 
 
-
 invoice-payment-success-text =
     Your payment has been successful! 🙂
 
@@ -240,7 +217,6 @@ invoice-payment-success-text =
 
     📅 <b>New subscription end date:</b> 🌟
     <blockquote>{ $expireAt }</blockquote>
-
 
 
 payment-failed-text =
@@ -255,7 +231,7 @@ payment-failed-text =
 no-active-method-text =
     ❗Your subscription will expire in 24 hours, but you don't have any active payment methods.
 
-    Please pay manaully by clicking the button below.
+    Please pay manually by clicking the button below.
 
 
 payment-failed-insufficient-funds-text =
@@ -267,7 +243,6 @@ payment-failed-insufficient-funds-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-card-expired-text =
     ❗ <b>Payment failed — card expired</b>
 
@@ -275,7 +250,6 @@ payment-failed-card-expired-text =
     Please pay with another card or update your card details.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-invalid-card-text =
@@ -287,7 +261,6 @@ payment-failed-invalid-card-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-3ds-text =
     ❗ <b>Payment failed — 3-D Secure check didn't pass</b>
 
@@ -295,7 +268,6 @@ payment-failed-3ds-text =
     Please retry the payment, contact your bank for details, or use another payment method.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-fraud-text =
@@ -307,7 +279,6 @@ payment-failed-fraud-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-issuer-text =
     ❗ <b>Payment failed — declined by the bank</b>
 
@@ -315,7 +286,6 @@ payment-failed-issuer-text =
     Please contact your bank for details or try a different payment method.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-limit-text =
@@ -327,7 +297,6 @@ payment-failed-limit-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-country-text =
     ❗ <b>Payment failed — method not supported</b>
 
@@ -335,7 +304,6 @@ payment-failed-country-text =
     Please try a different payment method.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-identification-text =
@@ -347,7 +315,6 @@ payment-failed-identification-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-expired-text =
     ❗ <b>Payment failed — session expired</b>
 
@@ -355,7 +322,6 @@ payment-failed-expired-text =
     Please start the payment again.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-timeout-text =
@@ -367,7 +333,6 @@ payment-failed-timeout-text =
     You can manage your subscription via the Profile menu.
 
 
-
 payment-failed-permission-revoked-text =
     ❗ <b>Autopayment unavailable</b>
 
@@ -375,7 +340,6 @@ payment-failed-permission-revoked-text =
     To renew your subscription, please start a new payment manually.
 
     You can manage your subscription via the Profile menu.
-
 
 
 payment-failed-general-decline-text =
@@ -404,15 +368,12 @@ profile-delete-method-success = Saved payment method deleted
 profile-delete-method-error = Couldn't delete the payment method, please try again
 
 
-
 no-active-subscription-text =
     You don't have any active autopayment set up.
 
     Currently, autopayments are supported only for non-Russian payment methods.
 
     Purchase a subscription via international payment method to enable autopayments.
-
-
 
 
 support-text =
@@ -425,63 +386,69 @@ support-text =
     3️⃣ In case non of above helped, contact the support team. It might be a temporary issue 🥲
 
 
-
-
 invitation-text =
-    Hello, my freind!
+    🌴 <b>{ $username }</b> invited you to <b>Jungle</b>
 
-    You have been invited to the <b>Jungle</b> by <b>{ $username }</b> 🌴
+    ⚡️ Fast, secure VPN with unlimited traffic
 
-    Jungle is a VPN service. Connect easily and use the internet securely ❤️
+    🎁 Pay for your first subscription and you both get <b>+{ $referralBonusInDays } days</b>
 
 
 user-rewarded-text =
-    Thanks for inviting friends to <code>JUNGLE</code> 🌴
+    🎉 <b>Your friend just subscribed</b>
 
-    Your friend just paid for their subscription, so I’ve added { $referralBonusInDays } days to yours ♥️
+    <b>+{ $referralBonusInDays } days</b> have been added to your subscription.
 
-    <b>Your subscription will now expire on <blockquote>{ $formattedDate }</blockquote></b>
+    <blockquote>Active until <b>{ $formattedDate }</b></blockquote>
 
 
 referred-user-rewarded-text =
-    Welcome to <code>JUNGLE</code> 🌴
+    🎁 <b>Welcome bonus applied</b>
 
-    Thanks for paying for your first subscription — I’ve added { $referralBonusInDays } bonus days to it ♥️
+    <b>+{ $referralBonusInDays } days</b> added to your first subscription.
 
-    <b>Your subscription will now expire on <blockquote>{ $formattedDate }</blockquote></b>
+    <blockquote>Active until <b>{ $formattedDate }</b></blockquote>
 
 
 referral-page-text =
-    Invite your friends to <code>JUNGLE</code> and get extra subscription days 😃
+    🤝 <b>Invite friends, earn free days</b>
 
-    When your friend pays for their first subscription, you both get <blockquote>+{ $referralBonusInDays } days</blockquote>
+    When a friend pays for their first subscription, you <b>both</b> get <b>+{ $referralBonusInDays } days</b>.
 
-    Sounds good, right? 🫠
+    Tap <b>Invite</b> and share your link.
 
 
 referral-new-user-text =
-    You followed a referral link and your friend got { $invitedStartBonusInDays } day to subscription 🥳
+    🎁 <b>You joined through a friend's invite</b>
 
-    By the way, if you make a payment, the person who invited you will get more extra days ♥️
+    Pay for your first subscription and you both get <b>+{ $referralBonusInDays } days</b>.
 
 
 referral-existing-user-text =
-    You followed a referral link, but you’re already registered in the system 🖖
+    🌴 <b>You're already with us</b>
 
-    By the way, if you pay for a subscription, the person who invited you will get extra days ♥️
+    This invite can't be applied to an existing account. Share your own link from the <b>Referral</b> menu to earn free days.
+
 
 referral-another-inviter-text =
-    You followed a referral link, but you were invited by another user 🖖
+    🌴 <b>Invite already linked</b>
 
-    By the way, if you pay for a subscription, the person who invited you will get extra days ♥️
+    You were invited by someone else, so this link can't be applied. Share your own link from the <b>Referral</b> menu to earn free days.
+
 
 referral-completed-text =
-    You followed your friend's referral link, but all bonuses are already applied 🖖
+    🌴 <b>Bonuses already applied</b>
+
+    Everything for this invite has been credited. Invite more friends from the <b>Referral</b> menu.
+
 
 referral-own-user-link-text =
-    You followed your own referral link. You can’t invite yourself 🥲. Tap /start
+    🌴 <b>That's your own link</b>
+
+    Share it with a friend to earn free days. Tap /start to return.
+
 
 referral-not-active-text =
-Only active subscribers can invite friends 🌴
+    🔒 <b>Referrals are for active subscribers</b>
 
-Subscribe to JUNGLE or renew your subscription and start inviting friends for bonus days!
+    Subscribe or renew to start earning bonus days.

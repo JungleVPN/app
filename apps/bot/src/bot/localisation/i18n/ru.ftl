@@ -5,7 +5,7 @@ connect-button-label = Подключиться 📶
 menu-app-button-label = Личный кабинет 🌴
 connect-instruction-text = Нажми на кнопку ниже, чтобы открыть приложение и подключиться 📶
 extend-button-label = Продлить ➕
-web-button-label = Сайт 🌍
+web-button-label = Оплата на сайте 🌍
 donate-button-label = Поддержать 💶
 available-countries-button-label = Страны 🌍
 not-workinig-button-label = VPN не работает 🚨
@@ -19,7 +19,7 @@ payment-method-rub = 💳 Оплата в ₽
 profile-button-label = Профиль 👤
 invoice-button-label = Чек 📄
 subscription-button-label = Автоплатеж 🔄
-pay-button-label = Оплатить подписку 💳
+pay-button-label = Оплатить 💳
 pay-instruction-text = Нажми на кнопку ниже, чтобы открыть приложение и оплатить 💳
 home-button-label = Главное меню 🏠
 chanel-button-label = Телеграм канал 🌟
@@ -29,10 +29,10 @@ add-link-button-label = Добавить ссылку 🔗
 add-v2raytun-profile-button-label = Добавить в v2raytun 🔗
 add-happ-profile-button-label = Добавить в Happ 🔗
 new-link-button-label = Новая ссылка 🔄
-referra-button-label = Партнерка 🤝
+referra-button-label = Бонусы за друзей 🤝
 invite-button-label = Пригласить 🖖
-invite-inline-title = Пригласи друга в JUNGLE 🌴,
-invite-inline-description = Отправь эту карточку другу и получи доп дни в подписку 🙃,
+invite-inline-title = Попробуй Jungle VPN 🌴
+invite-inline-description = Быстрый и безопасный VPN. Подключайся по моему приглашению, и мы оба получим +{ $referralBonusInDays } дней.
 broadcast-sent-success = ✅ Сообщение отправлено всем пользователям!
 error-menu-outdated = Что-то изменилось, попробуй заново /start
 error-generic-restart = ❗ Что-то пошло не так. Попробуй снова /start
@@ -48,22 +48,22 @@ main-text =
     Немного о подписке:
 
     <blockquote>
-        { $isExpired ->
-        [true]🆘🆘🆘 <b>У тебя закончилась подписка 🥲</b>
-        *[false]📅Дата окончания: <b>{ $expireAt } (MSK)</b>
-        }
+    { $isExpired ->
+    [true]🆘🆘🆘 <b>У тебя закончилась подписка 🥲</b>
+    *[false]📅Дата окончания: <b>{ $expireAt } (MSK)</b>
+    }
     </blockquote>
 
-
-    <blockquote>
-        <code>Channel</code>: @In_The_Jungle
-    </blockquote>
+    📢 Новости: @In_The_Jungle
 
 
 setup-prompt-text =
     🌴 Добро пожаловать в <b>Jungle</b>, <b>{ $username }</b>!
 
-    Чтобы начать, открой mini app и или используй кнопки ниже 🙂
+    🎁 <b>3 дня бесплатно</b>, чтобы попробовать
+    ⚡️ Быстрый и безопасный VPN с безлимитным трафиком
+
+    Нажми <b>Подключиться</b>, чтобы начать 📶
 
 
 donate-text =
@@ -83,7 +83,7 @@ revoked-sub-text =
 
     Попробуй подключиться заново. Просто нажми на кнопку ниже и следуй инструкциям 🙂
 
-    Jungle 🌴 🌴
+    Jungle 🌴
 
 payment-periods-text =
     <b>На какой срок хочешь подключить VPN?</b>
@@ -92,7 +92,7 @@ payment-periods-text =
 
 
 payment-methods-text =
-    На дынный момент поддерживаются только 🇷🇺Российские способы оплаты
+    На данный момент поддерживаются только 🇷🇺Российские способы оплаты
 
 
 payment-text =
@@ -104,20 +104,17 @@ payment-text =
 
 
 subscription-text =
-    📖Подключение VPN на { $deviceLabel }:
-
+    📖 Подключение VPN на { $deviceLabel }:
 
     1️⃣ Установи приложение «{ $clientAppLabel }».
     <i>кнопка «Скачать»</i>
 
     2️⃣ Нажми «Добавить профиль».
-
     <i>Выбери нужную локацию и нажми кнопку подключения</i>
 
+    <b>Уже есть приложение? Используй ссылку:</b>
 
     <b>{ $subUrl }</b>
-
-    <b>Вот ссылка, если у тебя уже есть приложение</b>
 
 
 expires-in-48-hours-subscription-text =
@@ -132,12 +129,12 @@ expires-in-48-hours-subscription-text =
 
 
 expires-in-24-hours-subscription-text =
-    <b>Твоя подписка закончится через <b>1 день</b> 🥲
+    Твоя подписка закончится через <b>1 день</b> 🥲
 
     Будет работать до
-    <blockquote>{ $formattedDate }</blockquote></b>
+    <blockquote>{ $formattedDate }</blockquote>
 
-    Телеграм может быть недоступен — продли сегодня, чтобы не потерять доступ
+    Последний шанс — продли сегодня, чтобы не потерять доступ
 
     Jungle 🌴
 
@@ -155,7 +152,7 @@ expired-24-hours-ago-subscription-text =
 
     Если возникли проблемы с продлением, напиши в поддержку, я помогу 🙂
 
-    Jungle 🌴  🌴
+    Jungle 🌴
 
 
 expired-48-hours-ago-subscription-text =
@@ -167,18 +164,18 @@ expired-48-hours-ago-subscription-text =
 
 
 user-not-connected-24 =
-    Вижу ты еще не подключился
+    Ещё не подключился?
 
-    Есть ли какие-то сложности с подключением? Напиши мне, помогу разобраться 🙂
-
+    Настройка занимает около минуты. Если что-то не получается, нажми <b>Поддержка</b>, помогу 🙂
 
 
 user-not-connected-48 =
-    Прошло уже 48 часов — что-то не получается? Расскажи что именно, помогу все настроить, займет меньше минуты 🙂
+    Всё ещё без подключения 👀
+
+    Напиши в <b>Поддержку</b>, что не получается, разберёмся 🙂
 
 
-
-torrent-warning =
+torrent-warning-text =
     Внимание!
 
     В <code>Jungle</code> скачивание торрентов пока запрещено.
@@ -190,14 +187,12 @@ torrent-warning =
     Спасибо за понимание!
 
 
-
 invoice-payment-success-text =
     Оплата прошла успешно! 🙂
 
     Спасибо, что остаешься в <code>Jungle</code>
 
     Ты можешь управлять подпиской, нажав на кнопку ниже
-
 
 
 profile-text =
@@ -214,7 +209,7 @@ profile-active-method-text =
 profile-no-active-method-text =
     У тебя пока нет сохранённого способа оплаты.
 
-    Он добавиться автоматически полсе первого успешного платежа
+    Он добавится автоматически после первого успешного платежа
 
 profile-delete-method-button-label = 🗑 Удалить сохранённый способ
 
@@ -248,7 +243,6 @@ no-active-subscription-text =
     У тебя пока нет автоплатежа, но ты можешь активировать его оформив подписку с помощью международного способа оплаты
 
 
-
 payment-failed-text =
     ❗ <b>Оплата не прошла</b>
 
@@ -273,7 +267,6 @@ payment-failed-insufficient-funds-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-card-expired-text =
     ❗ <b>Оплата не прошла — карта просрочена</b>
 
@@ -281,7 +274,6 @@ payment-failed-card-expired-text =
     Оплати другой картой или обнови данные карты.
 
     Управлять подпиской можно в меню Профиль.
-
 
 
 payment-failed-invalid-card-text =
@@ -293,7 +285,6 @@ payment-failed-invalid-card-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-3ds-text =
     ❗ <b>Оплата не прошла — не пройдена 3-D Secure</b>
 
@@ -301,7 +292,6 @@ payment-failed-3ds-text =
     Повтори оплату, уточни детали в банке или выбери другой способ оплаты.
 
     Управлять подпиской можно в меню Профиль.
-
 
 
 payment-failed-fraud-text =
@@ -313,7 +303,6 @@ payment-failed-fraud-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-issuer-text =
     ❗ <b>Оплата не прошла — отказ банка</b>
 
@@ -321,7 +310,6 @@ payment-failed-issuer-text =
     Свяжись со своим банком или попробуй другой способ оплаты.
 
     Управлять подпиской можно в меню Профиль.
-
 
 
 payment-failed-limit-text =
@@ -333,7 +321,6 @@ payment-failed-limit-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-country-text =
     ❗ <b>Оплата не прошла — способ не поддерживается</b>
 
@@ -341,7 +328,6 @@ payment-failed-country-text =
     Пожалуйста, выбери другой способ оплаты.
 
     Управлять подпиской можно в меню Профиль.
-
 
 
 payment-failed-identification-text =
@@ -353,7 +339,6 @@ payment-failed-identification-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-expired-text =
     ❗ <b>Оплата не прошла — время вышло</b>
 
@@ -361,7 +346,6 @@ payment-failed-expired-text =
     Пожалуйста, начни оплату заново.
 
     Управлять подпиской можно в меню Профиль.
-
 
 
 payment-failed-timeout-text =
@@ -373,7 +357,6 @@ payment-failed-timeout-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-permission-revoked-text =
     ❗ <b>Автоплатёж недоступен</b>
 
@@ -383,13 +366,11 @@ payment-failed-permission-revoked-text =
     Управлять подпиской можно в меню Профиль.
 
 
-
 payment-failed-general-decline-text =
     ❗ <b>Оплата не прошла</b>
 
     Банк отклонил платёж без уточнения причины.
     Проверь счет в банке или попробуй другой способ оплаты.
-
 
 
 support-text =
@@ -402,63 +383,69 @@ support-text =
     3️⃣Когда уже ничего не помогает, то пиши в поддержку. Возможно просто временные сбои 🥲
 
 
-
 invitation-text =
-    Привет, мой друг!
+    🌴 <b>{ $username }</b> приглашает тебя в <b>Jungle</b>
 
-    Тебя пригласил в <b>Jungle</b>, <b>{ $username }</b>
+    ⚡️ Быстрый и безопасный VPN с безлимитным трафиком
 
-    Jungle — это VPN сервис. Подключайся и пользуйся интернетом безопасно ❤️
+    🎁 Оплати первую подписку, и вы оба получите <b>+{ $referralBonusInDays } дней</b>
 
 
 user-rewarded-text =
-    Спасибо, что зовешь друзей в <code>JUNGLE</code> 🌴
+    🎉 <b>Твой друг оформил подписку</b>
 
-    Твой друг только что оплатил подписку, и я добавил { $referralBonusInDays } дней в твою ♥️
+    К твоей подписке добавлено <b>+{ $referralBonusInDays } дней</b>.
 
-    <b>Теперь твоя подписка закончится <blockquote>{ $formattedDate }</blockquote></b>
+    <blockquote>Действует до <b>{ $formattedDate }</b></blockquote>
 
 
 referred-user-rewarded-text =
-    Добро пожаловать в <code>JUNGLE</code> 🌴
+    🎁 <b>Приветственный бонус начислен</b>
 
-    Спасибо, что оплатил первую подписку — добавил { $referralBonusInDays } бонусных дней ♥️
+    К первой подписке добавлено <b>+{ $referralBonusInDays } дней</b>.
 
-    <b>Теперь твоя подписка закончится <blockquote>{ $formattedDate }</blockquote></b>
+    <blockquote>Действует до <b>{ $formattedDate }</b></blockquote>
 
 
 referral-page-text =
-    Зови своих друзей в <code>JUNGLE</code> и получай доп дни в подписку 😃
+    🤝 <b>Приглашай друзей и получай дни бесплатно</b>
 
-    Когда твой друг оплатит первую подписку, вы оба получите <blockquote>+{ $referralBonusInDays } дней</blockquote>
+    Когда друг оплатит первую подписку, вы <b>оба</b> получите <b>+{ $referralBonusInDays } дней</b>.
 
-    Приглашай больше друзей и плати меньше 🫠
+    Нажми <b>Пригласить</b> и отправь свою ссылку.
 
 
 referral-new-user-text =
-    Отлично! Твой друг получил { $invitedStartBonusInDays } день за твою регистрацию по реферальной ссылке! 🥳
+    🎁 <b>Ты пришёл по приглашению друга</b>
 
-    А если оплатишь подписку, то твой пригласивший друг получит еще больше бонусных дней в подписку ♥️
+    Оплати первую подписку, и вы оба получите <b>+{ $referralBonusInDays } дней</b>.
 
 
 referral-another-inviter-text =
-    Ты перешел по реферальной ссылке, но тебя уже пригласил другой пользователь 🖖
+    🌴 <b>Приглашение уже привязано</b>
 
-    Кстати, если ты оплатишь подписку, то твой пригласивший друг получит бонусные дни в подписку ♥️
+    Тебя пригласил другой пользователь, поэтому эта ссылка не сработает. Отправь свою ссылку друзьям из меню <b>Бонусы за друзей</b> и получай дни бесплатно.
 
 
 referral-existing-user-text =
-    Ты перешел по реферальной ссылке, но ты уже зарегистрирован в системе 🖖
+    🌴 <b>Ты уже с нами</b>
 
-    Кстати, если ты оплатишь подписку, то твой пригласивший друг получит бонусные дни в подписку ♥️
+    Это приглашение нельзя применить к существующему аккаунту. Отправь свою ссылку друзьям из меню <b>Бонусы за друзей</b> и получай дни бесплатно.
+
 
 referral-completed-text =
-    Ты перешел по реферальной ссылке друга, но все бонусы уже применены 🖖
+    🌴 <b>Бонусы уже начислены</b>
+
+    По этому приглашению всё уже зачислено. Зови ещё друзей через меню <b>Бонусы за друзей</b>.
+
 
 referral-own-user-link-text =
-    Ты перешел по своей же реверальной ссылке. Ты не можешь пргласить самого себя 🥲. Нажми /start
+    🌴 <b>Это твоя собственная ссылка</b>
+
+    Отправь её другу и получай дни бесплатно. Нажми /start, чтобы вернуться.
+
 
 referral-not-active-text =
-    Приглашать друзей могут только активные подписчики 🌴
+    🔒 <b>Приглашать могут активные подписчики</b>
 
-    Оформи или продли подписку в JUNGLE и начни приглашать друзей за бонусные дни!
+    Оформи или продли подписку, чтобы получать бонусные дни.
