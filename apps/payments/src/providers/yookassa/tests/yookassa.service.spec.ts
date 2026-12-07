@@ -764,6 +764,21 @@ describe('YookassaService', () => {
         );
       });
 
+      // A first-payment promo discounts one charge only; the profile page must
+      // show the price the next renewal will actually charge.
+      it('stores the full plan price, not a promo-discounted amount, as the renewal amount', async () => {
+        mockYkFindOneBy.mockResolvedValue({
+          ...subscriptionRecord,
+          amount: '539.10',
+          promoCode: 'WELLCOME_10',
+        });
+        mockSmFindOneBy.mockResolvedValue(null);
+
+        await service.handleWebhook(makeSucceededPayload({ captured_at: paidAt }), '127.0.0.1');
+
+        expect(mockSmCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 599 }));
+      });
+
       it('stores what the charge was for on a new row, so the profile page can show it', async () => {
         mockYkFindOneBy.mockResolvedValue(subscriptionRecord);
         mockSmFindOneBy.mockResolvedValue(null);

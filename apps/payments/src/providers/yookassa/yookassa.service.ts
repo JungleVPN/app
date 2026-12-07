@@ -450,7 +450,11 @@ export class YookassaService {
           payment_method,
           details:
             record.purpose === 'subscription'
-              ? subscriptionDetails(record, await this.nextPaymentAt(userId, record, paidAt))
+              ? subscriptionDetails(
+                  record,
+                  await this.nextPaymentAt(userId, record, paidAt),
+                  await this.renewalAmount(record),
+                )
               : null,
         });
       }
@@ -669,6 +673,28 @@ export class YookassaService {
    * the panel once this payment has extended it, since an early renewal or a
    * promo pushes the expiry past the paid period; that period is the fallback.
    */
+  /**
+   * What the next renewal will charge. A promo discounts the one payment it was
+   * used on, so the amount of that payment is not the renewal price; the plan's
+   * configured price is (autopayment charges the same).
+   */
+  private async renewalAmount(record: YookassaPayment): Promise<number> {
+    const paid = Number(record.amount);
+    if (!record.promoCode) return paid;
+
+    try {
+      const plan = await this.planService.findForRenewal(
+        'yookassa',
+        record.selectedPeriod,
+        providerCurrency('yookassa'),
+      );
+      return plan.basePrice;
+    } catch (error) {
+      this.logger.warn(`No plan price for renewal of payment ${record.id}: ${errorMessage(error)}`);
+      return paid;
+    }
+  }
+
   private async nextPaymentAt(
     userId: number,
     record: YookassaPayment,
@@ -781,10 +807,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * extra-device purchase made with the same method must not overwrite it, so
  * callers pass null details for one.
  */
-function subscriptionDetails(record: YookassaPayment, renewsAt: Date): SubscriptionDetails {
+function subscriptionDetails(
+  record: YookassaPayment,
+  renewsAt: Date,
+  amount: number,
+): SubscriptionDetails {
   return {
     productName: 'JungleVPN Подписка',
-    amount: Number(record.amount),
+    amount,
     currency: record.currency,
     billingPeriod: record.selectedPeriod,
     renewsAt,
