@@ -2,6 +2,7 @@ import type { AdminService } from '@payments/admin/admin.service';
 import type { AnalyticsClientService } from '@payments/analytics/analytics-client.service';
 import { Promo, type PromoRedemption } from '@workspace/database';
 import type { AdminPaymentDto, PromoEffect } from '@workspace/types';
+import { Logger } from '@nestjs/common';
 import { type DataSource, FindOperator, type Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { PromoInvalidError, PromoService } from './promo.service';
@@ -264,6 +265,19 @@ describe('PromoService', () => {
         code: 'NOPE',
         reason: 'invalid',
       });
+    });
+  });
+
+  describe('PromoService.validate logging', () => {
+    it('logs which code was refused and why, so a bad checkout can be traced', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const { service } = setup({ promo: null });
+
+      await service.validate({ code: ' wellcome_10 ', userId: 1000 });
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"WELLCOME_10"'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('invalid'));
+      warn.mockRestore();
     });
   });
 

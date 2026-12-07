@@ -79,7 +79,7 @@ export class PromoService {
   async resolve(code: string, ctx: PromoContext): Promise<PromoEffect> {
     const normalized = PromoService.normalize(code);
     const promo = await this.promoRepo.findOneBy({ code: normalized });
-
+    console.log(promo);
     if (!promo?.active) {
       throw new PromoInvalidError('This promo code is not valid.', 'invalid');
     }
@@ -203,6 +203,9 @@ export class PromoService {
       return { valid: true, effect };
     } catch (err) {
       if (err instanceof PromoInvalidError) {
+        this.logger.warn(
+          `Promo "${PromoService.normalize(dto.code)}" refused for user ${dto.userId}: ${err.code}`,
+        );
         await this.analyticsClient.track({
           event: 'promo_code_rejected',
           userId: dto.userId,
