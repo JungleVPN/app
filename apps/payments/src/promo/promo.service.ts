@@ -17,7 +17,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { normalizePromoCode } from './promo-code';
 import { bonusMonthsFromEffect } from './promo.applier';
 
-const WELCOME_PROMO_PREFIX = 'WELLCOME_';
+const WELCOME_PROMO_PREFIX = 'WELCOME_';
 
 /** Effects our own checkouts can honour; a fixed amount is charged only by the provider holding the code. */
 const SUPPORTED_EFFECTS: readonly PromoEffect['type'][] = ['bonus_months', 'percentage'];
