@@ -12,6 +12,7 @@ import type {
 import { Bot } from 'grammy';
 import { Repository } from 'typeorm';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
+import { normalizePromoCode } from '../../promo/promo-code';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
 
 /**
@@ -112,7 +113,7 @@ export class TelegramStarsService implements OnModuleInit {
           'unsupported_effect',
         );
       }
-      return code.trim().toUpperCase();
+      return normalizePromoCode(code);
     } catch (err) {
       if (err instanceof PromoInvalidError) {
         throw new BadRequestException(err.message);

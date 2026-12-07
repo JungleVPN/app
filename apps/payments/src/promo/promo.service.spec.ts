@@ -268,6 +268,20 @@ describe('PromoService', () => {
     });
   });
 
+  describe('PromoService code normalisation', () => {
+    it('ignores invisible characters a chat app adds when a code is copied', async () => {
+      const { service } = setup({ promo: makePromo({ code: 'FREE2' }) });
+      const copied = '\u2068FREE2\u2069\u200B\u00A0';
+
+      const findOneBy = (service as any).promoRepo.findOneBy as ReturnType<typeof vi.fn>;
+
+      await service.resolve(copied, { userId: 1000 });
+      await service.findByCode(copied);
+
+      expect(findOneBy.mock.calls).toEqual([[{ code: 'FREE2' }], [{ code: 'FREE2' }]]);
+    });
+  });
+
   describe('PromoService.validate logging', () => {
     it('logs which code was refused and why, so a bad checkout can be traced', async () => {
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);

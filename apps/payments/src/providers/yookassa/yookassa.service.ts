@@ -36,6 +36,7 @@ import {
 } from '@workspace/types';
 import { Repository } from 'typeorm';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
+import { normalizePromoCode } from '../../promo/promo-code';
 import { discountedAmount } from '../../promo/promo.applier';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
 import { ToltService } from '../../tolt/tolt.service';
@@ -239,7 +240,7 @@ export class YookassaService {
   ): Promise<{ code: string; effect: PromoEffect }> {
     try {
       const effect = await this.promoService.resolve(code, ctx);
-      return { code: code.trim().toUpperCase(), effect };
+      return { code: normalizePromoCode(code), effect };
     } catch (err) {
       if (err instanceof PromoInvalidError) {
         throw new BadRequestException(err.message);

@@ -14,6 +14,7 @@ import type {
   ValidatePromoResponse,
 } from '@workspace/types';
 import { DataSource, In, Repository } from 'typeorm';
+import { normalizePromoCode } from './promo-code';
 import { bonusMonthsFromEffect } from './promo.applier';
 
 const WELCOME_PROMO_PREFIX = 'WELLCOME_';
@@ -46,7 +47,7 @@ export class PromoService {
   ) {}
 
   private static normalize(code: string): string {
-    return code.trim().toUpperCase();
+    return normalizePromoCode(code);
   }
 
   /** Whether `promo` applies to a plan of `period` days. */
@@ -79,7 +80,7 @@ export class PromoService {
   async resolve(code: string, ctx: PromoContext): Promise<PromoEffect> {
     const normalized = PromoService.normalize(code);
     const promo = await this.promoRepo.findOneBy({ code: normalized });
-    console.log(promo);
+
     if (!promo?.active) {
       throw new PromoInvalidError('This promo code is not valid.', 'invalid');
     }
