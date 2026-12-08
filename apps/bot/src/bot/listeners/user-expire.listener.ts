@@ -2,6 +2,8 @@ import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
 import { LocalisationService } from '@bot/localisation/localisation.service';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
+import { withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
 import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -27,6 +29,7 @@ export class UserExpireListener {
     private readonly localService: LocalisationService,
     private readonly remnaService: RemnaService,
     private readonly analyticsClient: AnalyticsClientService,
+    private readonly welcomePromoService: WelcomePromoService,
   ) {
     this.bot = this.botService.bot;
   }
@@ -70,8 +73,15 @@ export class UserExpireListener {
     const formattedDate = toDateString(payload.data.expireAt);
     const translationKey = this.getTranslationKey(payload.event, payload.meta?.expiration ?? null);
 
-    const text = this.localService.i18n.t(locale, translationKey, {
-      formattedDate,
+    const promo =
+      payload.event === 'user.expiration' && payload.data.id != null
+        ? await this.welcomePromoService.promoFor({ userId: payload.data.id })
+        : null;
+
+    const text = withWelcomePromoLine({
+      text: this.localService.i18n.t(locale, translationKey, { formattedDate }),
+      promo,
+      translate: (key, vars) => this.localService.i18n.t(locale, key, vars),
     });
 
     if (telegramId) {

@@ -318,7 +318,7 @@ describe('UserNotConnectedListener', () => {
       expect(mockSendMessage).toHaveBeenCalledWith(
         listener.bot,
         555,
-        `user-not-connected-${hours}\n\nuser-not-connected-promo-line:WELCOME_15:percentage:15`,
+        `user-not-connected-${hours}\n\nwelcome-promo-line:WELCOME_15:percentage:15`,
         expect.anything(),
       );
     });

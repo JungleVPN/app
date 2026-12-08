@@ -21,12 +21,12 @@ describe('LocalisationService', () => {
   it.each(['en', 'ru'])('renders the %s not-connected promo line with the given code and reward', (locale) => {
     const { i18n } = new LocalisationService({} as RemnaService);
 
-    const percentage = i18n.t(locale, 'user-not-connected-promo-line', {
+    const percentage = i18n.t(locale, 'welcome-promo-line', {
       kind: 'percentage',
       value: 15,
       code: 'WELCOME_15',
     });
-    const bonus = i18n.t(locale, 'user-not-connected-promo-line', {
+    const bonus = i18n.t(locale, 'welcome-promo-line', {
       kind: 'bonus_months',
       value: 7,
       code: 'WELCOME_DAYS',

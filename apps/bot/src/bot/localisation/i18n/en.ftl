@@ -149,7 +149,7 @@ user-not-connected-48 =
     Tell me what's going wrong via <b>Support</b> and I'll sort it out 🙂
 
 
-user-not-connected-promo-line =
+welcome-promo-line =
     <blockquote>
     🎁 { $kind ->
         [percentage] Promo code for { $value }% off your first payment

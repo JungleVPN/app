@@ -11,6 +11,7 @@ import {
 } from '@bot/notifications/user-not-connected-email-templates';
 import { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
+import { withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
 import { safeSendMessage } from '@bot/utils/utils';
 import { LocaleId } from '@grammyjs/i18n';
 import { Injectable, Logger } from '@nestjs/common';
@@ -105,14 +106,11 @@ export class UserNotConnectedListener {
   }
 
   private withPromoLine(text: string, locale: LocaleId, promo: WelcomePromo | null): string {
-    if (!promo) return text;
-
-    const line = this.localService.i18n.t(locale, 'user-not-connected-promo-line', {
-      kind: promo.kind,
-      value: promo.value,
-      code: promo.code,
+    return withWelcomePromoLine({
+      text,
+      promo,
+      translate: (key, vars) => this.localService.i18n.t(locale, key, vars),
     });
-    return `${text}\n\n${line}`;
   }
 
   async handle48Hours(
