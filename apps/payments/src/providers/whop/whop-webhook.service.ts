@@ -24,6 +24,7 @@ import {
   type WhopWebhookEnvelope,
   WhopWebhookEnvelopeSchema,
 } from './whop.schemas';
+import { WhopClientService } from './whop-client.service';
 
 /**
  * Status for a payment Whop settled that we could not turn into the thing
@@ -173,6 +174,7 @@ export class WhopWebhookService {
     @InjectRepository(WhopRefund)
     private readonly whopRefundRepo: Repository<WhopRefund>,
     private readonly adConversions: AdConversionsService,
+    private readonly whopClient: WhopClientService,
   ) {}
 
   /** Takes the signature-verified, but otherwise untrusted, webhook body. */
@@ -397,6 +399,10 @@ export class WhopWebhookService {
       paymentMethodType: payment.payment_method_type ?? 'card',
     });
 
+    if (payment.promo_code_id) {
+      await this.reportPromoCodeUsed({ userId, promoCodeId: payment.promo_code_id });
+    }
+
     if (amount > 0 && isReportableCurrency(currency)) {
       await this.toltService.reportConversion({
         userId,
@@ -418,6 +424,21 @@ export class WhopWebhookService {
       currency,
       metadata: payment.metadata,
       email: payerEmailOf(payment),
+    });
+  }
+
+  /** Names the code by its text; Whop's own id stands in when the text can't be fetched. */
+  private async reportPromoCodeUsed(input: { userId: number; promoCodeId: string }): Promise<void> {
+    const code = await this.whopClient
+      .promoCodeText(input.promoCodeId)
+      .catch(() => null)
+      .then((text) => text ?? input.promoCodeId);
+
+    await this.analyticsClient.track({
+      event: 'promo_code_applied',
+      userId: input.userId,
+      code,
+      provider: 'whop',
     });
   }
 

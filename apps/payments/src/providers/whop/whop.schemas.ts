@@ -40,6 +40,8 @@ export const WhopPaymentSchema = z.object({
   metadata: WhopMetadataSchema,
   plan: z.object({ id: z.string() }).nullable(),
   membership: z.object({ id: z.string() }).nullable(),
+  /** The promo code applied at checkout (`promo_...`); null or absent when none was. */
+  promo_code_id: z.string().nullish(),
   user: z.object({ id: z.string(), email: z.string().nullable() }).nullable(),
   /** ISO date-time; the docs also call it a Unix timestamp, so seconds are accepted too. */
   paid_at: z.union([z.string(), z.number()]).nullish(),

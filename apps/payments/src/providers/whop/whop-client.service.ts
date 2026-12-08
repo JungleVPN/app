@@ -122,6 +122,12 @@ export class WhopClientService {
     return forAccount?.product === null ? usablePromoCode(forAccount) : null;
   }
 
+  /** The text buyers type for promo code `promoCodeId`, in capitals; null when Whop gives it none. */
+  async promoCodeText(promoCodeId: string): Promise<string | null> {
+    const promo = await this.whop.promoCodes.retrieve({ id: promoCodeId });
+    return promo.code?.trim().toLocaleUpperCase() || null;
+  }
+
   /** Our account's active code `wanted`, among those `scope` narrows the list to. */
   private async findListedCode(
     wanted: string,

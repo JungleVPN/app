@@ -318,6 +318,29 @@ describe('PromoService', () => {
       );
     });
 
+    it('reports each redemption to analytics once, with the code and provider', async () => {
+      const { service } = setup({ promo: makePromo() });
+      const analyticsClient = (service as any).analyticsClient;
+
+      await service.applyToMonths('free2', 1, ctx);
+
+      expect(analyticsClient.track).toHaveBeenCalledExactlyOnceWith({
+        event: 'promo_code_applied',
+        userId: 1000,
+        code: 'FREE2',
+        provider: 'yookassa',
+      });
+    });
+
+    it('reports nothing to analytics when the payment was already redeemed', async () => {
+      const { service } = setup({ promo: makePromo(), existingRedemption: true });
+      const analyticsClient = (service as any).analyticsClient;
+
+      await service.applyToMonths('FREE2', 1, ctx);
+
+      expect(analyticsClient.track).not.toHaveBeenCalled();
+    });
+
     it('is idempotent — no double grant when already redeemed for this payment', async () => {
       const { service, insert } = setup({ promo: makePromo(), existingRedemption: true });
       await expect(service.applyToMonths('FREE2', 1, ctx)).resolves.toBe(1);

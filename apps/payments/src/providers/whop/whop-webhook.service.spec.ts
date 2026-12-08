@@ -148,6 +148,7 @@ const setup = (options: { catalog?: Plan[] } = {}) => {
     resolveOrCreate: vi.fn().mockResolvedValue(NEW_ACCOUNT_ID),
     findByEmail: vi.fn().mockResolvedValue(EXISTING_ACCOUNT_ID),
   };
+  const whopClient = { promoCodeText: vi.fn().mockResolvedValue('SPRING10') };
   const planService = new PlanService({
     find: async () => options.catalog ?? [whopPlan()],
   } as never);
@@ -163,9 +164,11 @@ const setup = (options: { catalog?: Plan[] } = {}) => {
     planService,
     refundRepo as never,
     adConversions as never,
+    whopClient as never,
   );
 
   return {
+    whopClient,
     service,
     paymentRepo,
     savedMethodRepo,
@@ -518,6 +521,55 @@ describe('WhopWebhookService', () => {
         userId: NEW_ACCOUNT_ID,
         provider: 'whop',
         selectedPeriod: 30,
+      });
+    });
+
+    describe('a payment made with a promo code', () => {
+      it('reports the code as used, naming it rather than its Whop id', async () => {
+        const { service, analyticsClient, whopClient } = setup();
+
+        await service.handleWebhook(paymentSucceeded({ promo_code_id: 'promo_1' }));
+
+        expect(whopClient.promoCodeText).toHaveBeenCalledWith('promo_1');
+        expect(analyticsClient.track).toHaveBeenCalledWith({
+          event: 'promo_code_applied',
+          userId: NEW_ACCOUNT_ID,
+          code: 'SPRING10',
+          provider: 'whop',
+        });
+      });
+
+      it('still reports the use, under the Whop id, when the code text cannot be looked up', async () => {
+        const { service, analyticsClient, whopClient } = setup();
+        whopClient.promoCodeText.mockRejectedValue(new Error('whop down'));
+
+        await service.handleWebhook(paymentSucceeded({ promo_code_id: 'promo_1' }));
+
+        expect(analyticsClient.track).toHaveBeenCalledWith(
+          expect.objectContaining({ event: 'promo_code_applied', code: 'promo_1' }),
+        );
+      });
+
+      it('reports nothing for a payment without one', async () => {
+        const { service, analyticsClient } = setup();
+
+        await service.handleWebhook(paymentSucceeded({ promo_code_id: null }));
+
+        expect(analyticsClient.track).not.toHaveBeenCalledWith(
+          expect.objectContaining({ event: 'promo_code_applied' }),
+        );
+      });
+
+      it('does not report the use again when Whop delivers the payment twice', async () => {
+        const { service, analyticsClient, paymentRepo } = setup();
+        paymentRepo.insert.mockRejectedValue(uniqueViolationError());
+        paymentRepo.update.mockResolvedValue({ affected: 0 });
+
+        await service.handleWebhook(paymentSucceeded({ promo_code_id: 'promo_1' }));
+
+        expect(analyticsClient.track).not.toHaveBeenCalledWith(
+          expect.objectContaining({ event: 'promo_code_applied' }),
+        );
       });
     });
 
