@@ -10,6 +10,7 @@ import {
   toNotConnectedEmailLocale,
 } from '@bot/notifications/user-not-connected-email-templates';
 import { ZohoEmailService } from '@bot/notifications/zoho-email.service';
+import { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { safeSendMessage } from '@bot/utils/utils';
 import { LocaleId } from '@grammyjs/i18n';
 import { Injectable, Logger } from '@nestjs/common';
@@ -39,6 +40,7 @@ export class UserNotConnectedListener {
     readonly localService: LocalisationService,
     readonly remnaService: RemnaService,
     readonly zohoEmailService: ZohoEmailService,
+    readonly welcomePromoService: WelcomePromoService,
   ) {
     this.bot = this.botService.bot;
   }
@@ -49,6 +51,9 @@ export class UserNotConnectedListener {
       (payload.data.id != null ? await this.remnaService.getUserLang(payload.data.id) : null) ||
       (process.env.DEFAULT_LOCALE as LocaleId);
     const stage = this.resolveStage(payload.meta?.expiration ?? null);
+    const promo = await this.welcomePromoService.promoFor(
+      payload.data.id != null ? { userId: payload.data.id } : {},
+    );
 
     const keyboard = new InlineKeyboard()
       .webApp(
@@ -64,15 +69,15 @@ export class UserNotConnectedListener {
 
     if (payload.data.telegramId) {
       if (stage === 48) {
-        await this.handle48Hours(payload.data.telegramId, locale, keyboard);
+        await this.handle48Hours(payload.data.telegramId, locale, keyboard, promo);
       } else {
-        await this.handle24Hours(payload.data.telegramId, locale, keyboard);
+        await this.handle24Hours(payload.data.telegramId, locale, keyboard, promo);
       }
     } else {
       this.logger.warn('Skipping not-connected bot message: telegramId is null');
     }
 
-    await this.sendNotConnectedEmail(payload.data, locale, stage);
+    await this.sendNotConnectedEmail(payload.data, locale, stage, promo);
   }
 
   private resolveStage(expirationHours: number | null): NotConnectedEmailStage {
@@ -99,8 +104,28 @@ export class UserNotConnectedListener {
     return host ? `https://${host}` : process.env.PUBLIC_WEB_APP_URL || 'https://thejungle.pro';
   }
 
-  async handle48Hours(telegramId: number, locale: LocaleId, keyboard: InlineKeyboard) {
-    const text = this.localService.i18n.t(locale, 'user-not-connected-48');
+  private withPromoLine(text: string, locale: LocaleId, promo: WelcomePromo | null): string {
+    if (!promo) return text;
+
+    const line = this.localService.i18n.t(locale, 'user-not-connected-promo-line', {
+      kind: promo.kind,
+      value: promo.value,
+      code: promo.code,
+    });
+    return `${text}\n\n${line}`;
+  }
+
+  async handle48Hours(
+    telegramId: number,
+    locale: LocaleId,
+    keyboard: InlineKeyboard,
+    promo: WelcomePromo | null = null,
+  ) {
+    const text = this.withPromoLine(
+      this.localService.i18n.t(locale, 'user-not-connected-48'),
+      locale,
+      promo,
+    );
 
     await safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
@@ -108,8 +133,17 @@ export class UserNotConnectedListener {
     });
   }
 
-  async handle24Hours(telegramId: number, locale: LocaleId, keyboard: InlineKeyboard) {
-    const text = this.localService.i18n.t(locale, 'user-not-connected-24');
+  async handle24Hours(
+    telegramId: number,
+    locale: LocaleId,
+    keyboard: InlineKeyboard,
+    promo: WelcomePromo | null = null,
+  ) {
+    const text = this.withPromoLine(
+      this.localService.i18n.t(locale, 'user-not-connected-24'),
+      locale,
+      promo,
+    );
 
     await safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
@@ -121,6 +155,7 @@ export class UserNotConnectedListener {
     user: UserDto,
     locale: LocaleId,
     stage: NotConnectedEmailStage,
+    promo: WelcomePromo | null = null,
   ): Promise<void> {
     if (!this.zohoEmailService.hasCredentials) {
       this.logger.warn('Zoho credentials not configured, skipping not-connected email');
@@ -140,6 +175,7 @@ export class UserNotConnectedListener {
       locale: emailLocale,
       stage,
       appUrl: this.siteUrlFor(await this.remnaService.getUserScope(user.id)),
+      promo,
       supportUrl: `mailto:${process.env.SUPPORT_EMAIL}` || 'support@jungle-vpn.com',
     });
 

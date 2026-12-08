@@ -174,6 +174,15 @@ user-not-connected-48 =
     Напиши в <b>Поддержку</b>, что не получается, разберёмся 🙂
 
 
+user-not-connected-promo-line =
+    <blockquote>
+    🎁 { $kind ->
+        [percentage] Промокод на скидку { $value }% на первый платёж
+       *[bonus_months] Промокод на +{ $value } дн. к первому платежу
+    }: <code>{ $code }</code>
+    </blockquote>
+
+
 torrent-warning-text =
     Внимание!
 

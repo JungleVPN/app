@@ -1,4 +1,10 @@
-import type { PromoDuration, PromoEffect, PromoEligibility, PromoScope } from '@workspace/types';
+import type {
+  PromoDuration,
+  PromoEffect,
+  PromoEligibility,
+  PromoMetadata,
+  PromoScope,
+} from '@workspace/types';
 import { Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 /**
@@ -58,6 +64,10 @@ export class Promo {
   /** Advertised on the checkout email step of its storefront. */
   @Column({ type: 'boolean', default: false })
   featured: boolean;
+
+  /** Facts about the promo that code reads, such as `{ "type": "welcome" }`. Null = none. */
+  @Column({ type: 'jsonb', nullable: true })
+  metadata: PromoMetadata | null;
 
   /** Kill switch independent of the date window. */
   @Column({ type: 'boolean', default: true })

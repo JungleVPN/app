@@ -17,7 +17,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { normalizePromoCode } from './promo-code';
 import { bonusMonthsFromEffect } from './promo.applier';
 
-const WELCOME_PROMO_PREFIX = 'WELCOME_';
+const WELCOME_PROMO_TYPE = 'welcome';
 
 /** Effects our own checkouts can honour; a fixed amount is charged only by the provider holding the code. */
 const SUPPORTED_EFFECTS: readonly PromoEffect['type'][] = ['bonus_months', 'percentage'];
@@ -158,13 +158,17 @@ export class PromoService {
    * newest first — those an anonymous payer could still use. `expired_only`
    * promos are left out, since the payer's subscription status is unknown there. `featured` narrows the list when given.
    */
-  async listAvailable({
+  async listAvailable(query: { scope?: UserScope; featured?: boolean }): Promise<PublicPromoDto[]> {
+    return (await this.findAvailable(query)).map(PromoService.toPublic);
+  }
+
+  private async findAvailable({
     scope,
     featured,
   }: {
     scope?: UserScope;
     featured?: boolean;
-  }): Promise<PublicPromoDto[]> {
+  }): Promise<Promo[]> {
     const candidates = await this.promoRepo.find({
       where: {
         ...(scope === undefined ? {} : { scope: In([scope, 'all']) }),
@@ -183,14 +187,15 @@ export class PromoService {
     );
 
     const hasRoom = await Promise.all(showable.map((promo) => this.hasRedemptionsLeft(promo)));
-    return showable.filter((_, index) => hasRoom[index]).map(PromoService.toPublic);
+    return showable.filter((_, index) => hasRoom[index]);
   }
 
   async findWelcomePromo({ userId }: { userId?: number } = {}): Promise<PublicPromoDto | null> {
     if (userId !== undefined && (await this.hasEverPaid(userId))) return null;
 
-    const promos = await this.listAvailable({});
-    return promos.find((promo) => promo.code.startsWith(WELCOME_PROMO_PREFIX)) ?? null;
+    const promos = await this.findAvailable({});
+    const welcome = promos.find((promo) => promo.metadata?.type === WELCOME_PROMO_TYPE);
+    return welcome ? PromoService.toPublic(welcome) : null;
   }
 
   /** Non-throwing wrapper for the validation endpoint. */

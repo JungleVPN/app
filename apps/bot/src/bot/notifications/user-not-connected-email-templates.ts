@@ -13,6 +13,28 @@ const SUPPORT_LINK_LABEL: Record<NotConnectedEmailLocale, string> = {
   es: 'Contactar con soporte',
 };
 
+export type NotConnectedEmailPromo = {
+  code: string;
+  kind: 'percentage' | 'bonus_months';
+  value: number;
+};
+
+const PROMO_LINE: Record<NotConnectedEmailLocale, Record<NotConnectedEmailPromo['kind'], string>> = {
+  en: { percentage: 'Promo code for {v}% off your first payment:', bonus_months: 'Promo code for +{v} days on your first payment:' },
+  ru: { percentage: 'Промокод на скидку {v}% на первый платёж:', bonus_months: 'Промокод на +{v} дн. к первому платежу:' },
+  ar: { percentage: 'رمز ترويجي لخصم {v}% على أول دفعة:', bonus_months: 'رمز ترويجي لـ +{v} يومًا على أول دفعة:' },
+  tr: { percentage: 'İlk ödemende %{v} indirim için promosyon kodu:', bonus_months: 'İlk ödemende +{v} gün için promosyon kodu:' },
+  id: { percentage: 'Kode promo diskon {v}% untuk pembayaran pertama Anda:', bonus_months: 'Kode promo +{v} hari untuk pembayaran pertama Anda:' },
+  hi: { percentage: 'पहले भुगतान पर {v}% छूट के लिए प्रोमो कोड:', bonus_months: 'पहले भुगतान पर +{v} दिन के लिए प्रोमो कोड:' },
+  pt: { percentage: 'Código promocional com {v}% de desconto no primeiro pagamento:', bonus_months: 'Código promocional com +{v} dias no primeiro pagamento:' },
+  es: { percentage: 'Código promocional con un {v} % de descuento en tu primer pago:', bonus_months: 'Código promocional con +{v} días en tu primer pago:' },
+};
+
+function promoLine(locale: NotConnectedEmailLocale, promo: NotConnectedEmailPromo): string {
+  const label = PROMO_LINE[locale][promo.kind].replace('{v}', String(promo.value));
+  return `${label} <strong>${promo.code}</strong>`;
+}
+
 export function isSupportedNotConnectedLocale(locale: string): locale is NotConnectedEmailLocale {
   return (
     locale === 'en' ||
@@ -263,6 +285,7 @@ export function buildNotConnectedEmailHtml(params: {
   stage: NotConnectedEmailStage;
   appUrl: string;
   supportUrl: string;
+  promo?: NotConnectedEmailPromo | null;
 }): string {
   const copy = COPY[params.locale][params.stage];
 
@@ -270,7 +293,9 @@ export function buildNotConnectedEmailHtml(params: {
     locale: params.locale,
     kicker: copy.kicker,
     headline: copy.headline,
-    bodyCopy: copy.bodyCopy,
+    bodyCopy: params.promo
+      ? `${copy.bodyCopy}<br><br>${promoLine(params.locale, params.promo)}`
+      : copy.bodyCopy,
     ctaLabel: copy.ctaLabel,
     ctaUrl: params.appUrl,
     supportUrl: params.supportUrl,

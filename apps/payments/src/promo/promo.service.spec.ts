@@ -23,6 +23,7 @@ function makePromo(overrides: Partial<Promo> = {}): Promo {
     planPeriods: null,
     scope: 'ru',
     featured: false,
+    metadata: null,
     active: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -552,31 +553,36 @@ describe('PromoService.listAvailable', () => {
 describe('PromoService.findWelcomePromo', () => {
   const welcome = (overrides: Partial<Promo> = {}) =>
     makeGlobal({
-      code: 'WELLCOME_10',
+      code: 'HELLO_10',
       effect: { type: 'percentage', percent: 10 },
       duration: 'first_payment',
       eligibility: 'new',
+      metadata: { type: 'welcome' },
       ...overrides,
     });
 
-  it('offers a WELLCOME_ percentage promo of the storefront', async () => {
+  it('offers a percentage promo whose metadata type is welcome, whatever its code', async () => {
     const service = setupListing({ promos: [welcome()] });
 
     await expect(service.findWelcomePromo()).resolves.toMatchObject({
-      code: 'WELLCOME_10',
+      code: 'HELLO_10',
       effect: { type: 'percentage', percent: 10 },
     });
   });
 
-  it('offers nothing when no promo starts with WELLCOME_', async () => {
+  it('offers nothing when no promo has the welcome metadata type', async () => {
     const service = setupListing({
-      promos: [welcome({ code: 'SPRING_10' }), welcome({ code: 'MY_WELLCOME_10' })],
+      promos: [
+        welcome({ code: 'WELCOME_10', metadata: null }),
+        welcome({ code: 'SPRING_10', metadata: { type: 'seasonal' } }),
+        welcome({ code: 'NO_TYPE', metadata: {} }),
+      ],
     });
 
     await expect(service.findWelcomePromo()).resolves.toBeNull();
   });
 
-  it('offers a WELLCOME_ promo that adds subscription days', async () => {
+  it('offers a welcome promo that adds subscription days', async () => {
     const service = setupListing({
       promos: [welcome({ effect: { type: 'bonus_months', days: 7 } })],
     });
@@ -586,23 +592,34 @@ describe('PromoService.findWelcomePromo', () => {
     });
   });
 
-  it('picks the newest of several WELLCOME_ promos', async () => {
+  it('picks the newest of several welcome promos', async () => {
     const service = setupListing({
       promos: [
-        welcome({ code: 'WELLCOME_OLD', createdAt: new Date(2026, 1, 1) }),
-        welcome({ code: 'WELLCOME_NEW', createdAt: new Date(2026, 5, 1) }),
+        welcome({ code: 'WELCOME_OLD', createdAt: new Date(2026, 1, 1) }),
+        welcome({ code: 'WELCOME_NEW', createdAt: new Date(2026, 5, 1) }),
       ],
     });
 
     await expect(service.findWelcomePromo()).resolves.toMatchObject({
-      code: 'WELLCOME_NEW',
+      code: 'WELCOME_NEW',
     });
+  });
+
+  it('skips a newer welcome promo that is switched off', async () => {
+    const service = setupListing({
+      promos: [
+        welcome({ code: 'WELCOME_OLD', createdAt: new Date(2026, 1, 1) }),
+        welcome({ code: 'WELCOME_NEW', createdAt: new Date(2026, 5, 1), active: false }),
+      ],
+    });
+
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({ code: 'WELCOME_OLD' });
   });
 
   it('offers a promo whatever storefront it belongs to', async () => {
     const service = setupListing({ promos: [welcome({ scope: 'ru' })] });
 
-    await expect(service.findWelcomePromo()).resolves.toMatchObject({ code: 'WELLCOME_10' });
+    await expect(service.findWelcomePromo()).resolves.toMatchObject({ code: 'HELLO_10' });
   });
 
   it('offers nothing to a user who has already paid for a subscription', async () => {
@@ -621,7 +638,7 @@ describe('PromoService.findWelcomePromo', () => {
     });
 
     await expect(service.findWelcomePromo({ userId: 1000 })).resolves.toMatchObject({
-      code: 'WELLCOME_10',
+      code: 'HELLO_10',
     });
   });
 });

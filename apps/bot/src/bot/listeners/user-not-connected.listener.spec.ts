@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import * as process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { UserNotConnectedListener } from './user-not-connected.listener';
 
 const mockSendMessage = vi.fn().mockResolvedValue(undefined);
@@ -37,6 +38,12 @@ function buildZohoEmailService() {
   };
 }
 
+const WELCOME_PROMO = { code: 'WELCOME_15', kind: 'percentage', value: 15 } as const;
+
+function buildWelcomePromoService(promo: unknown = null) {
+  return { promoFor: vi.fn().mockResolvedValue(promo) };
+}
+
 const basePayload = (overrides: Record<string, unknown> = {}, expirationHours = 24) => ({
   event: 'user.not_connected',
   meta: { expiration: expirationHours },
@@ -62,6 +69,7 @@ describe('UserNotConnectedListener', () => {
       localService as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -87,6 +95,7 @@ describe('UserNotConnectedListener', () => {
       localService as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
@@ -107,6 +116,7 @@ describe('UserNotConnectedListener', () => {
       buildLocalService() as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ telegramId: null }, 24) as any);
@@ -122,6 +132,7 @@ describe('UserNotConnectedListener', () => {
       buildLocalService() as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ email: null }, 24) as any);
@@ -137,6 +148,7 @@ describe('UserNotConnectedListener', () => {
       buildLocalService() as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -151,6 +163,7 @@ describe('UserNotConnectedListener', () => {
       buildLocalService() as any,
       buildRemnaService() as any,
       zohoEmailService as any,
+      buildWelcomePromoService() as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -184,6 +197,7 @@ describe('UserNotConnectedListener', () => {
         buildLocalService() as any,
         buildRemnaService(lang, { id: 1, activeInternalSquads: [] }, scope) as any,
         zohoEmailService as any,
+        buildWelcomePromoService() as any,
       );
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -261,6 +275,7 @@ describe('UserNotConnectedListener', () => {
         buildLocalService() as any,
         remnaService as any,
         zohoEmailService as any,
+        buildWelcomePromoService() as any,
       );
 
       await listener.listenToUserNotConnectedEvent(
@@ -270,6 +285,84 @@ describe('UserNotConnectedListener', () => {
       expect(remnaService.getUserScope).toHaveBeenCalledWith(1);
       const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
       expect(html).toContain('https://ru-jungle.example');
+    });
+  });
+
+  describe('welcome promo from the database', () => {
+    const buildListener = (welcomePromoService: unknown) => {
+      const localService = {
+        i18n: {
+          t: vi.fn((_locale: string, key: string, vars?: Record<string, unknown>) =>
+            vars?.code ? `${key}:${vars.code}:${vars.kind}:${vars.value}` : key,
+          ),
+        },
+      };
+      const zohoEmailService = buildZohoEmailService();
+      const listener = new UserNotConnectedListener(
+        buildBotService() as any,
+        localService as any,
+        buildRemnaService() as any,
+        zohoEmailService as any,
+        welcomePromoService as any,
+      );
+      return { listener, zohoEmailService };
+    };
+
+    it.each([24, 48])('appends the promo found for the user to the %sh bot message', async (hours) => {
+      const welcomePromoService = buildWelcomePromoService(WELCOME_PROMO);
+      const { listener } = buildListener(welcomePromoService);
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
+
+      expect(welcomePromoService.promoFor).toHaveBeenCalledWith({ userId: 1 });
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        listener.bot,
+        555,
+        `user-not-connected-${hours}\n\nuser-not-connected-promo-line:WELCOME_15:percentage:15`,
+        expect.anything(),
+      );
+    });
+
+    it('puts the promo code from the database in the email', async () => {
+      const { listener, zohoEmailService } = buildListener(buildWelcomePromoService(WELCOME_PROMO));
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
+      expect(html).toContain('<strong>WELCOME_15</strong>');
+    });
+
+    it('sends the plain texts when no welcome promo is available', async () => {
+      const { listener, zohoEmailService } = buildListener(buildWelcomePromoService(null));
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        listener.bot,
+        555,
+        'user-not-connected-24',
+        expect.anything(),
+      );
+      const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
+      expect(html).not.toContain('<strong>');
+    });
+
+    it('still notifies the user when the promo lookup fails', async () => {
+      const { listener, zohoEmailService } = buildListener(
+        new WelcomePromoService({
+          getWelcomePromo: vi.fn().mockRejectedValue(new Error('payments down')),
+        } as any),
+      );
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        listener.bot,
+        555,
+        'user-not-connected-24',
+        expect.anything(),
+      );
+      expect(zohoEmailService.sendEmail).toHaveBeenCalled();
     });
   });
 });

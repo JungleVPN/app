@@ -77,6 +77,9 @@ export interface ValidatePromoResponse {
   effect?: PromoEffect;
 }
 
+/** Free-form facts about a promo that code reads but never shows; `type: 'welcome'` marks the one advertised to new users. */
+export type PromoMetadata = Record<string, string | number | null |  undefined>
+
 /** A promo a storefront offers publicly, with what a badge needs to show its conditions. */
 export interface PublicPromoDto {
   code: string;
