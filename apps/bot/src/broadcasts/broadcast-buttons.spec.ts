@@ -53,12 +53,43 @@ describe('parseBroadcastButtons', () => {
     });
   });
 
+  it('reads the colour of a button', () => {
+    const result = parsed(
+      [
+        'Hi',
+        '[button:blue] A | https://a.com',
+        '[button:green] B | webapp:https://b.com',
+        '[button:red] C | query:',
+        '[button] D | https://d.com',
+      ].join('\n'),
+    );
+
+    expect(result.buttons).toEqual({
+      mode: 'set',
+      buttons: [
+        { kind: 'url', label: 'A', url: 'https://a.com', style: 'primary' },
+        { kind: 'webapp', label: 'B', url: 'https://b.com', style: 'success' },
+        { kind: 'query', label: 'C', query: '', style: 'danger' },
+        { kind: 'url', label: 'D', url: 'https://d.com' },
+      ],
+    });
+  });
+
   it('carries the query text of an invite button', () => {
     const result = parsed('Hi\n[button] Share | query:vpn');
 
     expect(result.buttons).toEqual({
       mode: 'set',
       buttons: [{ kind: 'query', label: 'Share', query: 'vpn' }],
+    });
+  });
+
+  it('accepts a t.me Mini App direct link as a plain link button', () => {
+    const result = parsed('Hi\n[button] Open | https://t.me/JungleVPN_bot/app');
+
+    expect(result.buttons).toEqual({
+      mode: 'set',
+      buttons: [{ kind: 'url', label: 'Open', url: 'https://t.me/JungleVPN_bot/app' }],
     });
   });
 
@@ -91,8 +122,10 @@ describe('parseBroadcastButtons', () => {
     ['a missing target', 'Hi\n[button] Go'],
     ['an http link', 'Hi\n[button] Go | http://a.com'],
     ['a malformed link', 'Hi\n[button] Go | https://'],
+    ['a web app pointing at a t.me link', 'Hi\n[button] Go | webapp:https://t.me/bot/app'],
     ['a non-https web app', 'Hi\n[button] Go | webapp:http://a.com'],
     ['an unknown target', 'Hi\n[button] Go | somewhere'],
+    ['an unknown colour', 'Hi\n[button:purple] Go | https://a.com'],
     ['the removed referral target', 'Hi\n[button] Go | referral'],
     ['too many buttons', `Hi\n${'[button] Go | https://a.com\n'.repeat(9)}`],
     ['a button line followed by text', 'Hi\n[button] Go | https://a.com\nmore text'],
@@ -108,6 +141,18 @@ describe('toInlineKeyboard', () => {
     { kind: 'webapp', label: 'App', url: 'https://app.a.com' },
     { kind: 'query', label: 'Invite', query: 'vpn' },
   ];
+
+  it('passes the colour of a button to Telegram', () => {
+    const keyboard = toInlineKeyboard([
+      { kind: 'url', label: 'Deal', url: 'https://a.com', style: 'success' },
+      { kind: 'query', label: 'Invite', query: '', style: 'danger' },
+    ]);
+
+    expect(keyboard?.inline_keyboard).toEqual([
+      [{ text: 'Deal', url: 'https://a.com', style: 'success' }],
+      [{ text: 'Invite', switch_inline_query: '', style: 'danger' }],
+    ]);
+  });
 
   it('returns nothing when there are no buttons', () => {
     expect(toInlineKeyboard([])).toBeUndefined();
@@ -150,7 +195,8 @@ describe('formatBroadcastButtons', () => {
     const buttons: BroadcastButton[] = [
       { kind: 'url', label: 'Deal', url: 'https://a.com/?x=1&y=2' },
       { kind: 'webapp', label: 'App', url: 'https://app.a.com' },
-      { kind: 'query', label: 'Invite', query: '' },
+      { kind: 'query', label: 'Invite', query: '', style: 'primary' },
+      { kind: 'url', label: 'Red', url: 'https://r.com', style: 'danger' },
     ];
 
     const result = parsed(`Hi\n${formatBroadcastButtons(buttons)}`);

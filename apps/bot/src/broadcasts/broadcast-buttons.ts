@@ -1,4 +1,4 @@
-import { BroadcastButton } from '@workspace/types';
+import { BroadcastButton, BroadcastButtonStyle } from '@workspace/types';
 import { InlineKeyboard } from 'grammy';
 
 export const MAX_BROADCAST_BUTTONS = 8;
@@ -15,7 +15,14 @@ export type ParsedBroadcastButtons =
 
 type TargetResult = { ok: true; button: BroadcastButton } | { ok: false; error: string };
 
-const BUTTON_LINE = /^\[button\]\s*(.*)$/i;
+const COLOUR_STYLES: Record<string, BroadcastButtonStyle> = {
+  blue: 'primary',
+  green: 'success',
+  red: 'danger',
+};
+const COLOUR_NAMES = Object.keys(COLOUR_STYLES);
+
+const BUTTON_LINE = /^\[button(?::(\w+))?\]\s*(.*)$/i;
 const CLEAR_LINE = /^\[buttons\]\s*none\s*$/i;
 const isButtonLine = (line: string) => BUTTON_LINE.test(line) || CLEAR_LINE.test(line);
 
@@ -25,6 +32,11 @@ const isHttpsUrl = (value: string): boolean => {
   } catch {
     return false;
   }
+};
+
+const isTelegramLink = (value: string): boolean => {
+  const host = new URL(value).hostname;
+  return host === 't.me' || host === 'telegram.me' || host.endsWith('.t.me');
 };
 
 const toButton = (label: string, target: string): TargetResult => {
@@ -37,9 +49,15 @@ const toButton = (label: string, target: string): TargetResult => {
 
   if (target.startsWith('webapp:')) {
     const url = target.slice('webapp:'.length).trim();
-    return isHttpsUrl(url)
-      ? { ok: true, button: { kind: 'webapp', label, url } }
-      : { ok: false, error: `Web app button "${label}" needs an https link.` };
+    if (!isHttpsUrl(url)) {
+      return { ok: false, error: `Web app button "${label}" needs an https link.` };
+    }
+    return isTelegramLink(url)
+      ? {
+          ok: false,
+          error: `Button "${label}": Telegram rejects t.me links in web app buttons. Use a plain link: [button] ${label} | ${url}`,
+        }
+      : { ok: true, button: { kind: 'webapp', label, url } };
   }
 
   return isHttpsUrl(target)
@@ -51,7 +69,15 @@ const toButton = (label: string, target: string): TargetResult => {
 };
 
 const parseButtonLine = (line: string): TargetResult => {
-  const body = line.replace(BUTTON_LINE, '$1');
+  const [, colour, body = ''] = line.match(BUTTON_LINE) ?? [];
+  const style = colour ? COLOUR_STYLES[colour.toLowerCase()] : undefined;
+  if (colour && !style) {
+    return {
+      ok: false,
+      error: `Unknown button colour "${colour}". Use ${COLOUR_NAMES.join(', ')}.`,
+    };
+  }
+
   const separator = body.indexOf('|');
   if (separator === -1) {
     return { ok: false, error: `Button line "${line}" needs the form: [button] Label | target` };
@@ -64,7 +90,8 @@ const parseButtonLine = (line: string): TargetResult => {
     return { ok: false, error: `Button label must be 1-${MAX_LABEL_LENGTH} characters: "${line}"` };
   }
 
-  return toButton(label, target);
+  const result = toButton(label, target);
+  return result.ok && style ? { ok: true, button: { ...result.button, style } } : result;
 };
 
 export function parseBroadcastButtons(text: string): ParsedBroadcastButtons {
@@ -107,13 +134,15 @@ export function parseBroadcastButtons(text: string): ParsedBroadcastButtons {
 }
 
 const toKeyboardButton = (button: BroadcastButton) => {
+  const style = button.style ? { style: button.style } : {};
+
   switch (button.kind) {
     case 'url':
-      return { text: button.label, url: button.url };
+      return { text: button.label, url: button.url, ...style };
     case 'webapp':
-      return { text: button.label, web_app: { url: button.url } };
+      return { text: button.label, web_app: { url: button.url }, ...style };
     case 'query':
-      return { text: button.label, switch_inline_query: button.query };
+      return { text: button.label, switch_inline_query: button.query, ...style };
   }
 };
 
@@ -148,8 +177,13 @@ const formatTarget = (button: BroadcastButton): string => {
   }
 };
 
+const formatTag = (button: BroadcastButton): string => {
+  const colour = COLOUR_NAMES.find((name) => COLOUR_STYLES[name] === button.style);
+  return colour ? `[button:${colour}]` : '[button]';
+};
+
 export function formatBroadcastButtons(buttons: BroadcastButton[] | null): string {
   return (buttons ?? [])
-    .map((button) => `[button] ${button.label} | ${formatTarget(button)}`)
+    .map((button) => `${formatTag(button)} ${button.label} | ${formatTarget(button)}`)
     .join('\n');
 }
