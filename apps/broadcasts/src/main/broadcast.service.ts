@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Broadcast, BroadcastMessage } from '@workspace/database';
+import { Broadcast, BroadcastButton, BroadcastMessage } from '@workspace/database';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -14,8 +14,8 @@ export class BroadcastService {
     private readonly broadcastMessageRepo: Repository<BroadcastMessage>,
   ) {}
 
-  async create(messageText: string): Promise<Broadcast> {
-    const broadcast = this.broadcastRepo.create({ messageText });
+  async create(messageText: string, buttons: BroadcastButton[] | null = null): Promise<Broadcast> {
+    const broadcast = this.broadcastRepo.create({ messageText, buttons });
     const saved = await this.broadcastRepo.save(broadcast);
     this.logger.log(`Created broadcast ${saved.id}`);
     return saved;
@@ -29,9 +29,14 @@ export class BroadcastService {
     return broadcast;
   }
 
-  async updateText(id: number, messageText: string): Promise<Broadcast> {
+  async updateText(
+    id: number,
+    messageText: string,
+    buttons?: BroadcastButton[] | null,
+  ): Promise<Broadcast> {
     const broadcast = await this.getById(id);
     broadcast.messageText = messageText;
+    if (buttons !== undefined) broadcast.buttons = buttons;
     return this.broadcastRepo.save(broadcast);
   }
 

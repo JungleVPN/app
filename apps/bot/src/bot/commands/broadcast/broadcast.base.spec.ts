@@ -9,6 +9,10 @@ class TestBroadcast extends BroadcastBase {
   send<T>(items: T[], processItem: (item: T) => Promise<void>) {
     return this.processBatch(items, processItem);
   }
+
+  parse(message: string, entities?: Parameters<BroadcastBase['parseMessageWithButtons']>[1]) {
+    return this.parseMessageWithButtons(message, entities, '/message');
+  }
 }
 
 const MAX_SENDS_PER_SECOND = 15;
@@ -53,5 +57,41 @@ describe('BroadcastBase.processBatch', () => {
     await done;
 
     expect(busiestSecond(startedAt)).toBeLessThanOrEqual(MAX_SENDS_PER_SECOND);
+  });
+});
+
+describe('BroadcastBase.parseMessageWithButtons', () => {
+  it('keeps the message text and returns the buttons separately', () => {
+    const result = new TestBroadcast().parse(
+      '/message\nHello\n[button] Deal | https://a.com/?x=1&y=2',
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      html: 'Hello',
+      buttons: {
+        mode: 'set',
+        buttons: [{ kind: 'url', label: 'Deal', url: 'https://a.com/?x=1&y=2' }],
+      },
+    });
+  });
+
+  it('drops formatting that belonged to the button lines', () => {
+    const message = '/message\nHello\n[button] Deal | https://a.com';
+    const result = new TestBroadcast().parse(message, [
+      { type: 'url', offset: message.indexOf('https'), length: 13 },
+    ]);
+
+    expect(result).toMatchObject({ ok: true, html: 'Hello' });
+  });
+
+  it('reports a malformed button instead of sending', () => {
+    const result = new TestBroadcast().parse('/message\nHello\n[button] Deal | nope');
+
+    expect(result).toMatchObject({ ok: false });
+  });
+
+  it('has nothing to send when only buttons are given', () => {
+    expect(new TestBroadcast().parse('/message\n[button] Deal | https://a.com')).toBeNull();
   });
 });

@@ -17,3 +17,4 @@ export * from './entities/user-attribution.entity';
 export * from './entities/whop-payment.entity';
 export * from './entities/whop-refund.entity';
 export * from './entities/yookassa-payment.entity';
+export type { BroadcastButton } from '@workspace/types';

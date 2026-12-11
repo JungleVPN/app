@@ -7,7 +7,7 @@ import type { Message, MessageEntity } from 'grammy/types';
 /** Extract the `other` options parameter from a Bot API method. */
 type SendMessageOptions = Parameters<Api<RawApi>['sendMessage']>[2];
 type EditMessageTextOptions = Parameters<Api<RawApi>['editMessageText']>[3];
-type SendPhotoOptions = Parameters<Api<RawApi>['sendPhoto']>[3];
+type SendPhotoOptions = Parameters<Api<RawApi>['sendPhoto']>[2];
 type EditMessageCaptionOptions = Parameters<Api<RawApi>['editMessageCaption']>[2];
 
 /** Appends session-derived params (`ref`, `ad`) to a TMA URL. */
@@ -134,7 +134,7 @@ export async function safeEditMessageCaption(
   }
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 

@@ -1,10 +1,11 @@
 import { BotContext } from '@bot/bot.types';
 import { BroadcastBase } from '@bot/commands/broadcast/broadcast.base';
-import { safeReplyMessage, safeSendMessage, safeSendPhoto } from '@bot/utils/utils';
+import { formatBroadcastButtons, toInlineKeyboard } from '@broadcasts/broadcast-buttons';
+import { escapeHtml, safeReplyMessage, safeSendMessage, safeSendPhoto } from '@bot/utils/utils';
 import { BroadcastDto, BroadcastsService } from '@broadcasts/broadcasts.service';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
-import { UserDto } from '@workspace/types';
+import { BroadcastButton, UserDto } from '@workspace/types';
 import { Bot } from 'grammy';
 
 @Injectable()
@@ -31,17 +32,28 @@ export class BroadcastMessageCommand extends BroadcastBase {
     // Parse text from message or caption
     const rawText = imageFileId ? ctx.message?.caption : ctx.message?.text;
     const entities = imageFileId ? ctx.message?.caption_entities : ctx.message?.entities;
-    const textToSend = this.parseMessageText(rawText, entities, '/message');
+    const parsed = this.parseMessageWithButtons(rawText, entities, '/message');
 
-    if (!textToSend) return;
+    if (!parsed) return;
+
+    if (!parsed.ok) {
+      await ctx.reply(parsed.error);
+      return;
+    }
+
+    const textToSend = parsed.html;
+    const buttons = parsed.buttons.mode === 'set' ? parsed.buttons.buttons : [];
 
     const audience = this.parseAudience(rawText);
     const validUsers = await this.getValidUsers(audience);
 
-    const broadcast = await this.broadcastsService.create(textToSend);
+    const broadcast = await this.broadcastsService.create(
+      textToSend,
+      buttons.length > 0 ? buttons : null,
+    );
 
     await ctx.reply(`Starting broadcast to ${audience} users (${validUsers.length})...`);
-    await this.sendBroadcastToUsers(bot, validUsers, textToSend, broadcast, imageFileId);
+    await this.sendBroadcastToUsers(bot, validUsers, textToSend, broadcast, buttons, imageFileId);
 
     const errorMessagesText = this.mapErrorMessages(this.errorMessages);
     const resultMessage = this.getBroadcastMessage(broadcast, errorMessagesText);
@@ -60,12 +72,15 @@ export class BroadcastMessageCommand extends BroadcastBase {
     users: UserDto[],
     textToSend: string,
     broadcast: BroadcastDto,
+    buttons: BroadcastButton[],
     imageFileId?: string,
   ) {
+    const options = { reply_markup: toInlineKeyboard(buttons) };
+
     await this.processBatch(users, async (user) => {
       const result = imageFileId
-        ? await safeSendPhoto(bot, user.telegramId || 0, imageFileId, textToSend)
-        : await safeSendMessage(bot, user.telegramId || 0, textToSend);
+        ? await safeSendPhoto(bot, user.telegramId || 0, imageFileId, textToSend, options)
+        : await safeSendMessage(bot, user.telegramId || 0, textToSend, options);
 
       const isError = typeof result === 'string';
 
@@ -91,6 +106,11 @@ export class BroadcastMessageCommand extends BroadcastBase {
     });
   }
 
+  private buttonLines(broadcast: BroadcastDto): string {
+    const lines = formatBroadcastButtons(broadcast.buttons);
+    return lines ? `\n${escapeHtml(lines)}` : '';
+  }
+
   private getBroadcastMessage(broadcast: BroadcastDto, errorMessages?: string | null): string {
     return `Message sent
 Broadcast ID: ${broadcast.id}
@@ -100,7 +120,7 @@ Failed: ${this.failureCount}
 To edit:
 <blockquote>
 <code>/editmsg ${broadcast.id}
-${broadcast.messageText}</code>
+${broadcast.messageText}${this.buttonLines(broadcast)}</code>
 </blockquote>
 
 To delete:

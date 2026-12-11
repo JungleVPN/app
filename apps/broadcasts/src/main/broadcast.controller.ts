@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { BroadcastButton } from '@workspace/database';
 import { BroadcastService } from './broadcast.service';
 
 @Controller()
@@ -7,8 +8,8 @@ export class BroadcastController {
 
   /** POST /broadcasts — create a new broadcast record */
   @Post()
-  async create(@Body() body: { messageText: string }) {
-    return this.broadcastService.create(body.messageText);
+  async create(@Body() body: { messageText: string; buttons?: BroadcastButton[] | null }) {
+    return this.broadcastService.create(body.messageText, body.buttons ?? null);
   }
 
   /** GET /broadcasts/:id — get broadcast by id */
@@ -17,10 +18,13 @@ export class BroadcastController {
     return this.broadcastService.getById(id);
   }
 
-  /** PATCH /broadcasts/:id — update broadcast text */
+  /** PATCH /broadcasts/:id — update broadcast text and, when given, its buttons */
   @Patch(':id')
-  async updateText(@Param('id', ParseIntPipe) id: number, @Body() body: { messageText: string }) {
-    return this.broadcastService.updateText(id, body.messageText);
+  async updateText(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { messageText: string; buttons?: BroadcastButton[] | null },
+  ) {
+    return this.broadcastService.updateText(id, body.messageText, body.buttons);
   }
 
   /** DELETE /broadcasts/:id — delete broadcast and all its messages */

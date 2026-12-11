@@ -1,13 +1,14 @@
 import * as process from 'node:process';
 import { Injectable, Logger } from '@nestjs/common';
 import { createBackendClient } from '@utils/http-client';
-import { apiRoutes } from '@workspace/types';
+import { apiRoutes, BroadcastButton } from '@workspace/types';
 import { AxiosInstance } from 'axios';
 
 export interface BroadcastDto {
   id: number;
   createdAt: string;
   messageText: string;
+  buttons: BroadcastButton[] | null;
 }
 
 export interface BroadcastMessageDto {
@@ -28,8 +29,11 @@ export class BroadcastsService {
     process.env.BROADCASTS_URL || 'http://localhost:3005/broadcasts',
   );
 
-  async create(messageText: string): Promise<BroadcastDto> {
-    const res = await this.backend.post(apiRoutes.broadcasts.collection, { messageText });
+  async create(
+    messageText: string,
+    buttons: BroadcastButton[] | null = null,
+  ): Promise<BroadcastDto> {
+    const res = await this.backend.post(apiRoutes.broadcasts.collection, { messageText, buttons });
 
     if (res.status >= 400) {
       this.logger.error(`create failed: ${res.status} ${JSON.stringify(res.data)}`);
@@ -52,8 +56,12 @@ export class BroadcastsService {
     return res.data;
   }
 
-  async updateText(id: number, messageText: string): Promise<BroadcastDto> {
-    const res = await this.backend.patch(apiRoutes.broadcasts.byId(id), { messageText });
+  async updateText(
+    id: number,
+    messageText: string,
+    buttons?: BroadcastButton[] | null,
+  ): Promise<BroadcastDto> {
+    const res = await this.backend.patch(apiRoutes.broadcasts.byId(id), { messageText, buttons });
 
     if (res.status >= 400) {
       this.logger.error(`updateText failed: ${res.status}`);

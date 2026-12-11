@@ -7,6 +7,7 @@ import {
   filterUsersByAudience,
   parseAudience,
 } from '@broadcasts/broadcast-audience';
+import { ButtonsDirective, parseBroadcastButtons } from '@broadcasts/broadcast-buttons';
 import {
   BroadcastDto,
   BroadcastMessageDto,
@@ -15,6 +16,7 @@ import {
 import { RemnaService } from '@remna/remna.service';
 import { mockBroadcastUserDto } from '@shared/mock-data';
 import { UserDto } from '@workspace/types';
+import { MessageEntity } from 'grammy/types';
 
 // Telegram allows roughly 30 messages per second per bot. Stay at half so replies
 // to users keep flowing while a broadcast is running.
@@ -151,6 +153,26 @@ export abstract class BroadcastBase {
     }
 
     return textToSend;
+  }
+
+  /**
+   * Like `parseMessageText`, but first splits trailing `[button]` lines off the raw
+   * text. They are read before HTML conversion so URLs keep their `&` and `|`.
+   */
+  protected parseMessageWithButtons(
+    message: string | undefined,
+    entities: MessageEntity[] | undefined,
+    commandPrefix: string,
+  ): { ok: true; html: string; buttons: ButtonsDirective } | { ok: false; error: string } | null {
+    if (!message) return null;
+
+    const parsed = parseBroadcastButtons(message);
+    if (!parsed.ok) return parsed;
+
+    const textEntities = entities?.filter((entity) => entity.offset < parsed.text.length);
+    const html = this.parseMessageText(parsed.text, textEntities, commandPrefix);
+
+    return html ? { ok: true, html, buttons: parsed.buttons } : null;
   }
 
   protected resetState() {
