@@ -58,17 +58,15 @@ export class UserExpireListener {
       process.env.DEFAULT_LOCALE ||
       'ru';
 
-    const keyboard = new InlineKeyboard();
-
-    keyboard.webApp(
-      this.localService.i18n.t(locale, 'pay-button-label'),
-      process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments',
-    );
-    keyboard.row();
-    keyboard.url(
-      this.localService.i18n.t(locale, 'support-button-label'),
-      process.env.SUPPORT_TG_URL || 'https://t.me/JungleVPN_support',
-    );
+    const keyboard = InlineKeyboard.from([
+      [
+        {
+          text: this.localService.i18n.t(locale, 'pay-button-label'),
+          web_app: { url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments' },
+          style: 'success',
+        },
+      ],
+    ]);
 
     const formattedDate = toDateString(payload.data.expireAt);
     const translationKey = this.getTranslationKey(payload.event, payload.meta?.expiration ?? null);

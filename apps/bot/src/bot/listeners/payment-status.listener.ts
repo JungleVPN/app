@@ -149,14 +149,20 @@ export class PaymentStatusListener {
     const i18nKey = this.resolveFailureI18nKey(payload.reason);
 
     const text = i18n.t(locale, i18nKey);
-    const menu = new InlineKeyboard().webApp(
-      i18n.t(locale, 'pay-button-label'),
-      process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments',
-    );
+
+    const keyboard = InlineKeyboard.from([
+      [
+        {
+          text: this.localService.i18n.t(locale, 'pay-button-label'),
+          web_app: { url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments' },
+          style: 'success',
+        },
+      ],
+    ]);
 
     if (user.telegramId) {
       await safeSendMessage(this.bot, user.telegramId, text, {
-        reply_markup: menu,
+        reply_markup: keyboard,
         parse_mode: 'HTML',
       });
     }

@@ -54,8 +54,6 @@ main-text =
     }
     </blockquote>
 
-    📢 Новости: @In_The_Jungle
-
 
 setup-prompt-text =
     🌴 Добро пожаловать в <b>Jungle</b>, <b>{ $username }</b>!
@@ -124,8 +122,6 @@ expires-in-48-hours-subscription-text =
 
     Продли заранее, чтобы не терять доступ
 
-    Jungle 🌴
-
 
 expires-in-24-hours-subscription-text =
     Твоя подписка закончится через <b>1 день</b> 🥲
@@ -134,8 +130,6 @@ expires-in-24-hours-subscription-text =
     <blockquote>{ $formattedDate }</blockquote>
 
     Последний шанс — продли сегодня, чтобы не потерять доступ
-
-    Jungle 🌴
 
 
 expired-subscription-text =
@@ -175,11 +169,13 @@ user-not-connected-48 =
 
 
 welcome-promo-line =
+    { $kind ->
+        [percentage] Получи скидку { $value }% на первый платёж
+       *[bonus_months] Получи +{ $value } дн. к первому платежу
+    }:
     <blockquote>
-    🎁 { $kind ->
-        [percentage] Промокод на скидку { $value }% на первый платёж
-       *[bonus_months] Промокод на +{ $value } дн. к первому платежу
-    }: <code>{ $code }</code>
+
+    Промокод: 🎁🎁🎁 <code>{ $code }</code>
     </blockquote>
 
 
@@ -462,12 +458,12 @@ referral-not-active-text =
 welcome-promo-text =
 
 
-    🎁 <b>{ $kind ->
+    <b>{ $kind ->
         [percentage] Скидка { $value }% на первый платёж
        *[bonus_months] +{ $value } дней к первому платежу
     }</b>
 
-    <blockquote>Промокод:</blockquote> 🎁🎁🎁<code>{ $code }</code>
+    <blockquote>Промокод: 🎁🎁🎁<code>{ $code }</code></blockquote>
 
     <i>Нажми на код, чтобы скопировать, и вставь его при оплате</i>
 

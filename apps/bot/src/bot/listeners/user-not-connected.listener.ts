@@ -56,17 +56,15 @@ export class UserNotConnectedListener {
       payload.data.id != null ? { userId: payload.data.id } : {},
     );
 
-    const keyboard = new InlineKeyboard()
-      .webApp(
-        this.localService.i18n.t(locale, 'profile-button-label'),
-        process.env.TMA_APP_URL || 'https://app.thejungle.pro',
-      )
-      .text(this.localService.i18n.t(locale, 'home-button-label'), 'navigate_main')
-      .row()
-      .url(
-        this.localService.i18n.t(locale, 'support-button-label'),
-        process.env.SUPPORT_TG_URL || 'https://t.me/JungleVPN_support_bot',
-      );
+    const keyboard = InlineKeyboard.from([
+      [
+        {
+          text: this.localService.i18n.t(locale, 'connect-button-label'),
+          web_app: { url: process.env.TMA_APP_URL || 'https://app.thejungle.pro' },
+          style: 'success',
+        },
+      ],
+    ]);
 
     if (payload.data.telegramId) {
       if (stage === 48) {

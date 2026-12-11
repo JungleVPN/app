@@ -60,8 +60,6 @@ main-text =
     }
     </blockquote>
 
-    📢 News: @In_The_Jungle
-
 
 setup-prompt-text =
     🌴 Welcome to <b>Jungle</b>, <b>{ $username }</b>!
@@ -150,11 +148,13 @@ user-not-connected-48 =
 
 
 welcome-promo-line =
+    { $kind ->
+        [percentage] Get { $value }% off your first payment
+       *[bonus_months] Get +{ $value } days on your first payment
+    }:
     <blockquote>
-    🎁 { $kind ->
-        [percentage] Promo code for { $value }% off your first payment
-       *[bonus_months] Promo code for +{ $value } days on your first payment
-    }: <code>{ $code }</code>
+
+    Promo code: 🎁🎁🎁 <code>{ $code }</code>
     </blockquote>
 
 
@@ -165,8 +165,6 @@ expires-in-48-hours-subscription-text =
     <blockquote>{ $formattedDate }</blockquote>
 
     Renew now to stay connected without interruption
-
-    Jungle 🌴
 
 
 expires-in-24-hours-subscription-text =
@@ -465,12 +463,11 @@ referral-not-active-text =
 welcome-promo-text =
 
 
-    🎁 <b>{ $kind ->
+    <b>{ $kind ->
         [percentage] { $value }% off your first payment
        *[bonus_months] +{ $value } days on your first payment
     }</b>
-
-    <blockquote>Promo code:</blockquote> 🎁🎁🎁<code>{ $code }</code>
+    <blockquote>Promo code: 🎁🎁🎁<code>{ $code }</code></blockquote>
 
     <i>Tap the code to copy it, then paste it at checkout</i>
 

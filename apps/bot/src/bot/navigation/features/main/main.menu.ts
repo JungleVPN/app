@@ -6,8 +6,8 @@ import { Keyboard } from 'grammy';
 export class MainMenu {
   build(ctx: BotContext): Keyboard {
     return new Keyboard()
-      .text(ctx.t('connect-button-label'))
-      .text(ctx.t('pay-button-label'))
+      .text(ctx.t('connect-button-label')).success()
+      .text(ctx.t('pay-button-label')).primary()
       .row()
       .text(ctx.t('referra-button-label'))
       .text(ctx.t('chanel-button-label'))
