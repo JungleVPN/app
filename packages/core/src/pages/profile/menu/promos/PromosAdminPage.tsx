@@ -76,7 +76,7 @@ export default function PromosAdminPage() {
         <Button fullWidth variant='primary' onPress={() => setEditing({ mode: 'new' })}>
           <IconPlus size={18} stroke={2} />
           {t('promosAdmin.new')}
-        </Button> 
+        </Button>
         <Button
           fullWidth
           variant='secondary'

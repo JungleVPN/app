@@ -107,7 +107,7 @@ export default function TransactionsPage() {
         <BackButton />
       </div>
 
-      <Block className={'p-4'} title={t('transactions.pageTitle')}>
+      <Block className={'p-2'} title={t('transactions.pageTitle')}>
         {listContent}
       </Block>
     </>

@@ -76,8 +76,8 @@ const fieldsFromDto = (dto: UpdatePromoDto): Partial<Promo> => {
   };
 };
 
-type PromoUsage = { redemptionCount: number; userCount: number };
-const NO_USAGE: PromoUsage = { redemptionCount: 0, userCount: 0 };
+type PromoUsage = { redemptionCount: number };
+const NO_USAGE: PromoUsage = { redemptionCount: 0 };
 
 const sameEffect = (a: PromoEffect, b: PromoEffect): boolean =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
@@ -92,22 +92,18 @@ export class PromoAdminService {
     @InjectRepository(PromoRedemption) private readonly redemptionRepo: Repository<PromoRedemption>,
   ) {}
 
-  /** Redemptions and distinct redeeming users per promo code, in one grouped query. */
+  /** Redemptions per promo code, in one grouped query. */
   private async usageByCode(codes: string[]): Promise<Map<string, PromoUsage>> {
     if (codes.length === 0) return new Map();
     const rows = await this.redemptionRepo
       .createQueryBuilder('r')
       .select('r.promoCode', 'code')
       .addSelect('COUNT(*)', 'redemptions')
-      .addSelect('COUNT(DISTINCT r.userId)', 'users')
       .where('r.promoCode IN (:...codes)', { codes })
       .groupBy('r.promoCode')
-      .getRawMany<{ code: string; redemptions: string; users: string }>();
+      .getRawMany<{ code: string; redemptions: string }>();
     return new Map(
-      rows.map((row) => [
-        row.code,
-        { redemptionCount: Number(row.redemptions), userCount: Number(row.users) },
-      ]),
+      rows.map((row) => [row.code, { redemptionCount: Number(row.redemptions) }]),
     );
   }
 
@@ -128,7 +124,6 @@ export class PromoAdminService {
       metadata: promo.metadata,
       active: promo.active,
       redemptionCount: usage.redemptionCount,
-      userCount: usage.userCount,
       createdAt: promo.createdAt.toISOString(),
       updatedAt: promo.updatedAt.toISOString(),
     };

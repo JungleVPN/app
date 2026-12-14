@@ -22,15 +22,18 @@ vi.mock('../usePromosAdmin', () => ({
   usePromosAdmin: () => ({ promos, isLoading: false, loadError: null }),
 }));
 
-const makePromo = (code: string, userCount: number, redemptionCount = userCount * 2) =>
-  ({ code, userCount, redemptionCount }) as AdminPromoDto;
+const makePromo = (code: string, redemptionCount: number, maxRedemptions: number | null = null) =>
+  ({ code, redemptionCount, maxRedemptions }) as AdminPromoDto;
 
 describe('PromoRedemptionsPage', () => {
-  it('lists every promo with the number of users who used it, most used first', () => {
-    promos.splice(0, promos.length, makePromo('SMALL', 1), makePromo('BIG', 12));
+  it('lists every promo with its redemption count, most redeemed first', () => {
+    promos.splice(0, promos.length, makePromo('SMALL', 2), makePromo('BIG', 20, 50));
     render(<PromoRedemptionsPage />);
 
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(rows).toEqual(['BIG12', 'SMALL1']);
+    expect(rows).toEqual([
+      'BIGpromosAdmin.redemptions: 20 / 50',
+      'SMALLpromosAdmin.redemptions: 2 / promosAdmin.unlimited',
+    ]);
   });
 });

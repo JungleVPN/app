@@ -1623,10 +1623,9 @@
       "confirm": "Deactivate"
     },
     "redemptionsPage": {
-      "open": "Users per promo",
-      "title": "Users per promo",
-      "subtitle": "How many users have used each promo"
-    },
-    "users": "Users"
+      "open": "Redemptions",
+      "title": "Redemptions",
+      "subtitle": "How often each promo was used"
+    }
   }
 }

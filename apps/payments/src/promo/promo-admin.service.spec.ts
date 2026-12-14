@@ -47,7 +47,6 @@ function setup(
     existing?: Promo | null;
     promos?: Promo[];
     counts?: Record<string, number>;
-    users?: Record<string, number>;
   } = {},
 ) {
   const promoRepo = {
@@ -62,7 +61,6 @@ function setup(
     Object.keys(opts.counts ?? {}).map((code) => ({
       code,
       redemptions: String(opts.counts?.[code]),
-      users: String(opts.users?.[code] ?? opts.counts?.[code]),
     }));
   const queryBuilder = {
     select: vi.fn().mockReturnThis(),
@@ -86,7 +84,6 @@ describe('PromoAdminService.list', () => {
     const { service, promoRepo } = setup({
       promos: [makePromo({ endsAt: new Date('2026-12-31T00:00:00Z') })],
       counts: { SPRING20: 3 },
-      users: { SPRING20: 2 },
     });
 
     const [promo] = await service.list();
@@ -95,7 +92,6 @@ describe('PromoAdminService.list', () => {
     expect(promo).toMatchObject({
       code: 'SPRING20',
       redemptionCount: 3,
-      userCount: 2,
       endsAt: '2026-12-31T00:00:00.000Z',
       startsAt: null,
       createdAt: '2026-01-01T00:00:00.000Z',

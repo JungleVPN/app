@@ -128,14 +128,12 @@ export interface AdminPromoDto {
   active: boolean;
   /** Redemptions recorded so far, so admins can see a cap filling up. */
   redemptionCount: number;
-  /** Distinct users who have redeemed it. */
-  userCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Body of POST /promo/admin — the promo to create; `code` is normalized and becomes its permanent key. */
-export type CreatePromoDto = Omit<AdminPromoDto, 'redemptionCount' | 'userCount' | 'createdAt' | 'updatedAt'>;
+export type CreatePromoDto = Omit<AdminPromoDto, 'redemptionCount' | 'createdAt' | 'updatedAt'>;
 
 /** Body of PATCH /promo/admin/:code — any subset of the fields, except the immutable `code`. */
 export type UpdatePromoDto = Partial<Omit<CreatePromoDto, 'code'>>;
