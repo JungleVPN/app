@@ -1621,6 +1621,12 @@
       "body_other": "This promo has already been redeemed {{count}} times. Nobody will be able to use it again until you re-activate it.",
       "cancel": "Keep active",
       "confirm": "Deactivate"
-    }
+    },
+    "redemptionsPage": {
+      "open": "Users per promo",
+      "title": "Users per promo",
+      "subtitle": "How many users have used each promo"
+    },
+    "users": "Users"
   }
 }

@@ -18,6 +18,7 @@ const promo: AdminPromoDto = {
   metadata: { type: 'welcome', weight: 5 },
   active: true,
   redemptionCount: 4,
+  userCount: 3,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-02T00:00:00.000Z',
 };

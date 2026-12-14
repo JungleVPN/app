@@ -42,7 +42,14 @@ const makePromo = (overrides: Partial<Promo> = {}): Promo => ({
   ...overrides,
 });
 
-function setup(opts: { existing?: Promo | null; promos?: Promo[]; counts?: Record<string, number> } = {}) {
+function setup(
+  opts: {
+    existing?: Promo | null;
+    promos?: Promo[];
+    counts?: Record<string, number>;
+    users?: Record<string, number>;
+  } = {},
+) {
   const promoRepo = {
     find: vi.fn().mockResolvedValue(opts.promos ?? []),
     findOneBy: vi.fn().mockResolvedValue(opts.existing ?? null),
@@ -51,10 +58,24 @@ function setup(opts: { existing?: Promo | null; promos?: Promo[]; counts?: Recor
       Promise.resolve({ ...makePromo(), ...value }),
     ),
   };
+  const rawRows = () =>
+    Object.keys(opts.counts ?? {}).map((code) => ({
+      code,
+      redemptions: String(opts.counts?.[code]),
+      users: String(opts.users?.[code] ?? opts.counts?.[code]),
+    }));
+  const queryBuilder = {
+    select: vi.fn().mockReturnThis(),
+    addSelect: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    groupBy: vi.fn().mockReturnThis(),
+    getRawMany: vi.fn(() => Promise.resolve(rawRows())),
+  };
   const redemptionRepo = {
     countBy: vi.fn(({ promoCode }: { promoCode: string }) =>
       Promise.resolve(opts.counts?.[promoCode] ?? 0),
     ),
+    createQueryBuilder: vi.fn(() => queryBuilder),
   };
   const service = new PromoAdminService(promoRepo as never, redemptionRepo as never);
   return { service, promoRepo };
@@ -65,6 +86,7 @@ describe('PromoAdminService.list', () => {
     const { service, promoRepo } = setup({
       promos: [makePromo({ endsAt: new Date('2026-12-31T00:00:00Z') })],
       counts: { SPRING20: 3 },
+      users: { SPRING20: 2 },
     });
 
     const [promo] = await service.list();
@@ -73,6 +95,7 @@ describe('PromoAdminService.list', () => {
     expect(promo).toMatchObject({
       code: 'SPRING20',
       redemptionCount: 3,
+      userCount: 2,
       endsAt: '2026-12-31T00:00:00.000Z',
       startsAt: null,
       createdAt: '2026-01-01T00:00:00.000Z',

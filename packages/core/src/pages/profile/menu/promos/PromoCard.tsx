@@ -37,6 +37,7 @@ export function PromoCard({ promo, onToggleActive, onEdit }: Props) {
       t('promosAdmin.redemptions'),
       `${promo.redemptionCount} / ${promo.maxRedemptions ?? t('promosAdmin.unlimited')}`,
     ],
+    [t('promosAdmin.users'), String(promo.userCount)],
     [t('promosAdmin.fields.perUserLimit'), String(promo.perUserLimit)],
     [t('promosAdmin.fields.eligibility'), t(`promosAdmin.eligibility.${promo.eligibility}`)],
     [t('promosAdmin.fields.scope'), t(`promosAdmin.scope.${promo.scope}`)],

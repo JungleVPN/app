@@ -11,6 +11,7 @@ import {
 import {
   ProtectedDevicesPage,
   ProtectedMenuPage,
+  ProtectedPromoRedemptionsPage,
   ProtectedPromosAdminPage,
   ProtectedPlansPage,
   ProtectedReferralsPage,
@@ -93,6 +94,10 @@ export const router = createMemoryRouter(
             {
               path: 'menu',
               Component: ProtectedMenuPage,
+            },
+            {
+              path: 'promos/redemptions',
+              Component: ProtectedPromoRedemptionsPage,
             },
             {
               path: 'promos',

@@ -1,9 +1,10 @@
 import { Button, Spinner } from '@heroui/react';
-import { IconPlus } from '@tabler/icons-react';
+import { IconListNumbers, IconPlus } from '@tabler/icons-react';
 import type { AdminPromoDto } from '@workspace/types';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBackButton, useNavigation } from '../../../../hooks';
+import { useAppRoutes } from '../../../../runtime';
 import { useAuthStoreInfo, useNavbarStore } from '../../../../stores';
 import { Block, Page, Paragraph } from '../../../../ui';
 import { isAdminUser } from '../../../../utils';
@@ -17,6 +18,7 @@ type Editing = { mode: 'closed' } | { mode: 'new' } | { mode: 'edit'; promo: Adm
 export default function PromosAdminPage() {
   const { t } = useTranslation();
   const navigate = useNavigation();
+  const { profilePromosPath } = useAppRoutes();
   const { tgUser, authUser } = useAuthStoreInfo();
   const isAdmin = isAdminUser(tgUser, authUser);
   const { setNavbarVisible } = useNavbarStore();
@@ -69,11 +71,21 @@ export default function PromosAdminPage() {
 
   return (
     <Page title={t('promosAdmin.pageTitle')} subtitle={t('promosAdmin.subtitle')}>
-      <Block className={'mb-4'}>
+      <Block className='mb-4 flex flex-col'>
+        <div className={'flex flex-col gap-2 p-2'}>
         <Button fullWidth variant='primary' onPress={() => setEditing({ mode: 'new' })}>
           <IconPlus size={18} stroke={2} />
           {t('promosAdmin.new')}
+        </Button> 
+        <Button
+          fullWidth
+          variant='secondary'
+          onPress={() => void navigate(`${profilePromosPath}/redemptions`)}
+        >
+          <IconListNumbers size={18} stroke={2} />
+          {t('promosAdmin.redemptionsPage.open')}
         </Button>
+        </div>
       </Block>
 
       {isLoading ? (

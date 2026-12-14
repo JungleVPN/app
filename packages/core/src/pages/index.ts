@@ -13,6 +13,7 @@ export { default as AffiliatePage } from './profile/affiliate/AffiliatePage';
 export { ProtectedDevicesPage } from './profile/devices/protected';
 export { ProtectedExtraDevicePurchasePage } from './profile/devices/protected-extra-device';
 export { ProtectedMenuPage } from './profile/menu/protected';
+export { ProtectedPromoRedemptionsPage } from './profile/menu/promos/protected-redemptions';
 export { ProtectedPromosAdminPage } from './profile/menu/promos/protected';
 export { ProtectedReferralsPage } from './profile/menu/referrals/protected';
 export { ProtectedTransactionsPage } from './profile/menu/transactions/protected';

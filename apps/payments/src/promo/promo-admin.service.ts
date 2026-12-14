@@ -76,6 +76,9 @@ const fieldsFromDto = (dto: UpdatePromoDto): Partial<Promo> => {
   };
 };
 
+type PromoUsage = { redemptionCount: number; userCount: number };
+const NO_USAGE: PromoUsage = { redemptionCount: 0, userCount: 0 };
+
 const sameEffect = (a: PromoEffect, b: PromoEffect): boolean =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -89,8 +92,26 @@ export class PromoAdminService {
     @InjectRepository(PromoRedemption) private readonly redemptionRepo: Repository<PromoRedemption>,
   ) {}
 
-  private async toDto(promo: Promo): Promise<AdminPromoDto> {
-    const redemptionCount = await this.redemptionRepo.countBy({ promoCode: promo.code });
+  /** Redemptions and distinct redeeming users per promo code, in one grouped query. */
+  private async usageByCode(codes: string[]): Promise<Map<string, PromoUsage>> {
+    if (codes.length === 0) return new Map();
+    const rows = await this.redemptionRepo
+      .createQueryBuilder('r')
+      .select('r.promoCode', 'code')
+      .addSelect('COUNT(*)', 'redemptions')
+      .addSelect('COUNT(DISTINCT r.userId)', 'users')
+      .where('r.promoCode IN (:...codes)', { codes })
+      .groupBy('r.promoCode')
+      .getRawMany<{ code: string; redemptions: string; users: string }>();
+    return new Map(
+      rows.map((row) => [
+        row.code,
+        { redemptionCount: Number(row.redemptions), userCount: Number(row.users) },
+      ]),
+    );
+  }
+
+  private toDto(promo: Promo, usage: PromoUsage = NO_USAGE): AdminPromoDto {
     return {
       code: promo.code,
       effect: promo.effect,
@@ -106,7 +127,8 @@ export class PromoAdminService {
       featured: promo.featured,
       metadata: promo.metadata,
       active: promo.active,
-      redemptionCount,
+      redemptionCount: usage.redemptionCount,
+      userCount: usage.userCount,
       createdAt: promo.createdAt.toISOString(),
       updatedAt: promo.updatedAt.toISOString(),
     };
@@ -114,7 +136,8 @@ export class PromoAdminService {
 
   async list(): Promise<AdminPromoDto[]> {
     const promos = await this.promoRepo.find({ order: { createdAt: 'DESC' } });
-    return Promise.all(promos.map((promo) => this.toDto(promo)));
+    const usage = await this.usageByCode(promos.map((promo) => promo.code));
+    return promos.map((promo) => this.toDto(promo, usage.get(promo.code)));
   }
 
   async create(dto: CreatePromoDto): Promise<AdminPromoDto> {
@@ -138,6 +161,7 @@ export class PromoAdminService {
       if (redemptions > 0)
         throw new ConflictException(`Promo ${existing.code} was already redeemed; its effect is locked`);
     }
-    return this.toDto(await this.promoRepo.save(merged));
+    const saved = await this.promoRepo.save(merged);
+    return this.toDto(saved, (await this.usageByCode([saved.code])).get(saved.code));
   }
 }

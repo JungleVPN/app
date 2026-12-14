@@ -128,6 +128,10 @@ export function createRoutes(
             },
             { path: 'menu', lazy: () => pages().then((m) => ({ Component: m.ProtectedMenuPage })) },
             {
+              path: 'promos/redemptions',
+              lazy: () => pages().then((m) => ({ Component: m.ProtectedPromoRedemptionsPage })),
+            },
+            {
               path: 'promos',
               lazy: () => pages().then((m) => ({ Component: m.ProtectedPromosAdminPage })),
             },
