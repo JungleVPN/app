@@ -11,7 +11,7 @@ export {
   useCreateTelegramStarsInvoice,
   useDeleteSavedMethod,
 } from './payment/use-payment';
-export { loadPlans, usePlans } from './payment/use-plans';
+export { loadPlans, loadStarsPlans, usePlans, useStarsPlans } from './payment/use-plans';
 export { useToltCapture } from './analytics/use-tolt-capture';
 export { useToltLanding } from './analytics/use-tolt-landing';
 export { useBackButton } from './ui/useBackButton';

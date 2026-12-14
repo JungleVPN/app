@@ -212,8 +212,8 @@
     },
     "stars": {
       "buttonLabel": "Оплатить звёздами ⭐",
-      "invoiceTitle": "{{period}} месяц(а) VPN",
-      "invoiceDescription": "Покупка JungleVPN на {{period}} месяц(а)",
+      "invoiceTitle": "План на {{period}} дней",
+      "invoiceDescription": "Покупка JungleVPN на {{period}} дней",
       "errorFetch": "Не удалось создать счёт Stars. Попробуйте ещё раз.",
       "orDivider": "или",
       "success": {

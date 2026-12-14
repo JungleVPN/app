@@ -7,11 +7,14 @@ export { useBackButtonStore, useBackButtonStoreActions, useBackHandler } from '.
 export { useNavbarStore } from './navbar';
 export type { IPlansActions, IPlansState, PlansStatus } from './plans';
 export {
+  useIsStarsPlan,
   usePlanById,
   usePlansStatus,
   usePlansStore,
   usePlansStoreActions,
   usePlansStoreInfo,
+  useStarsPlansStatus,
+  useStarsPlansStoreInfo,
 } from './plans';
 // app-config is referenced here for backward compatibility but the file no longer exists.
 // If AppConfig types are needed in future, add the file back.

@@ -1,16 +1,24 @@
 import { Button, Chip, Spinner, Tabs } from '@heroui/react';
+import { IconCreditCard } from '@tabler/icons-react';
 import { SubscriptionPlanDto } from '@workspace/types';
 import { Key } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FeaturesCard, LoadError } from '../../../components';
+import StarIcon from '../../../assets/icons/telegram-star-icon.svg?react';
 import { loadPlans } from '../../../hooks';
 import { usePlansStatus } from '../../../stores';
 import { Block, Page } from '../../../ui';
 import { formatPlanAmounts } from '../../../utils';
 import { formatPeriod } from '../../../utils/payment/planPricing';
 
+/** How a Telegram user can pay for a plan; the web has no choice to offer. */
+export type PlanPaymentMethod = 'yookassa' | 'stars';
+
 interface PlansComponentProps {
   data: SubscriptionPlanDto[];
+  /** Set (with `onPaymentMethodChange`) to show the method tabs above the plans. */
+  paymentMethod?: PlanPaymentMethod;
+  onPaymentMethodChange?: (method: PlanPaymentMethod) => void;
   activePeriod: number;
   onSubmit: () => void;
   handleSelectionChange: (key: Key) => void;
@@ -18,7 +26,14 @@ interface PlansComponentProps {
 
 export const PlansComponent = (props: PlansComponentProps) => {
   const { t } = useTranslation();
-  const { data, activePeriod, onSubmit, handleSelectionChange } = props;
+  const {
+    data,
+    activePeriod,
+    paymentMethod,
+    onPaymentMethodChange,
+    onSubmit,
+    handleSelectionChange,
+  } = props;
   const plansStatus = usePlansStatus();
 
   if (plansStatus === 'error')
@@ -31,6 +46,28 @@ export const PlansComponent = (props: PlansComponentProps) => {
         variant={'default'}
         description={t('plans.pageDescription')}
       >
+        {paymentMethod && onPaymentMethodChange && (
+          <Tabs
+            className='mb-2 w-full'
+            selectedKey={paymentMethod}
+            onSelectionChange={(key) => onPaymentMethodChange(key as PlanPaymentMethod)}
+          >
+            <Tabs.ListContainer>
+              <Tabs.List aria-label={t('payment.selectMethodHeading')} className='w-full'>
+                <Tabs.Tab id='yookassa' className='w-full gap-2'>
+                  <IconCreditCard size={18} stroke={1.5} aria-hidden='true' />
+                  {t('payment.methodYookassa')}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+                <Tabs.Tab id='stars' className='w-full gap-2'>
+                  <StarIcon className='size-4' aria-hidden='true' />
+                  {t('payment.methodStars')}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              </Tabs.List>
+            </Tabs.ListContainer>
+          </Tabs>
+        )}
         {data.length === 0 ? (
           <div className='flex justify-center p-8'>
             <Spinner color='accent' size='lg' />

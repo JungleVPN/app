@@ -2,7 +2,7 @@ import { Check, Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import { bigintTransformer } from '../utils/transformers';
 
 export type PlanType = 'one_time' | 'recurring';
-export type PlanProvider = 'yookassa' | 'stripe' | 'paddle' | 'whop';
+export type PlanProvider = 'yookassa' | 'stripe' | 'paddle' | 'whop' | 'stars';
 
 /**
  * One purchasable price, at one provider, for one billing period — the single
@@ -45,7 +45,7 @@ export class Plan {
 
   @Column({
     type: 'enum',
-    enum: ['yookassa', 'stripe', 'paddle', 'whop'],
+    enum: ['yookassa', 'stripe', 'paddle', 'whop', 'stars'],
     enumName: 'plan_provider',
   })
   provider: PlanProvider;
@@ -54,7 +54,7 @@ export class Plan {
   @Column({ type: 'text' })
   currency: string;
 
-  /** The provider's catalog price id; null for YooKassa, which has no catalog. */
+  /** The provider's catalog price id; null for YooKassa and Stars, which have no catalog. */
   @Column({ name: 'provider_price_id', type: 'text', nullable: true, unique: true })
   providerPriceId: string | null;
 

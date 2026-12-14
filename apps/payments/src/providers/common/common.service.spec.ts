@@ -21,7 +21,7 @@ const plan = (
   billingPeriod,
   basePrice,
   provider,
-  currency: provider === 'yookassa' ? 'RUB' : 'EUR',
+  currency: provider === 'yookassa' ? 'RUB' : provider === 'stars' ? 'XTR' : 'EUR',
   providerPriceId,
   availableForPurchase: true,
   customData: {},
@@ -34,6 +34,8 @@ const CATALOG: Plan[] = [
   plan('paddle', 180, 15, 'pri_180'),
   plan('stripe', 30, 6, 'price_30'),
   plan('stripe', 180, 15, 'price_180'),
+  plan('stars', 30, 250),
+  plan('stars', 365, 2000),
 ];
 
 const planServiceWith = (rows: Plan[]) =>
@@ -225,6 +227,27 @@ describe('CommonService.getPlans', () => {
     const plans = await service.getPlans({ origin: GLOBAL_ORIGIN, clientIp: null });
 
     expect(plans[0]?.planPricing).toMatchObject({ total: '0.99', currencyCode: 'EUR' });
+  });
+
+  describe('Telegram Stars', () => {
+    it('lists the Stars plans priced in whole stars, whatever the origin', async () => {
+      const plans = await service.getPlans({ origin: RU_ORIGIN, clientIp: null, method: 'stars' });
+
+      expect(paddleClientService.getPricePreview).not.toHaveBeenCalled();
+      expect(plans.map((plan) => plan.planId)).toEqual(['stars-30', 'stars-365']);
+      expect(plans[0]?.planPricing).toMatchObject({ total: '250', currencyCode: 'XTR' });
+    });
+
+    it('discounts a longer Stars period against the 1-month Stars price', async () => {
+      const plans = await service.getPlans({ origin: null, clientIp: null, method: 'stars' });
+
+      expect(plans.find((plan) => plan.days === 365)?.planPricing).toMatchObject({
+        total: '2000',
+        fullTotal: '3042',
+        discountPercent: 34,
+        monthly: '164',
+      });
+    });
   });
 
   describe('RU storefront', () => {

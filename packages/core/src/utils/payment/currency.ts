@@ -29,6 +29,8 @@ function displayLocale(): string {
 }
 
 export function formatIntlPrice(amount: string, currencyCode: string): string {
+  if (currencyCode === 'XTR') return `${amount} ★`;
+
   const decimals = (amount.split('.')[1] ?? '').length;
 
   return new Intl.NumberFormat(displayLocale(), {

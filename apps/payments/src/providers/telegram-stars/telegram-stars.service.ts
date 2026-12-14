@@ -11,6 +11,7 @@ import type {
 } from '@workspace/types';
 import { Bot } from 'grammy';
 import { Repository } from 'typeorm';
+import { PlanService } from '../../catalog/plan.service';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
 import { normalizePromoCode } from '../../promo/promo-code';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
@@ -34,6 +35,7 @@ export class TelegramStarsService implements OnModuleInit {
     private readonly paymentsUtils: PaymentsUtils,
     private readonly promoService: PromoService,
     private readonly analyticsClient: AnalyticsClientService,
+    private readonly planService: PlanService,
   ) {}
 
   onModuleInit() {
@@ -52,10 +54,7 @@ export class TelegramStarsService implements OnModuleInit {
    */
   async createInvoice(dto: CreateTelegramStarsInvoiceDto): Promise<TelegramStarsInvoiceResponse> {
     const { userId, title, telegramId, description, purpose = 'subscription' } = dto;
-    const starsAmount =
-      purpose === 'extra_device'
-        ? this.paymentsUtils.getExtraDeviceStarsAmount()
-        : this.paymentsUtils.getAllowedStarsAmounts()[0];
+    const { starsAmount, selectedPeriod } = await this.priceOf(dto);
 
     // Validate any promo up front so the user gets immediate feedback. Only
     // subscription payments carry promos; the binding check is at fulfillment.
@@ -64,14 +63,13 @@ export class TelegramStarsService implements OnModuleInit {
         ? await this.validatePromoOrThrow(dto.promoCode, {
             userId,
             userStatus: dto.userStatus,
-            // TODO Fix periods and add plans
-            selectedPeriod: 1,
+            selectedPeriod,
           })
         : null;
 
     const record = this.starsPaymentRepo.create({
       userId,
-      selectedPeriod: 1,
+      selectedPeriod,
       starsAmount,
       telegramId,
       status: 'pending',
@@ -98,6 +96,21 @@ export class TelegramStarsService implements OnModuleInit {
 
     this.logger.log(`Created Stars invoice for userId=${userId}, recordId=${saved.id}`);
     return { invoiceLink };
+  }
+
+  /** What the invoice charges and the period it buys, from the chosen plan. */
+  private async priceOf(
+    dto: CreateTelegramStarsInvoiceDto,
+  ): Promise<{ starsAmount: number; selectedPeriod: number }> {
+    if (dto.purpose === 'extra_device') {
+      return { starsAmount: this.paymentsUtils.getExtraDeviceStarsAmount(), selectedPeriod: 1 };
+    }
+    if (!dto.planId) {
+      throw new BadRequestException('A Stars subscription purchase needs a planId');
+    }
+
+    const plan = await this.planService.getForCheckout(dto.planId, 'stars', 'XTR');
+    return { starsAmount: plan.basePrice, selectedPeriod: plan.billingPeriod };
   }
 
   /** Validate a promo code at checkout; returns the normalized code or throws 400. */

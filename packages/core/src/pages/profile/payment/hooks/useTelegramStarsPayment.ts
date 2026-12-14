@@ -1,5 +1,6 @@
 import { useOverlayState } from '@heroui/react';
 import { invoice } from '@tma.js/sdk-react';
+import type { SubscriptionPlanDto } from '@workspace/types';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRemnawaveApi } from '../../../../api';
@@ -9,7 +10,7 @@ import { usePaymentsApi } from '../../../../runtime';
 import { useAuthStoreInfo, usePlatformStore, useSubscriptionInfoStore } from '../../../../stores';
 import { trackCheckoutStarted } from '../../../../utils';
 
-export function useTelegramStarsPayment(selectedPeriod: number) {
+export function useTelegramStarsPayment(plan: SubscriptionPlanDto | undefined) {
   const { t } = useTranslation();
   const { rmnUser } = useAuthStoreInfo();
   const { platformType } = usePlatformStore();
@@ -23,17 +24,17 @@ export function useTelegramStarsPayment(selectedPeriod: number) {
   const successState = useOverlayState();
   const [starsError, setStarsError] = useState<string | null>(null);
 
-  const isTma = platformType !== 'web';
-  const starsEnabled = isTma && extraDevicePriceStars > 0;
+  const starsEnabled = platformType === 'telegram';
 
-  const handleStarsPayment = async (promoCode?: string) => {
-    if (!rmnUser?.id) return;
+  const handleStarsPayment = async (promoCode?: string): Promise<boolean> => {
+    if (!rmnUser?.id || !plan) return false;
     setStarsError(null);
+    const selectedPeriod = plan.days;
 
     const result = await createStarsInvoice({
       userId: rmnUser.id,
       telegramId: rmnUser.telegramId,
-      selectedPeriod,
+      planId: plan.planId,
       title: t('payment.stars.invoiceTitle', { period: selectedPeriod }),
       description: t('payment.stars.invoiceDescription', { period: selectedPeriod }),
       promoCode: promoCode || null,
@@ -42,7 +43,7 @@ export function useTelegramStarsPayment(selectedPeriod: number) {
 
     if (!result?.invoiceLink) {
       setStarsError(t('payment.stars.errorFetch'));
-      return;
+      return false;
     }
 
     trackCheckoutStarted({ paymentProvider: 'stars', days: selectedPeriod });
@@ -61,10 +62,12 @@ export function useTelegramStarsPayment(selectedPeriod: number) {
             if (fresh.user.expiresAt !== originalExpireAt) break;
           }
         }
+        return true;
       }
     } catch {
       // User dismissed the invoice or SDK not available — silently ignore.
     }
+    return false;
   };
 
   return {

@@ -5,9 +5,12 @@ import { PaymentPurpose } from '../common';
 export interface CreateTelegramStarsInvoiceDto {
   userId: RemnaUserId;
   telegramId?: number | null;
-  selectedPeriod: number;
-  /** Number of Telegram Stars to charge */
-  starsAmount: number;
+  /**
+   * The Stars plan being bought (a `planId` from `GET /plans?method=stars`).
+   * Required for a subscription purchase; the price and period come from it.
+   * A one-time payment: the invoice never renews.
+   */
+  planId?: string;
   /** Human-readable title shown in the Telegram invoice */
   title: string;
   /** Human-readable description shown in the Telegram invoice */

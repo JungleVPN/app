@@ -11,6 +11,7 @@ const DISPLAY_DECIMALS: Record<string, number> = {
   INR: 0,
   IDR: 0,
   PKR: 0,
+  XTR: 0,
 };
 
 /**

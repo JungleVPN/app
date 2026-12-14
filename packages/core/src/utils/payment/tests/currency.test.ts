@@ -10,6 +10,10 @@ function withDisplayLanguage(language: string): () => void {
 }
 
 describe('formatIntlPrice', () => {
+  it('shows Telegram Stars as a whole number with the star glyph', () => {
+    expect(formatIntlPrice('250', 'XTR')).toBe('250 ★');
+  });
+
   let restoreLanguage: (() => void) | null = null;
 
   afterEach(() => {

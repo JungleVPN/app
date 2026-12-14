@@ -1,12 +1,13 @@
 import type { PlanProvider } from '@workspace/database';
 import { scopeForOrigin } from '@workspace/types';
 
-type GlobalProvider = Exclude<PlanProvider, 'yookassa'>;
+type GlobalProvider = Exclude<PlanProvider, 'yookassa' | 'stars'>;
 
 const GLOBAL_PROVIDERS: readonly GlobalProvider[] = ['stripe', 'paddle', 'whop'];
 
-const PROVIDER_CURRENCY: Record<PlanProvider, 'RUB' | 'EUR'> = {
+const PROVIDER_CURRENCY: Record<PlanProvider, 'RUB' | 'EUR' | 'XTR'> = {
   yookassa: 'RUB',
+  stars: 'XTR',
   stripe: 'EUR',
   paddle: 'EUR',
   whop: 'EUR',
@@ -41,5 +42,5 @@ export function resolveProvider(origin: string | null | undefined): PlanProvider
  * The currency a provider sells in when nothing picks another one: what
  * `/plans` lists and where a checkout falls back to.
  */
-export const providerCurrency = (provider: PlanProvider): 'RUB' | 'EUR' =>
+export const providerCurrency = (provider: PlanProvider): 'RUB' | 'EUR' | 'XTR' =>
   PROVIDER_CURRENCY[provider];

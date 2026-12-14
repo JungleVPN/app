@@ -174,7 +174,7 @@ export function createPaymentsApi(client: ApiClient) {
     },
 
     async createTelegramStarsInvoice(
-      dto: Omit<CreateTelegramStarsInvoiceDto, 'starsAmount'>,
+      dto: CreateTelegramStarsInvoiceDto,
     ): Promise<TelegramStarsInvoiceResponse> {
       return client.post<TelegramStarsInvoiceResponse>(
         apiRoutes.payments.telegramStarsCreateInvoice,

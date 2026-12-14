@@ -51,7 +51,7 @@ export class PlanService {
     if (!plan) {
       throw new BadRequestException(`Plan ${planId} is not available for purchase`);
     }
-    if (provider !== 'yookassa' && !plan.providerPriceId) {
+    if (provider !== 'yookassa' && provider !== 'stars' && !plan.providerPriceId) {
       throw new BadRequestException(`Plan ${planId} has no ${provider} price configured`);
     }
 

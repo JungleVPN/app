@@ -12,14 +12,26 @@ export function loadPlans(): void {
   if (status === 'loading' || status === 'loaded') return;
 
   actions.setStatus('loading');
-  const url = `${coreEnv.paymentsUrl}${apiRoutes.payments.plans}`;
-  fetch(url)
-    .then((response) => {
-      if (!response.ok) throw new Error(`Plans request failed (${response.status})`);
-      return response.json();
-    })
-    .then((data: SubscriptionPlanDto[]) => actions.setPlans(data))
+  fetchPlans(`${coreEnv.paymentsUrl}${apiRoutes.payments.plans}`)
+    .then(actions.setPlans)
     .catch(() => actions.setStatus('error'));
+}
+
+/** Like `loadPlans`, for the plans bought with Telegram Stars. */
+export function loadStarsPlans(): void {
+  const { starsStatus, actions } = usePlansStore.getState();
+  if (starsStatus === 'loading' || starsStatus === 'loaded') return;
+
+  actions.setStarsStatus('loading');
+  fetchPlans(`${coreEnv.paymentsUrl}${apiRoutes.payments.plans}?method=stars`)
+    .then(actions.setStarsPlans)
+    .catch(() => actions.setStarsStatus('error'));
+}
+
+async function fetchPlans(url: string): Promise<SubscriptionPlanDto[]> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Plans request failed (${response.status})`);
+  return response.json();
 }
 
 /**
@@ -32,6 +44,17 @@ export const usePlans = () => {
 
   useEffect(() => {
     loadPlans();
+  }, []);
+
+  return plans;
+};
+
+/** The Stars plans from the shared store, fetched on first use like `usePlans`. */
+export const useStarsPlans = () => {
+  const plans = usePlansStore((state) => state.starsPlans);
+
+  useEffect(() => {
+    loadStarsPlans();
   }, []);
 
   return plans;

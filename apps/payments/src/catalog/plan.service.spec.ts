@@ -70,6 +70,14 @@ describe('PlanService', () => {
         ...overrides,
       });
 
+    it('needs no catalog price id for a Stars plan, which has no external catalog', async () => {
+      const stars = plan({ id: 'stars-30', provider: 'stars', currency: 'XTR' });
+
+      await expect(serviceWith([stars]).getForCheckout('stars-30', 'stars', 'XTR')).resolves.toBe(
+        stars,
+      );
+    });
+
     it('returns a plan on sale at the provider taking the payment, in the payer currency', async () => {
       const onSale = paddle();
 

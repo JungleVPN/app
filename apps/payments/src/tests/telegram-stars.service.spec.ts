@@ -3,12 +3,14 @@ import { BadRequestException } from '@nestjs/common';
 import type { AnalyticsClientService } from '@payments/analytics/analytics-client.service';
 import type { Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
+import type { PlanService } from '../catalog/plan.service';
 import type { PaymentStatusService } from '../payment-status/payment-status.service';
 import { PromoInvalidError, type PromoService } from '../promo/promo.service';
 import { TelegramStarsService } from '../providers/telegram-stars/telegram-stars.service';
 
 vi.mock('@workspace/database', () => ({
   TelegramStarsPayment: class {},
+  Plan: class {},
   YookassaPayment: class {},
   PaddlePayment: class {},
   WhopPayment: class {},
@@ -46,28 +48,76 @@ function makeService(promoResolve?: () => Promise<unknown>) {
     track: vi.fn().mockResolvedValue(undefined),
   } as unknown as AnalyticsClientService;
 
+  const getForCheckout = vi.fn().mockResolvedValue({ billingPeriod: 90, basePrice: 700 });
+  const planService = { getForCheckout } as unknown as PlanService;
+
   const service = new TelegramStarsService(
     repo,
     paymentStatusService,
     paymentsUtils,
     promoService,
     analyticsClient,
+    planService,
   );
+  const createInvoiceLink = vi.fn().mockResolvedValue('https://t.me/inv');
   // Bypass onModuleInit (no real bot/token in tests).
-  (service as any).bot = {
-    api: { createInvoiceLink: vi.fn().mockResolvedValue('https://t.me/inv') },
-  };
-  return { service, repo, handleUserUpdates, resolve };
+  (service as any).bot = { api: { createInvoiceLink } };
+  return { service, repo, handleUserUpdates, resolve, getForCheckout, createInvoiceLink };
 }
 
 const baseInvoiceDto = {
   userId: 1000,
   telegramId: 42,
-  selectedPeriod: 1,
-  starsAmount: 500,
+  planId: 'plan-90',
   title: 'Sub',
   description: 'desc',
 } as const;
+
+describe('TelegramStarsService.createInvoice (plan)', () => {
+  it('charges the Stars price of the chosen plan, once', async () => {
+    const { service, getForCheckout, createInvoiceLink } = makeService();
+
+    await service.createInvoice({ ...baseInvoiceDto });
+
+    expect(getForCheckout).toHaveBeenCalledWith('plan-90', 'stars', 'XTR');
+    expect(createInvoiceLink).toHaveBeenCalledWith(
+      'Sub',
+      'desc',
+      expect.any(String),
+      '',
+      'XTR',
+      [{ label: 'Sub', amount: 700 }],
+    );
+  });
+
+  it('records the plan period in days, not a fixed one', async () => {
+    const { service, repo } = makeService();
+
+    await service.createInvoice({ ...baseInvoiceDto });
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ selectedPeriod: 90, starsAmount: 700 }),
+    );
+  });
+
+  it('rejects a subscription invoice that names no plan', async () => {
+    const { service, repo } = makeService();
+
+    await expect(
+      service.createInvoice({ ...baseInvoiceDto, planId: undefined }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('prices an extra device from its own amount without a plan', async () => {
+    const { service, repo, getForCheckout } = makeService();
+
+    await service.createInvoice({ ...baseInvoiceDto, planId: undefined, purpose: 'extra_device' });
+
+    expect(getForCheckout).not.toHaveBeenCalled();
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ starsAmount: 250 }));
+  });
+});
 
 describe('TelegramStarsService.createInvoice (promo)', () => {
   it('validates and stores the normalized promo code', async () => {

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PlanService } from '@payments/catalog/plan.service';
-import { resolveProvider } from '@payments/catalog/plan-provider';
+import { providerCurrency, resolveProvider } from '@payments/catalog/plan-provider';
 import { VisitorCurrencyService } from '@payments/catalog/visitor-currency.service';
 import { paddleAmountToNumber } from '@payments/providers/paddle/paddle.utils';
 import { PaddleClientService } from '@payments/providers/paddle/paddle-client.service';
@@ -42,10 +42,14 @@ export class CommonService {
   async getPlans({
     origin,
     clientIp,
+    method,
   }: {
     origin: string | null;
     clientIp: string | null;
+    method?: 'stars';
   }): Promise<SubscriptionPlanDto[]> {
+    if (method === 'stars') return this.getStarsPlans();
+
     const provider = resolveProvider(origin);
     const { currency, countryCode } = await this.visitorCurrencyService.resolve({
       provider,
@@ -63,6 +67,21 @@ export class CommonService {
 
     const quote = await this.fetchPaddleQuote(rows, clientIp);
     return quote ? applyPaddleQuote(plans, quote) : plans;
+  }
+
+  /**
+   * The plans a Telegram user can buy with Stars. Stars are their own
+   * currency (XTR) at every visitor, so no origin or IP is consulted.
+   */
+  private async getStarsPlans(): Promise<SubscriptionPlanDto[]> {
+    const rows = await this.planService.listForSale('stars', providerCurrency('stars'));
+
+    if (rows.length === 0) {
+      this.logger.warn('No stars plans are available for purchase');
+      return [];
+    }
+
+    return toPlans(rows, null, 'stars');
   }
 
   /**

@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlansStore } from '../../../stores';
-import { loadPlans, usePlans } from '../use-plans';
+import { loadPlans, loadStarsPlans, usePlans, useStarsPlans } from '../use-plans';
 
 vi.mock('../../../env', () => ({ coreEnv: { paymentsUrl: 'https://payments.test' } }));
 
@@ -99,6 +99,29 @@ describe('usePlans', () => {
     renderHook(() => usePlans());
 
     loadPlans();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useStarsPlans', () => {
+  it('fetches the Stars plans, kept apart from the regular ones', async () => {
+    resolvesWith([plan]);
+
+    const { result } = renderHook(() => useStarsPlans());
+
+    await waitFor(() => expect(result.current).toEqual([plan]));
+    expect(fetchMock).toHaveBeenCalledWith('https://payments.test/plans?method=stars');
+    expect(usePlansStore.getState().plans).toEqual([]);
+    expect(usePlansStore.getState().starsStatus).toBe('loaded');
+  });
+
+  it('does not ask again once loaded', async () => {
+    resolvesWith([plan]);
+    const { result } = renderHook(() => useStarsPlans());
+    await waitFor(() => expect(result.current).toEqual([plan]));
+
+    loadStarsPlans();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

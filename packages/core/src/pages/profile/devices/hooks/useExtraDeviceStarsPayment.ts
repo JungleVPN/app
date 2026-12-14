@@ -30,7 +30,6 @@ export function useExtraDeviceStarsPayment() {
     const result = await createStarsInvoice({
       userId: rmnUser.id,
       telegramId: rmnUser.telegramId,
-      selectedPeriod: 1,
       title: t('devices.extraDevicePurchase.starsInvoiceTitle'),
       description: t('devices.extraDevicePurchase.starsInvoiceDescription'),
       purpose: 'extra_device',
