@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { FeaturesCard, LoadError } from '../../../components';
 import StarIcon from '../../../assets/icons/telegram-star-icon.svg?react';
 import { loadPlans } from '../../../hooks';
-import { usePlansStatus } from '../../../stores';
-import { Block, Page } from '../../../ui';
+import { usePlansStatus, useTermsStore } from '../../../stores';
+import { Block, Page, Paragraph } from '../../../ui';
 import { formatPlanAmounts } from '../../../utils';
 import { formatPeriod } from '../../../utils/payment/planPricing';
 
@@ -19,6 +19,9 @@ interface PlansComponentProps {
   /** Set (with `onPaymentMethodChange`) to show the method tabs above the plans. */
   paymentMethod?: PlanPaymentMethod;
   onPaymentMethodChange?: (method: PlanPaymentMethod) => void;
+  /** Shows the terms consent under the button, when paying starts from this page. */
+  showTerms?: boolean;
+  error?: string | null;
   activePeriod: number;
   onSubmit: () => void;
   handleSelectionChange: (key: Key) => void;
@@ -31,10 +34,13 @@ export const PlansComponent = (props: PlansComponentProps) => {
     activePeriod,
     paymentMethod,
     onPaymentMethodChange,
+    showTerms,
+    error,
     onSubmit,
     handleSelectionChange,
   } = props;
   const plansStatus = usePlansStatus();
+  const { open: openTerms } = useTermsStore();
 
   if (plansStatus === 'error')
     return <LoadError reason='failed_to_load_plans' onRetry={loadPlans} />;
@@ -139,6 +145,19 @@ export const PlansComponent = (props: PlansComponentProps) => {
         >
           {t('plans.continueButton')}
         </Button>
+        {showTerms && (
+          <Paragraph>
+            {t('terms.paymentConsentLead')}
+            <button
+              className='cursor-pointer underline underline-offset-2'
+              type='button'
+              onClick={openTerms}
+            >
+              {t('terms.paymentLinkLabel')}
+            </button>
+          </Paragraph>
+        )}
+        {error && <Paragraph>{error}</Paragraph>}
       </Block>
       <div className={'mt-4'}>
         <FeaturesCard title={t('common.features.title')} />
