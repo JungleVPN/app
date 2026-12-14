@@ -109,3 +109,31 @@ export interface WelcomePromoResponse {
 export interface PublicPromosResponse {
   promos: PublicPromoDto[];
 }
+
+/** Every configurable field of a promo, as the admin screen reads and writes it. Dates are ISO strings. */
+export interface AdminPromoDto {
+  code: string;
+  effect: PromoEffect;
+  duration: PromoDuration;
+  durationMonths: number | null;
+  planPeriods: number[] | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  maxRedemptions: number | null;
+  perUserLimit: number;
+  eligibility: PromoEligibility;
+  scope: PromoScope;
+  featured: boolean;
+  metadata: PromoMetadata | null;
+  active: boolean;
+  /** Redemptions recorded so far, so admins can see a cap filling up. */
+  redemptionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body of POST /promo/admin — the promo to create; `code` is normalized and becomes its permanent key. */
+export type CreatePromoDto = Omit<AdminPromoDto, 'redemptionCount' | 'createdAt' | 'updatedAt'>;
+
+/** Body of PATCH /promo/admin/:code — any subset of the fields, except the immutable `code`. */
+export type UpdatePromoDto = Partial<Omit<CreatePromoDto, 'code'>>;

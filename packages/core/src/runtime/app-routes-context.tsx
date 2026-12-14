@@ -18,6 +18,7 @@ export interface AppRoutes {
   profileExtraDevicePurchasePath: string;
   profileTransactionsPath: string;
   profileReferralsPath: string;
+  profilePromosPath: string;
   getConnectEmailPath: string;
   getSubscriptionPath: (planId: string) => string;
 }

@@ -40,6 +40,7 @@ const appRoutes = {
   profileTransactionsPath: '/profile/transactions',
   profileMenuPath: '/profile/menu',
   profileReferralsPath: '/profile/referrals',
+  profilePromosPath: '/profile/promos',
   getConnectEmailPath: '/connectEmail',
   getSubscriptionPath: (planId: string) => `/payment/${planId}`,
 };

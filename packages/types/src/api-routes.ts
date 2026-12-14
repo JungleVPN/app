@@ -48,6 +48,8 @@ export const apiRoutes = {
     promos: '/promo',
     promoValidate: '/promo/validate',
     promoWelcome: '/promo/welcome',
+    adminPromos: '/promo/admin',
+    adminPromoByCode: (code: string) => `/promo/admin/${encodeURIComponent(code)}`,
     toltReferral: '/tolt/referral',
     toltClick: '/tolt/click',
     myTransactions: '/my-transactions',

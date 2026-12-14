@@ -1,8 +1,10 @@
 import {
   type AdminPaymentDto,
+  type AdminPromoDto,
   apiRoutes,
   type CaptureToltReferralDto,
   type CheckWhopPromoCodeDto,
+  type CreatePromoDto,
   type CreatePublicStripeSessionDto,
   type CreatePublicWhopCheckoutDto,
   type CreatePublicYookassaSessionDto,
@@ -20,6 +22,7 @@ import {
   type RecordToltClickResponse,
   SavedMethodDto,
   type TelegramStarsInvoiceResponse,
+  type UpdatePromoDto,
   type ValidatePromoDto,
   type ValidatePromoResponse,
   type WhopCancelDto,
@@ -210,6 +213,19 @@ export function createPaymentsApi(client: ApiClient) {
     /** Cross-user search — admin only. */
     async searchPayments(q: string): Promise<AdminPaymentDto[]> {
       return client.get<AdminPaymentDto[]>(apiRoutes.payments.searchPayments, { params: { q } });
+    },
+
+    /** Every promo with all its settings — admin only. */
+    async listAdminPromos(): Promise<AdminPromoDto[]> {
+      return client.get<AdminPromoDto[]>(apiRoutes.payments.adminPromos);
+    },
+
+    async createAdminPromo(dto: CreatePromoDto): Promise<AdminPromoDto> {
+      return client.post<AdminPromoDto>(apiRoutes.payments.adminPromos, dto);
+    },
+
+    async updateAdminPromo(code: string, dto: UpdatePromoDto): Promise<AdminPromoDto> {
+      return client.patch<AdminPromoDto>(apiRoutes.payments.adminPromoByCode(code), dto);
     },
   };
 }

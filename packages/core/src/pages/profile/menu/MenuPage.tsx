@@ -2,6 +2,7 @@ import { Label, ListBox } from '@heroui/react';
 import {
   IconChevronRight,
   IconCreditCardPay,
+  IconTicket,
   // IconMoneybagMoveBack,
   IconUsers,
 } from '@tabler/icons-react';
@@ -9,12 +10,17 @@ import { useTranslation } from 'react-i18next';
 import { coreEnv, getTelegramStickerUrl } from '../../../env';
 import { useNavigation } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
+import { useAuthStoreInfo } from '../../../stores';
 import { Block, Page, TgsSticker } from '../../../ui';
+import { isAdminUser } from '../../../utils';
 
 export default function MenuPage() {
   const { t } = useTranslation();
   const navigate = useNavigation();
-  const { profileTransactionsPath, profileReferralsPath, affiliatesPath } = useAppRoutes();
+  const { profileTransactionsPath, profileReferralsPath, profilePromosPath, affiliatesPath } =
+    useAppRoutes();
+  const { tgUser, authUser } = useAuthStoreInfo();
+  const isAdmin = isAdminUser(tgUser, authUser);
 
   return (
     <Page
@@ -37,6 +43,7 @@ export default function MenuPage() {
           onAction={(key) => {
             if (key === 'transaction-history') void navigate(profileTransactionsPath);
             if (key === 'referrals') void navigate(profileReferralsPath);
+            if (key === 'promos') void navigate(profilePromosPath);
             if (key === 'affiliates') void navigate(affiliatesPath);
           }}
         >
@@ -62,6 +69,15 @@ export default function MenuPage() {
             </Label>
             <IconChevronRight className='size-4 text-muted rtl:-scale-x-100' stroke={2} />
           </ListBox.Item>
+          {isAdmin && (
+            <ListBox.Item id='promos' textValue={t('menu.promos')} className='px-4 py-2 gap-1'>
+              <span className='flex size-8 items-center justify-center rounded-xl'>
+                <IconTicket stroke={2} />
+              </span>
+              <Label className='flex-1 cursor-pointer text-sm font-medium'>{t('menu.promos')}</Label>
+              <IconChevronRight className='size-4 text-muted rtl:-scale-x-100' stroke={2} />
+            </ListBox.Item>
+          )}
           {/*<ListBox.Item*/}
           {/*  id='affiliates'*/}
           {/*  textValue={t('menu.affiliates')}*/}

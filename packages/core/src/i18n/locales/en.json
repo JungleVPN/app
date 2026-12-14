@@ -634,7 +634,8 @@
     "transactionHistory": "Transaction History",
     "referrals": "Referrals",
     "affiliates": "Share and Earn",
-    "subtitle": "Manage your account settings"
+    "subtitle": "Manage your account settings",
+    "promos": "Promo codes"
   },
   "referrals": {
     "pageTitle": "Referrals",
@@ -1389,7 +1390,9 @@
     "os": {
       "unknown": "Unknown operating system"
     },
-    "whatIs": { "title": "What is an IP?" },
+    "whatIs": {
+      "title": "What is an IP?"
+    },
     "reveal": {
       "title": "What your IP address and connection reveal",
       "body": "Your IP address is like your digital home address. Every website you visit can see it and learn your approximate location, internet provider, and more."
@@ -1539,6 +1542,85 @@
         "windowsInstaller": "Windows Installer",
         "takeALook": "Take a look"
       }
+    }
+  },
+  "promosAdmin": {
+    "pageTitle": "Promo codes",
+    "subtitle": "Create and configure promo codes",
+    "new": "New promo",
+    "edit": "Edit",
+    "back": "Back to list",
+    "empty": "No promo codes yet",
+    "loadFailed": "Could not load promo codes",
+    "saveFailed": "Could not save the promo",
+    "save": "Save",
+    "create": "Create promo",
+    "active": "Active",
+    "inactive": "Inactive",
+    "featured": "Featured",
+    "redemptions": "Redemptions",
+    "unlimited": "unlimited",
+    "validation": {
+      "required": "Required",
+      "invalid": "Invalid value"
+    },
+    "effect": {
+      "bonus_months": "Bonus days",
+      "percentage": "Percentage",
+      "fixed_amount": "Fixed amount"
+    },
+    "fields": {
+      "code": "Code",
+      "codeHint": "Cannot be changed after creation",
+      "effectType": "Effect",
+      "days": "Days added",
+      "percent": "Discount, %",
+      "amount": "Amount",
+      "currency": "Currency",
+      "duration": "Discount applies to",
+      "durationMonths": "Number of payments",
+      "planPeriods": "Plan lengths in days",
+      "planPeriodsHint": "Comma separated, e.g. 30, 90. Empty = every plan",
+      "startsAt": "Starts at",
+      "endsAt": "Ends at",
+      "maxRedemptions": "Max redemptions",
+      "maxRedemptionsHint": "Empty = unlimited",
+      "perUserLimit": "Uses per user",
+      "eligibility": "Who can use it",
+      "scope": "Storefront",
+      "featured": "Featured on checkout",
+      "active": "Active",
+      "metadata": "Metadata",
+      "metadataKey": "Key",
+      "metadataValue": "Value",
+      "addMetadata": "Add field",
+      "removeMetadata": "Remove"
+    },
+    "duration": {
+      "forever": "Every payment",
+      "first_payment": "First payment only",
+      "multiple_months": "Several payments"
+    },
+    "eligibility": {
+      "all": "Everyone",
+      "new": "New users only",
+      "expired_only": "Expired subscriptions only"
+    },
+    "scope": {
+      "ru": "RU",
+      "global": "Global",
+      "all": "All storefronts"
+    },
+    "effectLocked": "Locked: this promo has already been redeemed",
+    "allPlans": "All plans",
+    "yes": "Yes",
+    "no": "No",
+    "deactivate": {
+      "title": "Deactivate {{code}}?",
+      "body_one": "This promo has already been redeemed {{count}} time. Nobody will be able to use it again until you re-activate it.",
+      "body_other": "This promo has already been redeemed {{count}} times. Nobody will be able to use it again until you re-activate it.",
+      "cancel": "Keep active",
+      "confirm": "Deactivate"
     }
   }
 }

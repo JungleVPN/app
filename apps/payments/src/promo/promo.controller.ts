@@ -1,11 +1,28 @@
-import { BadRequestException, Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
 import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  type AdminPromoDto,
+  type CreatePromoDto,
   type PublicPromosResponse,
+  type UpdatePromoDto,
   type WelcomePromoResponse,
   scopeForOrigin,
   type ValidatePromoDto,
   type ValidatePromoResponse,
 } from '@workspace/types';
+import { AdminRoleGuard } from '../auth/admin-role.guard';
+import { ClientUserGuard } from '../auth/client-user.guard';
+import { PromoAdminService } from './promo-admin.service';
 import { PromoService } from './promo.service';
 
 /** `?featured=true|false` as a boolean; anything else means "don't filter". */
@@ -17,7 +34,10 @@ function parseFeatured(value: string | undefined): boolean | undefined {
 
 @Controller('promo')
 export class PromoController {
-  constructor(private readonly promoService: PromoService) {}
+  constructor(
+    private readonly promoService: PromoService,
+    private readonly promoAdminService: PromoAdminService,
+  ) {}
 
   /**
    * Usable promos of the caller's storefront; `?featured=true` narrows them to
@@ -61,5 +81,24 @@ export class PromoController {
   @Post('validate')
   validate(@Body() body: ValidatePromoDto): Promise<ValidatePromoResponse> {
     return this.promoService.validate(body);
+  }
+
+  /** Every promo with all its settings — admin only. */
+  @Get('admin')
+  @UseGuards(ClientUserGuard, AdminRoleGuard)
+  listAll(): Promise<AdminPromoDto[]> {
+    return this.promoAdminService.list();
+  }
+
+  @Post('admin')
+  @UseGuards(ClientUserGuard, AdminRoleGuard)
+  create(@Body() body: CreatePromoDto): Promise<AdminPromoDto> {
+    return this.promoAdminService.create(body);
+  }
+
+  @Patch('admin/:code')
+  @UseGuards(ClientUserGuard, AdminRoleGuard)
+  update(@Param('code') code: string, @Body() body: UpdatePromoDto): Promise<AdminPromoDto> {
+    return this.promoAdminService.update(code, body);
   }
 }

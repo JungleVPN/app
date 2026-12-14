@@ -1,6 +1,7 @@
 import type { PublicPromoDto } from '@workspace/types';
 import { describe, expect, it, vi } from 'vitest';
 import { PromoController } from './promo.controller';
+import type { PromoAdminService } from './promo-admin.service';
 import type { PromoService } from './promo.service';
 
 const GLOBAL_ORIGIN = 'https://jungle-vpn.com';
@@ -20,7 +21,10 @@ const PROMO: PublicPromoDto = {
 function setup(promos: PublicPromoDto[]) {
   const promoService = { listAvailable: vi.fn().mockResolvedValue(promos) };
   return {
-    controller: new PromoController(promoService as unknown as PromoService),
+    controller: new PromoController(
+      promoService as unknown as PromoService,
+      {} as PromoAdminService,
+    ),
     promoService,
   };
 }
@@ -78,7 +82,10 @@ describe('PromoController.welcome', () => {
   function setupWelcome(promo: PublicPromoDto | null) {
     const promoService = { findWelcomePromo: vi.fn().mockResolvedValue(promo) };
     return {
-      controller: new PromoController(promoService as unknown as PromoService),
+      controller: new PromoController(
+      promoService as unknown as PromoService,
+      {} as PromoAdminService,
+    ),
       promoService,
     };
   }
@@ -105,5 +112,35 @@ describe('PromoController.welcome', () => {
   it('rejects a user id that is not a number', async () => {
     const { controller } = setupWelcome(WELCOME);
     await expect(controller.welcome('abc')).rejects.toThrow();
+  });
+});
+
+describe('PromoController admin endpoints', () => {
+  it('delegates list, create and update to the admin service', async () => {
+    const promoAdminService = {
+      list: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ code: 'A' }),
+      update: vi.fn().mockResolvedValue({ code: 'A' }),
+    };
+    const controller = new PromoController({} as PromoService, promoAdminService as never);
+
+    await controller.listAll();
+    await controller.create({ code: 'A' } as never);
+    await controller.update('A', { active: false });
+
+    expect(promoAdminService.list).toHaveBeenCalled();
+    expect(promoAdminService.create).toHaveBeenCalledWith({ code: 'A' });
+    expect(promoAdminService.update).toHaveBeenCalledWith('A', { active: false });
+  });
+
+  it('protects every admin route with the client and admin-role guards', () => {
+    const guardsOf = (method: keyof PromoController) =>
+      (Reflect.getMetadata('__guards__', PromoController.prototype[method]) as { name: string }[]).map(
+        (guard) => guard.name,
+      );
+
+    for (const method of ['listAll', 'create', 'update'] as const) {
+      expect(guardsOf(method)).toEqual(['ClientUserGuard', 'AdminRoleGuard']);
+    }
   });
 });
