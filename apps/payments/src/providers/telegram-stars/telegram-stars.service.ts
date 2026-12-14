@@ -6,6 +6,7 @@ import { PaymentsUtils } from '@payments/utils/utils';
 import { TelegramStarsPayment } from '@workspace/database';
 import type {
   CreateTelegramStarsInvoiceDto,
+  PromoEffect,
   TelegramStarsInvoiceResponse,
   TelegramStarsPaymentSucceededDto,
 } from '@workspace/types';
@@ -14,7 +15,12 @@ import { Repository } from 'typeorm';
 import { PlanService } from '../../catalog/plan.service';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
 import { normalizePromoCode } from '../../promo/promo-code';
+import { discountedAmount } from '../../promo/promo.applier';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
+
+/** Whole Stars to charge after a promo; Telegram takes no fractions and nothing under 1 star. */
+const discountedStars = (stars: number, effect: PromoEffect): number =>
+  Math.max(1, Math.round(discountedAmount(stars, effect)));
 
 /**
  * Telegram Stars payment provider.
@@ -54,11 +60,11 @@ export class TelegramStarsService implements OnModuleInit {
    */
   async createInvoice(dto: CreateTelegramStarsInvoiceDto): Promise<TelegramStarsInvoiceResponse> {
     const { userId, title, telegramId, description, purpose = 'subscription' } = dto;
-    const { starsAmount, selectedPeriod } = await this.priceOf(dto);
+    const { starsAmount: planAmount, selectedPeriod } = await this.priceOf(dto);
 
     // Validate any promo up front so the user gets immediate feedback. Only
     // subscription payments carry promos; the binding check is at fulfillment.
-    const validatedPromoCode =
+    const promo =
       purpose === 'subscription' && dto.promoCode
         ? await this.validatePromoOrThrow(dto.promoCode, {
             userId,
@@ -66,6 +72,8 @@ export class TelegramStarsService implements OnModuleInit {
             selectedPeriod,
           })
         : null;
+    const validatedPromoCode = promo?.code ?? null;
+    const starsAmount = promo ? discountedStars(planAmount, promo.effect) : planAmount;
 
     const record = this.starsPaymentRepo.create({
       userId,
@@ -113,20 +121,14 @@ export class TelegramStarsService implements OnModuleInit {
     return { starsAmount: plan.basePrice, selectedPeriod: plan.billingPeriod };
   }
 
-  /** Validate a promo code at checkout; returns the normalized code or throws 400. */
+  /** Validate a promo code at checkout; returns the normalized code and its effect, or throws 400. */
   private async validatePromoOrThrow(
     code: string,
     ctx: { userId: number; userStatus?: string; selectedPeriod: number },
-  ): Promise<string> {
+  ): Promise<{ code: string; effect: PromoEffect }> {
     try {
       const effect = await this.promoService.resolve(code, ctx);
-      if (effect.type === 'percentage') {
-        throw new PromoInvalidError(
-          'This promo code cannot be used with Telegram Stars.',
-          'unsupported_effect',
-        );
-      }
-      return normalizePromoCode(code);
+      return { code: normalizePromoCode(code), effect };
     } catch (err) {
       if (err instanceof PromoInvalidError) {
         throw new BadRequestException(err.message);

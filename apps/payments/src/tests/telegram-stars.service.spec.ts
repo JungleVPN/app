@@ -80,14 +80,9 @@ describe('TelegramStarsService.createInvoice (plan)', () => {
     await service.createInvoice({ ...baseInvoiceDto });
 
     expect(getForCheckout).toHaveBeenCalledWith('plan-90', 'stars', 'XTR');
-    expect(createInvoiceLink).toHaveBeenCalledWith(
-      'Sub',
-      'desc',
-      expect.any(String),
-      '',
-      'XTR',
-      [{ label: 'Sub', amount: 700 }],
-    );
+    expect(createInvoiceLink).toHaveBeenCalledWith('Sub', 'desc', expect.any(String), '', 'XTR', [
+      { label: 'Sub', amount: 700 },
+    ]);
   });
 
   it('records the plan period in days, not a fixed one', async () => {
@@ -145,13 +140,48 @@ describe('TelegramStarsService.createInvoice (promo)', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects a percentage promo, since a Stars invoice has a fixed price', async () => {
-    const { service, repo } = makeService(async () => ({ type: 'percentage', percent: 10 }));
+  it('charges a percentage promo off the Stars price, in whole stars', async () => {
+    const { service, repo, createInvoiceLink } = makeService(async () => ({
+      type: 'percentage',
+      percent: 10,
+    }));
 
-    await expect(
-      service.createInvoice({ ...baseInvoiceDto, promoCode: 'WELLCOME_10' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(repo.create).not.toHaveBeenCalled();
+    await service.createInvoice({ ...baseInvoiceDto, promoCode: 'ADMIN' });
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ starsAmount: 630, promoCode: 'ADMIN' }),
+    );
+    expect(createInvoiceLink).toHaveBeenCalledWith('Sub', 'desc', expect.any(String), '', 'XTR', [
+      { label: 'Sub', amount: 630 },
+    ]);
+  });
+
+  it('rounds a discounted price to a whole number of stars', async () => {
+    const { service, repo, getForCheckout } = makeService(async () => ({
+      type: 'percentage',
+      percent: 33,
+    }));
+    getForCheckout.mockResolvedValue({ billingPeriod: 30, basePrice: 190 });
+
+    await service.createInvoice({ ...baseInvoiceDto, promoCode: 'THIRD' });
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ starsAmount: 127 }));
+  });
+
+  it('never charges less than one star', async () => {
+    const { service, repo } = makeService(async () => ({ type: 'percentage', percent: 100 }));
+
+    await service.createInvoice({ ...baseInvoiceDto, promoCode: 'FREE' });
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ starsAmount: 1 }));
+  });
+
+  it('keeps the full price for a promo that grants bonus days', async () => {
+    const { service, repo } = makeService();
+
+    await service.createInvoice({ ...baseInvoiceDto, promoCode: 'FREE2' });
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ starsAmount: 700 }));
   });
 
   it('does not validate a promo for extra_device purchases', async () => {
