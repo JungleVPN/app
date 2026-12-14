@@ -53,6 +53,7 @@ export const apiRoutes = {
     myTransactions: '/my-transactions',
     searchPayments: '/search',
     hasEverPaid: '/internal/has-ever-paid',
+    paidUserIds: '/internal/paid-user-ids',
     remnawaveEvent: '/remnawave-event',
   },
   referrals: {

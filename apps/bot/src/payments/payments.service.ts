@@ -56,6 +56,15 @@ export class PaymentsService {
     return res.data.promo;
   }
 
+  /** Ids of every user with a settled subscription payment, for the trial broadcast audience. */
+  async getPaidUserIds(): Promise<number[]> {
+    const res = await this.backend.get<{ result: number[] }>(apiRoutes.payments.paidUserIds);
+    if (res.status >= 400) {
+      throw new Error(`Paid user lookup failed: ${res.status}`);
+    }
+    return res.data.result;
+  }
+
   /**
    * Hard-deletes a saved payment method (YooKassa). The backend requires both
    * `telegramId` and the method's primary id so one user can't delete another

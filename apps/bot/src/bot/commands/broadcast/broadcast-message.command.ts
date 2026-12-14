@@ -4,6 +4,7 @@ import { formatBroadcastButtons, toInlineKeyboard } from '@broadcasts/broadcast-
 import { escapeHtml, safeReplyMessage, safeSendMessage, safeSendPhoto } from '@bot/utils/utils';
 import { BroadcastDto, BroadcastsService } from '@broadcasts/broadcasts.service';
 import { Injectable } from '@nestjs/common';
+import { PaymentsService } from '@payments/payments.service';
 import { RemnaService } from '@remna/remna.service';
 import { BroadcastButton, UserDto } from '@workspace/types';
 import { Bot } from 'grammy';
@@ -13,8 +14,9 @@ export class BroadcastMessageCommand extends BroadcastBase {
   constructor(
     readonly remnaService: RemnaService,
     readonly broadcastsService: BroadcastsService,
+    readonly paymentsService: PaymentsService,
   ) {
-    super(remnaService, broadcastsService);
+    super(remnaService, broadcastsService, paymentsService);
   }
 
   register(bot: Bot<BotContext>) {

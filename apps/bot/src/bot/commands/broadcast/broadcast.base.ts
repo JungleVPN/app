@@ -2,6 +2,7 @@ import * as process from 'node:process';
 import { BotContext } from '@bot/bot.types';
 import { convertEntitiesToHtml } from '@bot/utils/utils';
 import {
+  audienceNeedsPaymentHistory,
   BroadcastAudience,
   DEFAULT_AUDIENCE,
   filterUsersByAudience,
@@ -13,6 +14,7 @@ import {
   BroadcastMessageDto,
   BroadcastsService,
 } from '@broadcasts/broadcasts.service';
+import { PaymentsService } from '@payments/payments.service';
 import { RemnaService } from '@remna/remna.service';
 import { mockBroadcastUserDto } from '@shared/mock-data';
 import { UserDto } from '@workspace/types';
@@ -33,6 +35,7 @@ export abstract class BroadcastBase {
   protected constructor(
     protected readonly remnaService: RemnaService,
     protected readonly broadcastsService: BroadcastsService,
+    protected readonly paymentsService: PaymentsService,
   ) {}
 
   protected async processBatch<T>(items: T[], processItem: (item: T) => Promise<void>) {
@@ -107,7 +110,11 @@ export abstract class BroadcastBase {
 
     const eligible = users.filter((u) => u.telegramId && !this.isAdmin(u.telegramId));
 
-    return filterUsersByAudience(eligible, audience);
+    const paidUserIds = audienceNeedsPaymentHistory(audience)
+      ? new Set(await this.paymentsService.getPaidUserIds())
+      : new Set<number>();
+
+    return filterUsersByAudience(eligible, audience, { paidUserIds });
   }
 
   /**

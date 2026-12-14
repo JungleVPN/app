@@ -25,6 +25,16 @@ export class AdminController {
   }
 
   /**
+   * Inter-service only: every user id with a settled subscription payment.
+   * The broadcast audience uses it to tell trial users from paying ones.
+   */
+  @Get('internal/paid-user-ids')
+  @UseGuards(InterServiceGuard)
+  async paidUserIds(): Promise<{ result: number[] }> {
+    return { result: await this.adminService.paidUserIds() };
+  }
+
+  /**
    * Returns the authenticated user's own payment history across all providers.
    * userId is derived from the validated credential — never from client input.
    */

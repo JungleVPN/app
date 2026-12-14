@@ -12,11 +12,17 @@ const user = (overrides: Partial<UserDto>): UserDto => ({ ...overrides } as User
 const active = user({ telegramId: 1, status: 'ACTIVE' });
 const expired = user({ telegramId: 2, status: 'EXPIRED' });
 const limited = user({ telegramId: 3, status: 'LIMITED' });
+const trialing = user({ id: 10, telegramId: 4, status: 'ACTIVE' });
+const paying = user({ id: 11, telegramId: 5, status: 'ACTIVE' });
+const lapsedTrial = user({ id: 12, telegramId: 6, status: 'EXPIRED' });
+
+const nobodyPaid = { paidUserIds: new Set<number>() };
 
 describe('isBroadcastAudience', () => {
   it('recognises known segments', () => {
     expect(isBroadcastAudience('all')).toBe(true);
     expect(isBroadcastAudience('expired')).toBe(true);
+    expect(isBroadcastAudience('trial')).toBe(true);
   });
 
   it('rejects unknown segments', () => {
@@ -29,6 +35,7 @@ describe('parseAudience', () => {
   it('returns the segment when valid', () => {
     expect(parseAudience('expired')).toBe('expired');
     expect(parseAudience('all')).toBe('all');
+    expect(parseAudience('trial')).toBe('trial');
   });
 
   it('falls back to the default for missing or unknown tokens', () => {
@@ -46,20 +53,62 @@ describe('filterUsersByAudience', () => {
   const users = [active, expired, limited];
 
   it('returns everyone for "all"', () => {
-    expect(filterUsersByAudience(users, 'all')).toEqual(users);
+    expect(filterUsersByAudience(users, 'all', nobodyPaid)).toEqual(users);
   });
 
   it('returns only expired users for "expired"', () => {
-    expect(filterUsersByAudience(users, 'expired')).toEqual([expired]);
+    expect(filterUsersByAudience(users, 'expired', nobodyPaid)).toEqual([expired]);
   });
 
   it('does not mutate the input array', () => {
     const input = [...users];
-    filterUsersByAudience(input, 'expired');
+    filterUsersByAudience(input, 'expired', nobodyPaid);
     expect(input).toEqual(users);
   });
 
   it('returns an empty list when no user matches', () => {
-    expect(filterUsersByAudience([active, limited], 'expired')).toEqual([]);
+    expect(filterUsersByAudience([active, limited], 'expired', nobodyPaid)).toEqual([]);
+  });
+
+  describe('"trial"', () => {
+    const paidUserIds = new Set([paying.id]);
+
+    it('keeps active users who have never paid', () => {
+      expect(filterUsersByAudience([trialing, paying], 'trial', { paidUserIds })).toEqual([
+        trialing,
+      ]);
+    });
+
+    it('leaves out users whose trial has already run out', () => {
+      expect(filterUsersByAudience([trialing, lapsedTrial], 'trial', { paidUserIds })).toEqual([
+        trialing,
+      ]);
+    });
+
+    it('keeps a trial user whether or not they have connected yet', () => {
+      const connected = user({
+        id: 13,
+        telegramId: 7,
+        status: 'ACTIVE',
+        userTraffic: { firstConnectedAt: new Date() } as UserDto['userTraffic'],
+      });
+      const notConnected = user({
+        id: 14,
+        telegramId: 8,
+        status: 'ACTIVE',
+        userTraffic: { firstConnectedAt: null } as UserDto['userTraffic'],
+      });
+
+      expect(
+        filterUsersByAudience([connected, notConnected], 'trial', { paidUserIds }),
+      ).toEqual([connected, notConnected]);
+    });
+
+    it('treats everyone as on trial when nobody has paid', () => {
+      expect(filterUsersByAudience([trialing, paying], 'trial', nobodyPaid)).toEqual([
+        trialing,
+        paying,
+      ]);
+    });
   });
 });

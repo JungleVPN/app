@@ -41,6 +41,20 @@ export class AdminService {
     return yookassa || stars || stripe || whop;
   }
 
+  async paidUserIds(): Promise<number[]> {
+    const settled = { purpose: 'subscription', paidAt: Not(IsNull()) } as const;
+    const select = { userId: true } as const;
+    const payers = await Promise.all([
+      this.yookassaRepo.find({ select, where: settled }),
+      this.starsRepo.find({ select, where: settled }),
+      this.stripeRepo.find({ select, where: settled }),
+      this.paddleRepo.find({ select, where: settled }),
+      this.whopRepo.find({ select, where: { paidAt: Not(IsNull()) } }),
+    ]);
+    const userIds = payers.flat().flatMap(({ userId }) => (userId === null ? [] : [userId]));
+    return [...new Set(userIds)];
+  }
+
   /**
    * Whether a YooKassa or Whop payment is its payer's first paid subscription,
    * for reporting new customers to Google Ads. Only YooKassa and Whop payments

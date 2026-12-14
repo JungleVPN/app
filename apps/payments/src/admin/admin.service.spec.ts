@@ -414,3 +414,81 @@ describe('AdminService.search — by email', () => {
     expect(findByEmail).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * AdminService.paidUserIds — every user with a settled subscription payment,
+ * so a broadcast can leave paying customers out of a trial-only audience.
+ * Counts the same providers as `hasEverPaid`, plus Paddle: a Paddle payer has
+ * paid, and mistaking them for a trial user would send them a trial message.
+ */
+describe('AdminService.paidUserIds', () => {
+  const serviceWith = (paid: {
+    yookassa?: Array<number | null>;
+    stars?: Array<number | null>;
+    stripe?: Array<number | null>;
+    paddle?: Array<number | null>;
+    whop?: Array<number | null>;
+  }) => {
+    const repo = (userIds: Array<number | null> = []) => ({
+      find: vi.fn().mockResolvedValue(userIds.map((userId) => ({ userId }))),
+    });
+    const repos = {
+      yookassa: repo(paid.yookassa),
+      stars: repo(paid.stars),
+      stripe: repo(paid.stripe),
+      paddle: repo(paid.paddle),
+      whop: repo(paid.whop),
+    };
+    const service = new AdminService(
+      repos.yookassa as never,
+      repos.stars as never,
+      repos.stripe as never,
+      repos.paddle as never,
+      repos.whop as never,
+      { findByEmail: vi.fn() } as never,
+    );
+    return { service, repos };
+  };
+
+  it('lists payers from every provider once each', async () => {
+    const { service } = serviceWith({
+      yookassa: [1, 2],
+      stars: [3],
+      stripe: [2],
+      paddle: [4],
+      whop: [5, 1],
+    });
+
+    const ids = await service.paidUserIds();
+
+    expect([...ids].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('ignores payments with no payer yet', async () => {
+    const { service } = serviceWith({ yookassa: [null, 7] });
+
+    await expect(service.paidUserIds()).resolves.toEqual([7]);
+  });
+
+  it('only counts settled subscription payments', async () => {
+    const { service, repos } = serviceWith({});
+
+    await service.paidUserIds();
+
+    const settled = { purpose: 'subscription', paidAt: Not(IsNull()) };
+    expect(repos.yookassa.find).toHaveBeenCalledWith({ select: { userId: true }, where: settled });
+    expect(repos.stars.find).toHaveBeenCalledWith({ select: { userId: true }, where: settled });
+    expect(repos.stripe.find).toHaveBeenCalledWith({ select: { userId: true }, where: settled });
+    expect(repos.paddle.find).toHaveBeenCalledWith({ select: { userId: true }, where: settled });
+    expect(repos.whop.find).toHaveBeenCalledWith({
+      select: { userId: true },
+      where: { paidAt: Not(IsNull()) },
+    });
+  });
+
+  it('is empty when nobody has paid', async () => {
+    const { service } = serviceWith({});
+
+    await expect(service.paidUserIds()).resolves.toEqual([]);
+  });
+});

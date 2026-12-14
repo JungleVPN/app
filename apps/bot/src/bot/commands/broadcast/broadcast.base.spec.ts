@@ -2,8 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BroadcastBase } from './broadcast.base';
 
 class TestBroadcast extends BroadcastBase {
-  constructor() {
-    super({} as never, {} as never);
+  constructor(paymentsService: { getPaidUserIds: () => Promise<number[]> } = unreachablePayments) {
+    super({} as never, {} as never, paymentsService as never);
+  }
+
+  users(audience?: Parameters<BroadcastBase['getValidUsers']>[0]) {
+    return this.getValidUsers(audience);
   }
 
   send<T>(items: T[], processItem: (item: T) => Promise<void>) {
@@ -14,6 +18,12 @@ class TestBroadcast extends BroadcastBase {
     return this.parseMessageWithButtons(message, entities, '/message');
   }
 }
+
+const unreachablePayments = {
+  getPaidUserIds: async (): Promise<number[]> => {
+    throw new Error('payments should not be asked');
+  },
+};
 
 const MAX_SENDS_PER_SECOND = 15;
 
@@ -93,5 +103,29 @@ describe('BroadcastBase.parseMessageWithButtons', () => {
 
   it('has nothing to send when only buttons are given', () => {
     expect(new TestBroadcast().parse('/message\n[button] Deal | https://a.com')).toBeNull();
+  });
+});
+
+describe('BroadcastBase.getValidUsers', () => {
+  const idsOf = (users: Array<{ id: number }>) => users.map((u) => u.id);
+
+  it('does not ask payments for an audience that ignores payment history', async () => {
+    const users = await new TestBroadcast().users('all');
+
+    expect(idsOf(users)).toEqual([2, 3, 4]);
+  });
+
+  it('limits the trial audience to active users who have not paid', async () => {
+    const payments = { getPaidUserIds: vi.fn().mockResolvedValue([3]) };
+
+    const users = await new TestBroadcast(payments).users('trial');
+
+    expect(idsOf(users)).toEqual([2]);
+  });
+
+  it('sends nothing rather than everything when payment history is unavailable', async () => {
+    const payments = { getPaidUserIds: vi.fn().mockRejectedValue(new Error('payments down')) };
+
+    await expect(new TestBroadcast(payments).users('trial')).rejects.toThrow('payments down');
   });
 });

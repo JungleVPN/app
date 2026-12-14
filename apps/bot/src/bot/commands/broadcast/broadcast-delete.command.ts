@@ -2,6 +2,7 @@ import { BotContext } from '@bot/bot.types';
 import { BroadcastBase } from '@bot/commands/broadcast/broadcast.base';
 import { BroadcastMessageDto, BroadcastsService } from '@broadcasts/broadcasts.service';
 import { Injectable } from '@nestjs/common';
+import { PaymentsService } from '@payments/payments.service';
 import { RemnaService } from '@remna/remna.service';
 import { Bot } from 'grammy';
 
@@ -10,8 +11,9 @@ export class BroadcastDeleteCommand extends BroadcastBase {
   constructor(
     readonly remnaService: RemnaService,
     readonly broadcastsService: BroadcastsService,
+    readonly paymentsService: PaymentsService,
   ) {
-    super(remnaService, broadcastsService);
+    super(remnaService, broadcastsService, paymentsService);
   }
 
   register(bot: Bot<BotContext>) {
