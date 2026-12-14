@@ -1238,7 +1238,7 @@
     "month_one": "{{count}} meses",
     "month_other": "{{count}} meses",
     "perMonth": "al mes",
-    "continueButton": "Continuar",
+    "continueButton": "Pagar",
     "year_one": "{{count}} año",
     "year_other": "{{count}} años"
   },

@@ -1238,7 +1238,7 @@
     "month_one": "{{count}} bulan",
     "month_other": "{{count}} bulan",
     "perMonth": "per bulan",
-    "continueButton": "Lanjutkan",
+    "continueButton": "Bayar",
     "year_one": "{{count}} tahun",
     "year_other": "{{count}} tahun"
   },

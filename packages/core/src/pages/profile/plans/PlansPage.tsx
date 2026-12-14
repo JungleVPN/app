@@ -3,7 +3,7 @@ import { Key, useEffect, useState } from 'react';
 import { Loading, PromoDrawer, StarsPaymentSuccessDrawer } from '../../../components';
 import { useNavigation, usePlans, useStarsPlans } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
-import { useNavbarStore, usePlatformStore } from '../../../stores';
+import { useNavbarStore, usePlatformStore, useTermsStore } from '../../../stores';
 import { currentScope, mapPlans, phCapture } from '../../../utils';
 import { warmWhopCheckout } from '../../checkout/whopCheckout/utils/whopWarmUp';
 import { usePayment } from '../payment/hooks/usePayment';
@@ -23,6 +23,7 @@ export default function PlansPage() {
 
   const { hasActiveMethod, isLoading } = useSavedPayment();
   const { setNavbarVisible } = useNavbarStore();
+  const { isOpen: isTermsOpen } = useTermsStore();
   const promoDrawer = useOverlayState();
 
   const sortedPlans = mapPlans(plans);
@@ -55,8 +56,8 @@ export default function PlansPage() {
   });
 
   useEffect(() => {
-    setNavbarVisible(!promoDrawer.isOpen && !successState.isOpen);
-  }, [setNavbarVisible, promoDrawer.isOpen, successState.isOpen]);
+    setNavbarVisible(!promoDrawer.isOpen && !successState.isOpen && !isTermsOpen);
+  }, [setNavbarVisible, promoDrawer.isOpen, successState.isOpen, isTermsOpen]);
 
   const handleSelectionChange = (key: Key) => {
     setSelectedPeriod(Number(key));

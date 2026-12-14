@@ -1238,7 +1238,7 @@
     "month_one": "{{count}} month",
     "month_other": "{{count}} months",
     "perMonth": "per month",
-    "continueButton": "Continue",
+    "continueButton": "Pay",
     "year_one": "{{count}} year",
     "year_other": "{{count}} years"
   },

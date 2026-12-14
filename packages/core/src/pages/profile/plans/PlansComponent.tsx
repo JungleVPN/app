@@ -47,11 +47,7 @@ export const PlansComponent = (props: PlansComponentProps) => {
 
   return (
     <Page title={t('plans.pageTitle')}>
-      <Block
-        className='rounded-4xl p-2'
-        variant={'default'}
-        description={t('plans.pageDescription')}
-      >
+      <Block className='rounded-4xl p-2' variant={'default'}>
         {paymentMethod && onPaymentMethodChange && (
           <Tabs
             className='mb-2 w-full'

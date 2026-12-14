@@ -67,9 +67,15 @@ vi.mock('../../../../hooks', () => ({
   usePlans: () => [plan(30), plan(365)],
   useStarsPlans: () => [plan(30, 'stars'), plan(365, 'stars')],
 }));
+const { setNavbarVisible, terms } = vi.hoisted(() => ({
+  setNavbarVisible: vi.fn(),
+  terms: { isOpen: false },
+}));
+
 vi.mock('../../../../stores', () => ({
+  useTermsStore: () => ({ isOpen: terms.isOpen }),
   usePlatformStore: () => ({ platformType: platform.type }),
-  useNavbarStore: () => ({ setNavbarVisible: vi.fn() }),
+  useNavbarStore: () => ({ setNavbarVisible }),
 }));
 vi.mock('../../../../runtime', () => ({
   useAppRoutes: () => ({
@@ -114,6 +120,7 @@ describe('PlansPage', () => {
     vi.clearAllMocks();
     platform.type = 'web';
     platform.scope = 'global';
+    terms.isOpen = false;
     payment.needsEmailInput = false;
     payment.validatePromo.mockResolvedValue(true);
     payment.handleStarsPayment.mockResolvedValue(true);
@@ -245,5 +252,25 @@ describe('PlansPage payment method (Telegram)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'continue' }));
 
     expect(navigate).toHaveBeenCalledWith('/profile/payments/plan-365');
+  });
+});
+
+describe('PlansPage navigation bar', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    terms.isOpen = false;
+  });
+
+  it('keeps the navigation bar while nothing is open over the page', () => {
+    render(<PlansPage />);
+
+    expect(setNavbarVisible).toHaveBeenLastCalledWith(true);
+  });
+
+  it('hides the navigation bar while the terms popup is open', () => {
+    terms.isOpen = true;
+    render(<PlansPage />);
+
+    expect(setNavbarVisible).toHaveBeenLastCalledWith(false);
   });
 });

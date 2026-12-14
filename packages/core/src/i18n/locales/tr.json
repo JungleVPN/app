@@ -1238,7 +1238,7 @@
     "month_one": "{{count}} ay",
     "month_other": "{{count}} ay",
     "perMonth": "aylık",
-    "continueButton": "Devam et",
+    "continueButton": "Öde",
     "year_one": "{{count}} yıl",
     "year_other": "{{count}} yıl"
   },
