@@ -217,6 +217,13 @@ winback-7d-text =
     Больше писать об этом не буду. Если захочешь вернуться — нажми <b>Оплатить</b>, все настройки на месте.
 
 
+trial-ends-48h-email-subject = Осталось два дня бесплатного доступа к JungleVPN
+trial-ends-24h-email-subject = Бесплатный доступ к JungleVPN закончится завтра
+access-paused-email-subject = Бесплатный доступ закончился — JungleVPN на паузе
+winback-1d-email-subject = Сутки без JungleVPN — настройки сохранены
+winback-3d-email-subject = JungleVPN на паузе уже 3 дня
+winback-7d-email-subject = Последнее напоминание о доступе к JungleVPN
+
 promo-ends-line = ⏳ Промокод действует до <b>{ $endsAt }</b>
 
 

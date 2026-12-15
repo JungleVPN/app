@@ -3,6 +3,7 @@ import * as process from 'node:process';
 import type { BotService } from '@bot/bot.service';
 import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import type { LocalisationService } from '@bot/localisation/localisation.service';
+import type { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import type { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { toDateString } from '@bot/utils/utils';
 import type { PaymentsService } from '@payments/payments.service';
@@ -42,12 +43,18 @@ function buildListener({
   promo = WELCOME_PROMO as WelcomePromo | null,
   sendMessage = (): Promise<unknown> => Promise.resolve({ message_id: 1 }),
 } = {}) {
+  const zohoEmailService = {
+    hasCredentials: true,
+    sendEmail: vi.fn().mockResolvedValue(undefined),
+    describeError: String,
+  };
   const api = { sendMessage: vi.fn(sendMessage) };
   const analyticsClient = { track: vi.fn().mockResolvedValue(undefined) };
   const botService = { bot: { api } } as unknown as BotService;
   const localService = { i18n: { t: vi.fn(translate) } } as unknown as LocalisationService;
   const remnaService = {
     getUserLang: vi.fn(forUser(() => Promise.resolve('en'), null)),
+    getUserScope: vi.fn().mockResolvedValue('global'),
   } as unknown as RemnaService;
   const messenger = new LifecycleMessenger(
     botService,
@@ -57,9 +64,11 @@ function buildListener({
       promoFor: vi.fn(forUser(() => Promise.resolve(promo), null)),
     } as unknown as WelcomePromoService,
     analyticsClient as unknown as AnalyticsClientService,
+    zohoEmailService as unknown as ZohoEmailService,
+    remnaService,
   );
   const listener = new PaymentStatusListener(botService, localService, remnaService, messenger);
-  return { listener, api, analyticsClient };
+  return { listener, api, analyticsClient, zohoEmailService };
 }
 
 const noActiveMethod = (user: Partial<UserDto> = {}) => ({
@@ -135,7 +144,40 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
     });
   });
 
-  it('sends nothing to a user without a telegramId', async () => {
+  it('emails a trial user that the trial ends tomorrow', async () => {
+    const { listener, zohoEmailService } = buildListener();
+
+    await listener.handleNoActiveMethod(noActiveMethod({ email: 'user@example.com' }));
+
+    expect(zohoEmailService.sendEmail).toHaveBeenCalledWith(
+      'user@example.com',
+      'en:trial-ends-24h-email-subject',
+      expect.stringContaining(`en:trial-ends-24h-text ${deadline}`),
+    );
+  });
+
+  it('emails a trial user who has no Telegram', async () => {
+    const { listener, api, zohoEmailService } = buildListener();
+
+    await listener.handleNoActiveMethod(
+      noActiveMethod({ email: 'user@example.com', telegramId: null }),
+    );
+
+    expect(api.sendMessage).not.toHaveBeenCalled();
+    expect(zohoEmailService.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a payer's no-payment-method email to payments", async () => {
+    const { listener, zohoEmailService } = buildListener({
+      hasEverPaid: () => Promise.resolve(true),
+    });
+
+    await listener.handleNoActiveMethod(noActiveMethod({ email: 'user@example.com' }));
+
+    expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing to a user without a telegramId or email', async () => {
     const { listener, api, analyticsClient } = buildListener();
 
     await listener.handleNoActiveMethod(noActiveMethod({ telegramId: null }));

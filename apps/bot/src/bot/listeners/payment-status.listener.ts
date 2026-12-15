@@ -103,15 +103,19 @@ export class PaymentStatusListener {
     user: UserDto;
   }): Promise<void> {
     const { user } = body;
-    if (!user.telegramId) return;
 
     const audience = await this.messenger.audienceOf(user.id ?? null);
     await this.messenger.send({
       ...(audience === 'trial'
-        ? { messageKey: 'trial_ends_24h', textKey: 'trial-ends-24h-text' }
+        ? {
+            messageKey: 'trial_ends_24h',
+            textKey: 'trial-ends-24h-text',
+            emailSubjectKey: 'trial-ends-24h-email-subject',
+          }
         : { messageKey: 'renewal_24h', textKey: 'no-active-method-text' }),
       userId: user.id ?? null,
-      telegramId: user.telegramId,
+      telegramId: user.telegramId || null,
+      email: user.email ?? null,
       locale: await this.resolveLocale(user),
       deadline: user.expireAt,
       offerPromo: audience === 'trial',

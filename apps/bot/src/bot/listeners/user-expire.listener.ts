@@ -17,22 +17,30 @@ type ExpirationPayload = {
 type ExpiryMessage = {
   messageKey: LifecycleMessageKey;
   textKey: string;
+  emailSubjectKey?: string;
   showPromoEnd?: boolean;
 };
 
 /** Hours before (negative) or after (positive) expiry, as Remnawave's `meta.expiration` gives them; `expired` is the `user.expired` event itself. */
 type ExpiryOffset = number | 'expired';
 
+/** Every trial message goes out by email too, under its own subject. */
+const trialMessage = (messageKey: LifecycleMessageKey, key: string): ExpiryMessage => ({
+  messageKey,
+  textKey: `${key}-text`,
+  emailSubjectKey: `${key}-email-subject`,
+});
+
 const TRIAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryOffset,
   ExpiryMessage
 >([
-  [-48, { messageKey: 'trial_ends_48h', textKey: 'trial-ends-48h-text' }],
-  [-24, { messageKey: 'trial_ends_24h', textKey: 'trial-ends-24h-text' }],
-  ['expired', { messageKey: 'access_paused', textKey: 'access-paused-text' }],
-  [24, { messageKey: 'winback_1d', textKey: 'winback-1d-text' }],
-  [72, { messageKey: 'winback_3d', textKey: 'winback-3d-text', showPromoEnd: true }],
-  [168, { messageKey: 'winback_7d', textKey: 'winback-7d-text' }],
+  [-48, trialMessage('trial_ends_48h', 'trial-ends-48h')],
+  [-24, trialMessage('trial_ends_24h', 'trial-ends-24h')],
+  ['expired', trialMessage('access_paused', 'access-paused')],
+  [24, trialMessage('winback_1d', 'winback-1d')],
+  [72, { ...trialMessage('winback_3d', 'winback-3d'), showPromoEnd: true }],
+  [168, trialMessage('winback_7d', 'winback-7d')],
 ]);
 
 const RENEWAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
@@ -83,8 +91,6 @@ export class UserExpireListener {
   }
 
   private async notify(user: UserDto, offset: ExpiryOffset): Promise<void> {
-    if (!user.telegramId) return;
-
     const audience = await this.messenger.audienceOf(user.id ?? null);
     const message = TIMELINES[audience].get(offset);
     if (!message) return;
@@ -92,7 +98,8 @@ export class UserExpireListener {
     await this.messenger.send({
       ...message,
       userId: user.id ?? null,
-      telegramId: user.telegramId,
+      telegramId: user.telegramId || null,
+      email: user.email ?? null,
       locale: await this.localeOf(user),
       deadline: user.expireAt,
       offerPromo: audience === 'trial',

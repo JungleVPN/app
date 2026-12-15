@@ -2,9 +2,11 @@ import * as process from 'node:process';
 import type { BotService } from '@bot/bot.service';
 import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import type { LocalisationService } from '@bot/localisation/localisation.service';
+import type { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import type { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { toDateString } from '@bot/utils/utils';
 import type { PaymentsService } from '@payments/payments.service';
+import type { RemnaService } from '@remna/remna.service';
 import type { UserDto } from '@workspace/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyticsClientService } from '../../analytics/analytics-client.service';
@@ -61,6 +63,8 @@ function buildListener({
         promoFor: vi.fn(forUser(() => Promise.resolve(promo), null)),
       } as unknown as WelcomePromoService,
       analyticsClient as unknown as AnalyticsClientService,
+      { hasCredentials: false } as unknown as ZohoEmailService,
+      {} as unknown as RemnaService,
     ),
   );
   return { listener, api, analyticsClient };

@@ -73,4 +73,25 @@ describe('LocalisationService', () => {
       '<b>14.09.2026</b>',
     );
   });
+
+  it.each(
+    ['en', 'ru'].flatMap((locale) =>
+      [
+        'trial-ends-48h',
+        'trial-ends-24h',
+        'access-paused',
+        'winback-1d',
+        'winback-3d',
+        'winback-7d',
+      ].map((key) => [locale, `${key}-email-subject`]),
+    ),
+  )('has a plain-text %s email subject %s', (locale, key) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    const subject = i18n.t(locale, key);
+
+    expect(subject).not.toBe(key);
+    expect(subject.trim()).not.toBe('');
+    expect(subject).not.toMatch(/[<>{}\n]/);
+  });
 });

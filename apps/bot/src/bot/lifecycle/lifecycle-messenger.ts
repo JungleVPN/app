@@ -2,12 +2,18 @@ import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
 import { LocalisationService } from '@bot/localisation/localisation.service';
+import {
+  renderEmailHtml,
+  toNotConnectedEmailLocale,
+} from '@bot/notifications/user-not-connected-email-templates';
+import { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { withCopyPromoButton, withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
 import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { Injectable, Logger } from '@nestjs/common';
 import { PaymentsService } from '@payments/payments.service';
-import type { LifecycleMessageKey } from '@workspace/types';
+import { RemnaService } from '@remna/remna.service';
+import { type LifecycleMessageKey, scopeHost, type UserScope } from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsClientService } from '../../analytics/analytics-client.service';
 
@@ -16,16 +22,29 @@ export type LifecycleAudience = 'trial' | 'payer';
 
 export type LifecycleMessage = {
   userId: number | null;
-  telegramId: number;
+  telegramId: number | null;
+  email?: string | null;
   locale: string;
   messageKey: LifecycleMessageKey;
   textKey: string;
+  /** Set on the messages that also go out by email: the key of the email's subject. */
+  emailSubjectKey?: string;
   deadline: string | Date;
   offerPromo: boolean;
   showPromoEnd?: boolean;
 };
 
 const DEFAULT_PAYMENT_URL = 'https://app.thejungle.pro/profile/payments';
+const PROFILE_SUBSCRIPTION_PATH = '/profile/subscription';
+
+/** The storefront the user signed up on; global when their scope cannot be read. */
+const siteUrlFor = (scope: UserScope | null): string => {
+  const host = scopeHost(scope ?? 'global', {
+    ru: process.env.PUBLIC_DOMAIN_RU,
+    global: process.env.PUBLIC_DOMAIN_GLOBAL,
+  });
+  return `${host ? `https://${host}` : process.env.PUBLIC_WEB_APP_URL || 'https://thejungle.pro'}${PROFILE_SUBSCRIPTION_PATH}`;
+};
 
 /**
  * Sends the messages that walk a user from trial to payment: each one names the deadline,
@@ -44,6 +63,8 @@ export class LifecycleMessenger {
     private readonly paymentsService: PaymentsService,
     private readonly welcomePromoService: WelcomePromoService,
     private readonly analyticsClient: AnalyticsClientService,
+    private readonly zohoEmailService: ZohoEmailService,
+    private readonly remnaService: RemnaService,
   ) {
     this.bot = botService.bot;
   }
@@ -83,6 +104,31 @@ export class LifecycleMessenger {
       translate: t,
     });
 
+    await this.sendToTelegram({ message, text, promo, label: t('copy-promo-button-label') });
+    if (message.email && message.emailSubjectKey) {
+      await this.sendEmail({
+        message,
+        to: message.email,
+        subject: t(message.emailSubjectKey),
+        text,
+        payLabel: t('pay-button-label'),
+      });
+    }
+  }
+
+  private async sendToTelegram({
+    message,
+    text,
+    promo,
+    label,
+  }: {
+    message: LifecycleMessage;
+    text: string;
+    promo: WelcomePromo | null;
+    label: string;
+  }): Promise<void> {
+    if (message.telegramId == null) return;
+    const t = (key: string) => this.localService.i18n.t(message.locale, key);
     const keyboard = InlineKeyboard.from([
       [
         {
@@ -95,7 +141,7 @@ export class LifecycleMessenger {
 
     const sent = await safeSendMessage(this.bot, message.telegramId, text, {
       parse_mode: 'HTML',
-      reply_markup: withCopyPromoButton({ keyboard, promo, label: t('copy-promo-button-label') }),
+      reply_markup: withCopyPromoButton({ keyboard, promo, label }),
     });
     if (typeof sent !== 'object' || sent === null) return;
 
@@ -104,6 +150,47 @@ export class LifecycleMessenger {
       ...(message.userId != null ? { userId: message.userId } : { telegramId: message.telegramId }),
       message_key: message.messageKey,
       channel: 'bot',
+    });
+  }
+
+  private async sendEmail({
+    message,
+    to,
+    subject,
+    text,
+    payLabel,
+  }: {
+    message: LifecycleMessage;
+    to: string;
+    subject: string;
+    text: string;
+    payLabel: string;
+  }): Promise<void> {
+    if (!this.zohoEmailService.hasCredentials || message.userId == null) return;
+
+    const html = renderEmailHtml({
+      locale: toNotConnectedEmailLocale(message.locale) ?? 'en',
+      headline: subject,
+      bodyCopy: text.replaceAll('\n', '<br>'),
+      ctaLabel: payLabel,
+      ctaUrl: siteUrlFor(await this.remnaService.getUserScope(message.userId)),
+      supportUrl: `mailto:${process.env.SUPPORT_EMAIL}`,
+    });
+
+    try {
+      await this.zohoEmailService.sendEmail(to, subject, html);
+    } catch (err: unknown) {
+      this.logger.error(
+        `Failed to email ${message.messageKey} to userId=${message.userId}: ${this.zohoEmailService.describeError(err)}`,
+      );
+      return;
+    }
+
+    await this.analyticsClient.track({
+      event: 'lifecycle_message_sent',
+      userId: message.userId,
+      message_key: message.messageKey,
+      channel: 'email',
     });
   }
 }

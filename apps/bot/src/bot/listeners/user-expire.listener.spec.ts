@@ -3,6 +3,7 @@ import * as process from 'node:process';
 import type { BotService } from '@bot/bot.service';
 import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import type { LocalisationService } from '@bot/localisation/localisation.service';
+import type { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import type { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { toDateString } from '@bot/utils/utils';
 import type { PaymentsService } from '@payments/payments.service';
@@ -29,6 +30,9 @@ type Options = {
   promo?: WelcomePromo | null;
   sendMessage?: () => Promise<unknown>;
   lang?: string | null;
+  sendEmail?: () => Promise<void>;
+  hasZohoCredentials?: boolean;
+  scope?: 'ru' | 'global';
 };
 
 const forUser =
@@ -50,6 +54,9 @@ function buildListener({
   promo = WELCOME_PROMO,
   sendMessage = () => Promise.resolve({ message_id: 1 }),
   lang = 'en',
+  sendEmail = () => Promise.resolve(),
+  hasZohoCredentials = true,
+  scope = 'global',
 }: Options = {}) {
   const api = { sendMessage: vi.fn(sendMessage) };
   const analyticsClient = { track: vi.fn().mockResolvedValue(undefined) };
@@ -61,7 +68,13 @@ function buildListener({
   const localService = { i18n: { t: vi.fn(translate) } } as unknown as LocalisationService;
   const remnaService = {
     getUserLang: vi.fn(forUser(() => Promise.resolve(lang), null)),
+    getUserScope: vi.fn(forUser(() => Promise.resolve(scope), null)),
   } as unknown as RemnaService;
+  const zohoEmailService = {
+    hasCredentials: hasZohoCredentials,
+    sendEmail: vi.fn(sendEmail),
+    describeError: (err: unknown) => String(err),
+  };
 
   const messenger = new LifecycleMessenger(
     botService,
@@ -69,13 +82,15 @@ function buildListener({
     paymentsService as unknown as PaymentsService,
     welcomePromoService as unknown as WelcomePromoService,
     analyticsClient as unknown as AnalyticsClientService,
+    zohoEmailService as unknown as ZohoEmailService,
+    remnaService,
   );
   const listener = new UserExpireListener(
     remnaService,
     analyticsClient as unknown as AnalyticsClientService,
     messenger,
   );
-  return { listener, api, analyticsClient, welcomePromoService };
+  return { listener, api, analyticsClient, welcomePromoService, zohoEmailService };
 }
 
 type Payload = Parameters<UserExpireListener['listenToUserExpirationEvent']>[0];
@@ -346,6 +361,145 @@ describe('UserExpireListener', () => {
       await listener.listenToUserExpirationEvent(expiration(24));
 
       expect(lifecycleSends(analyticsClient)).toEqual([]);
+    });
+  });
+
+  describe('emailing the trial timeline', () => {
+    const EMAIL = 'user@example.com';
+    const withEmail = { email: EMAIL } as Partial<UserDto>;
+
+    beforeEach(() => {
+      process.env.PUBLIC_DOMAIN_GLOBAL = 'jungle.example';
+      process.env.PUBLIC_DOMAIN_RU = 'ru.jungle.example';
+    });
+
+    afterEach(() => {
+      delete process.env.PUBLIC_DOMAIN_GLOBAL;
+      delete process.env.PUBLIC_DOMAIN_RU;
+    });
+
+    const deliver = (listener: UserExpireListener, event: Payload) =>
+      event.event === 'user.expired'
+        ? listener.listenToUserExpiredEvent(event)
+        : listener.listenToUserExpirationEvent(event);
+
+    const sentEmail = (zoho: { sendEmail: ReturnType<typeof vi.fn> }) => {
+      expect(zoho.sendEmail).toHaveBeenCalledTimes(1);
+      const [to, subject, html] = zoho.sendEmail.mock.calls[0];
+      return { to, subject, html: html as string };
+    };
+
+    it.each([
+      [expiration(-48, withEmail), 'trial-ends-48h', 'trial_ends_48h'],
+      [expiration(-24, withEmail), 'trial-ends-24h', 'trial_ends_24h'],
+      [expired(withEmail), 'access-paused', 'access_paused'],
+      [expiration(24, withEmail), 'winback-1d', 'winback_1d'],
+      [expiration(72, withEmail), 'winback-3d', 'winback_3d'],
+      [expiration(168, withEmail), 'winback-7d', 'winback_7d'],
+    ])('emails a trial user the %#th timeline message as well', async (event, key, messageKey) => {
+      const { listener, zohoEmailService, analyticsClient } = buildListener();
+
+      await deliver(listener, event);
+
+      const { to, subject, html } = sentEmail(zohoEmailService);
+      expect(to).toBe(EMAIL);
+      expect(subject).toBe(`en:${key}-email-subject`);
+      expect(html).toContain(`>en:${key}-email-subject</span>`);
+      expect(html).toContain(`en:${key}-text ${deadline}<br><br>${promoLine}`);
+      expect(html).toContain('href="https://jungle.example/profile/subscription"');
+      expect(html).toContain('en:pay-button-label');
+      expect(lifecycleSends(analyticsClient)).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: messageKey,
+          channel: 'bot',
+        },
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: messageKey,
+          channel: 'email',
+        },
+      ]);
+    });
+
+    it('links an RU user to the RU storefront', async () => {
+      const { listener, zohoEmailService } = buildListener({ scope: 'ru' });
+
+      await deliver(listener, expired(withEmail));
+
+      expect(sentEmail(zohoEmailService).html).toContain(
+        'href="https://ru.jungle.example/profile/subscription"',
+      );
+    });
+
+    it('emails a trial user who has no Telegram', async () => {
+      const { listener, api, zohoEmailService, analyticsClient } = buildListener();
+
+      await deliver(listener, expired({ ...withEmail, telegramId: null }));
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+      expect(sentEmail(zohoEmailService).to).toBe(EMAIL);
+      expect(lifecycleSends(analyticsClient)).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: 'access_paused',
+          channel: 'email',
+        },
+      ]);
+    });
+
+    it.each([
+      expiration(-48, withEmail),
+      expiration(-24, withEmail),
+      expired(withEmail),
+      expiration(24, withEmail),
+      expiration(48, withEmail),
+    ])('leaves the renewal emails of a payer to payments (%#)', async (event) => {
+      const { listener, zohoEmailService } = buildListener({
+        hasEverPaid: () => Promise.resolve(true),
+      });
+
+      await deliver(listener, event);
+
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends no email to a user without an address', async () => {
+      const { listener, api, zohoEmailService } = buildListener();
+
+      await deliver(listener, expired());
+
+      expect(api.sendMessage).toHaveBeenCalledTimes(1);
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends no email when Zoho is not configured', async () => {
+      const { listener, api, zohoEmailService } = buildListener({ hasZohoCredentials: false });
+
+      await deliver(listener, expired(withEmail));
+
+      expect(api.sendMessage).toHaveBeenCalledTimes(1);
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('keeps the bot message and tracks no email when the email fails', async () => {
+      const { listener, analyticsClient } = buildListener({
+        sendEmail: () => Promise.reject(new Error('zoho down')),
+      });
+
+      await deliver(listener, expired(withEmail));
+
+      expect(lifecycleSends(analyticsClient)).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: 'access_paused',
+          channel: 'bot',
+        },
+      ]);
     });
   });
 });

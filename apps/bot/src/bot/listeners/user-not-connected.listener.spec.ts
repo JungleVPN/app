@@ -57,6 +57,36 @@ const basePayload = (overrides: Record<string, unknown> = {}, expirationHours = 
   timestamp: '2026-01-01T00:00:00.000Z',
 });
 
+function messengerFor(audience: 'trial' | 'payer') {
+  return { audienceOf: vi.fn().mockResolvedValue(audience) };
+}
+
+describe('UserNotConnectedListener for a user who has never paid', () => {
+  it.each([
+    24, 48,
+  ])('sends neither the %sh bot message nor the email, leaving the trial deadline messages to speak', async (hours) => {
+    vi.clearAllMocks();
+    const zohoEmailService = buildZohoEmailService();
+    const messenger = messengerFor('trial');
+    const listener = new UserNotConnectedListener(
+      buildBotService() as any,
+      buildLocalService() as any,
+      buildRemnaService() as any,
+      zohoEmailService as any,
+      buildWelcomePromoService() as any,
+      analyticsClient as any,
+      messenger as any,
+    );
+
+    await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
+
+    expect(messenger.audienceOf).toHaveBeenCalledWith(1);
+    expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+    expect(analyticsClient.track).not.toHaveBeenCalled();
+  });
+});
+
 describe('UserNotConnectedListener', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -72,6 +102,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -99,6 +130,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
@@ -121,6 +153,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ telegramId: null }, 24) as any);
@@ -138,6 +171,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ email: null }, 24) as any);
@@ -155,6 +189,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -171,6 +206,7 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
+      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -206,6 +242,7 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
+        messengerFor('payer') as any,
       );
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -285,6 +322,7 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
+        messengerFor('payer') as any,
       );
 
       await listener.listenToUserNotConnectedEvent(
@@ -314,6 +352,7 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         welcomePromoService as any,
         analyticsClient as any,
+        messengerFor('payer') as any,
       );
       return { listener, zohoEmailService };
     };
@@ -412,6 +451,7 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
+        messengerFor('payer') as any,
       ),
     });
 

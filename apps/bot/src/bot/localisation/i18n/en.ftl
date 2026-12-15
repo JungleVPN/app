@@ -263,6 +263,13 @@ winback-7d-text =
     I won't write about this again. If you'd like to come back, tap <b>Pay</b> — your settings are still in place.
 
 
+trial-ends-48h-email-subject = Two days of free JungleVPN access left
+trial-ends-24h-email-subject = Your free JungleVPN access ends tomorrow
+access-paused-email-subject = Your free access has ended — JungleVPN is paused
+winback-1d-email-subject = A day without JungleVPN — your settings are still saved
+winback-3d-email-subject = JungleVPN has been paused for 3 days
+winback-7d-email-subject = Last reminder about your JungleVPN access
+
 promo-ends-line = ⏳ The promo code works until <b>{ $endsAt }</b>
 
 

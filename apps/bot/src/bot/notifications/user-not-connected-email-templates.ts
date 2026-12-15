@@ -19,15 +19,42 @@ export type NotConnectedEmailPromo = {
   value: number;
 };
 
-const PROMO_LINE: Record<NotConnectedEmailLocale, Record<NotConnectedEmailPromo['kind'], string>> = {
-  en: { percentage: 'Promo code for {v}% off your first payment:', bonus_months: 'Promo code for +{v} days on your first payment:' },
-  ru: { percentage: 'Промокод на скидку {v}% на первый платёж:', bonus_months: 'Промокод на +{v} дн. к первому платежу:' },
-  ar: { percentage: 'رمز ترويجي لخصم {v}% على أول دفعة:', bonus_months: 'رمز ترويجي لـ +{v} يومًا على أول دفعة:' },
-  tr: { percentage: 'İlk ödemende %{v} indirim için promosyon kodu:', bonus_months: 'İlk ödemende +{v} gün için promosyon kodu:' },
-  id: { percentage: 'Kode promo diskon {v}% untuk pembayaran pertama Anda:', bonus_months: 'Kode promo +{v} hari untuk pembayaran pertama Anda:' },
-  hi: { percentage: 'पहले भुगतान पर {v}% छूट के लिए प्रोमो कोड:', bonus_months: 'पहले भुगतान पर +{v} दिन के लिए प्रोमो कोड:' },
-  pt: { percentage: 'Código promocional com {v}% de desconto no primeiro pagamento:', bonus_months: 'Código promocional com +{v} dias no primeiro pagamento:' },
-  es: { percentage: 'Código promocional con un {v} % de descuento en tu primer pago:', bonus_months: 'Código promocional con +{v} días en tu primer pago:' },
+const PROMO_LINE: Record<
+  NotConnectedEmailLocale,
+  Record<NotConnectedEmailPromo['kind'], string>
+> = {
+  en: {
+    percentage: 'Promo code for {v}% off your first payment:',
+    bonus_months: 'Promo code for +{v} days on your first payment:',
+  },
+  ru: {
+    percentage: 'Промокод на скидку {v}% на первый платёж:',
+    bonus_months: 'Промокод на +{v} дн. к первому платежу:',
+  },
+  ar: {
+    percentage: 'رمز ترويجي لخصم {v}% على أول دفعة:',
+    bonus_months: 'رمز ترويجي لـ +{v} يومًا على أول دفعة:',
+  },
+  tr: {
+    percentage: 'İlk ödemende %{v} indirim için promosyon kodu:',
+    bonus_months: 'İlk ödemende +{v} gün için promosyon kodu:',
+  },
+  id: {
+    percentage: 'Kode promo diskon {v}% untuk pembayaran pertama Anda:',
+    bonus_months: 'Kode promo +{v} hari untuk pembayaran pertama Anda:',
+  },
+  hi: {
+    percentage: 'पहले भुगतान पर {v}% छूट के लिए प्रोमो कोड:',
+    bonus_months: 'पहले भुगतान पर +{v} दिन के लिए प्रोमो कोड:',
+  },
+  pt: {
+    percentage: 'Código promocional com {v}% de desconto no primeiro pagamento:',
+    bonus_months: 'Código promocional com +{v} dias no primeiro pagamento:',
+  },
+  es: {
+    percentage: 'Código promocional con un {v} % de descuento en tu primer pago:',
+    bonus_months: 'Código promocional con +{v} días en tu primer pago:',
+  },
 };
 
 function promoLine(locale: NotConnectedEmailLocale, promo: NotConnectedEmailPromo): string {
@@ -212,9 +239,9 @@ const COPY: Record<
   },
 };
 
-function renderEmailHtml(params: {
+export function renderEmailHtml(params: {
   locale: NotConnectedEmailLocale;
-  kicker: string;
+  kicker?: string;
   headline: string;
   bodyCopy: string;
   ctaLabel: string;
@@ -234,11 +261,15 @@ function renderEmailHtml(params: {
 <span style="font-family:'Archivo',Arial,sans-serif;font-weight:800;font-size:18px;color:#201e1d;letter-spacing:0.01em;">JUNGLE&nbsp;🌴</span>
 </td>
 </tr>
-<tr>
+${
+  params.kicker
+    ? `<tr>
 <td style="padding:28px 8px 4px;">
 <span style="display:block;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:#ae1800;font-family:'Archivo',Arial,sans-serif;">${params.kicker}</span>
 </td>
-</tr>
+</tr>`
+    : ''
+}
 <tr>
 <td style="padding:8px 8px 24px;">
 <span style="display:block;font-family:'Archivo',Arial,sans-serif;font-weight:800;font-size:30px;line-height:1.15;color:#201e1d;letter-spacing:-0.01em;">${params.headline}</span>
