@@ -1,8 +1,8 @@
+import { Logger } from '@nestjs/common';
 import type { AdminService } from '@payments/admin/admin.service';
 import type { AnalyticsClientService } from '@payments/analytics/analytics-client.service';
 import { Promo, type PromoRedemption } from '@workspace/database';
 import type { AdminPaymentDto, PromoEffect } from '@workspace/types';
-import { Logger } from '@nestjs/common';
 import { type DataSource, FindOperator, type Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { PromoInvalidError, PromoService } from './promo.service';
@@ -40,7 +40,10 @@ function setup(opts: {
   /** Settled payments returned by AdminService.search, keyed by userId (defaults to none). */
   payments?: AdminPaymentDto[];
 }) {
-  const promoRepo = { findOneBy: vi.fn().mockResolvedValue(opts.promo) };
+  const byCode = ({ code }: { code: string }) =>
+    Promise.resolve(opts.promo?.code === code ? opts.promo : null);
+  const activePromos = () => Promise.resolve(opts.promo?.active ? [opts.promo] : []);
+  const promoRepo = { findOneBy: vi.fn(byCode), find: vi.fn(activePromos) };
 
   const counts = {
     byUser: opts.userRedemptions ?? 0,
@@ -63,7 +66,7 @@ function setup(opts: {
   };
   const manager = {
     getRepository: (entity: unknown) =>
-      entity === Promo ? { findOneBy: vi.fn().mockResolvedValue(opts.promo) } : txRedemptions,
+      entity === Promo ? { findOneBy: vi.fn(byCode), find: vi.fn(activePromos) } : txRedemptions,
   };
   const dataSource = { transaction: (cb: any) => cb(manager) };
 
@@ -280,6 +283,47 @@ describe('PromoService', () => {
       await service.findByCode(copied);
 
       expect(findOneBy.mock.calls).toEqual([[{ code: 'FREE2' }], [{ code: 'FREE2' }]]);
+    });
+
+    it('accepts a misspelled code as the code the payer meant', async () => {
+      const { service } = setup({ promo: makePromo({ code: 'WELCOME_10' }) });
+
+      await expect(service.resolve('WELLCOME10', { userId: 1000 })).resolves.toEqual(BONUS);
+    });
+
+    it('counts redemption limits against the code the payer meant', async () => {
+      const { service } = setup({ promo: makePromo({ code: 'WELCOME_10' }), userRedemptions: 1 });
+
+      await expect(service.resolve('WELOCOME_10', { userId: 1000 })).rejects.toThrow(
+        /already used/,
+      );
+    });
+
+    it('finds the code inside a pasted broadcast message', async () => {
+      const { service } = setup({ promo: makePromo({ code: 'WELCOME_BACK_20' }) });
+
+      await expect(
+        service.resolve('Держи промокод: WELCOME_BACK_20 🙌', { userId: 1000 }),
+      ).resolves.toEqual(BONUS);
+    });
+
+    it('does not match a misspelling against an inactive code', async () => {
+      const { service } = setup({ promo: makePromo({ code: 'WELCOME_10', active: false }) });
+
+      await expect(service.resolve('WELLCOME10', { userId: 1000 })).rejects.toThrow(/not valid/);
+    });
+
+    it('records the redemption under the code the payer meant', async () => {
+      const { service, insert } = setup({ promo: makePromo({ code: 'WELCOME_10' }) });
+
+      await expect(
+        service.applyToMonths('WELLCOME_10', 1, {
+          userId: 1000,
+          provider: 'yookassa',
+          paymentId: 'p1',
+        }),
+      ).resolves.toBe(3);
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ promoCode: 'WELCOME_10' }));
     });
   });
 

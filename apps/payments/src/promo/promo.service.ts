@@ -14,8 +14,8 @@ import type {
   ValidatePromoResponse,
 } from '@workspace/types';
 import { DataSource, In, Repository } from 'typeorm';
-import { normalizePromoCode } from './promo-code';
 import { bonusMonthsFromEffect } from './promo.applier';
+import { matchPromoCode, normalizePromoCode } from './promo-code';
 
 const WELCOME_PROMO_TYPE = 'welcome';
 
@@ -50,6 +50,19 @@ export class PromoService {
     return normalizePromoCode(code);
   }
 
+  /** The promo a typed code means: the exact code, else the one {@link matchPromoCode} picks among active codes. */
+  private static async findTyped(code: string, repo: Repository<Promo>): Promise<Promo | null> {
+    const exact = await repo.findOneBy({ code: PromoService.normalize(code) });
+    if (exact) return exact;
+
+    const active = await repo.find({ where: { active: true }, select: { code: true } });
+    const meant = matchPromoCode(
+      code,
+      active.map((promo) => promo.code),
+    );
+    return meant ? repo.findOneBy({ code: meant }) : null;
+  }
+
   /** Whether `promo` applies to a plan of `period` days. */
   private static coversPeriod(promo: Promo, period: number): boolean {
     return promo.planPeriods === null || promo.planPeriods.includes(period);
@@ -78,12 +91,12 @@ export class PromoService {
    * authoritative cap is still enforced at redemption time (see applyToMonths).
    */
   async resolve(code: string, ctx: PromoContext): Promise<PromoEffect> {
-    const normalized = PromoService.normalize(code);
-    const promo = await this.promoRepo.findOneBy({ code: normalized });
+    const promo = await PromoService.findTyped(code, this.promoRepo);
 
     if (!promo?.active) {
       throw new PromoInvalidError('This promo code is not valid.', 'invalid');
     }
+    const normalized = promo.code;
 
     const now = new Date();
     if (promo.startsAt && now < promo.startsAt) {
@@ -238,7 +251,7 @@ export class PromoService {
     redemption: { userId: number; provider: PaymentMethod; paymentId: string },
   ): Promise<number> {
     if (!code) return days;
-    const normalized = PromoService.normalize(code);
+    const typed = PromoService.normalize(code);
 
     return this.dataSource.transaction(async (manager) => {
       const redemptions = manager.getRepository(PromoRedemption);
@@ -252,11 +265,12 @@ export class PromoService {
         return days;
       }
 
-      const promo = await manager.getRepository(Promo).findOneBy({ code: normalized });
+      const promo = await PromoService.findTyped(code, manager.getRepository(Promo));
       if (!promo?.active) {
-        this.logger.warn(`Promo ${normalized} on payment ${redemption.paymentId} not grantable`);
+        this.logger.warn(`Promo ${typed} on payment ${redemption.paymentId} not grantable`);
         return days;
       }
+      const normalized = promo.code;
 
       const now = new Date();
       if ((promo.startsAt && now < promo.startsAt) || (promo.endsAt && now > promo.endsAt)) {
