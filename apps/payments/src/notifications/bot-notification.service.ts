@@ -17,6 +17,11 @@ import axios, { isAxiosError } from 'axios';
  * Extensible: add more @OnEvent handlers or receiver methods (e.g. email)
  * without touching the webhook services that emit events.
  */
+/** Events the bot also answers by email, so it needs them for users who never opened it. */
+const REACHES_USERS_WITHOUT_TELEGRAM: ReadonlySet<WebhookEvent> = new Set([
+  'payment.no_active_method',
+]);
+
 @Injectable()
 export class BotNotificationService {
   private readonly logger = new Logger(BotNotificationService.name);
@@ -129,7 +134,7 @@ export class BotNotificationService {
   ): Promise<void> {
     const user = await this.getUserById(payload.userId);
 
-    if (!user.telegramId) {
+    if (!user.telegramId && !REACHES_USERS_WITHOUT_TELEGRAM.has(eventType)) {
       this.logger.warn(
         `No telegram id found. Skipping bot notification for userId=${payload.userId}`,
       );

@@ -1,6 +1,7 @@
 import * as process from 'node:process';
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { AdminService } from '@payments/admin/admin.service';
 import {
   apiRoutes,
   GetUserByIdResponseDto,
@@ -55,6 +56,21 @@ interface ZohoAccessToken {
 export class EmailNotificationService {
   private readonly logger = new Logger(EmailNotificationService.name);
   private accessTokenCache: ZohoAccessToken | null = null;
+
+  constructor(private readonly adminService: AdminService) {}
+
+  /**
+   * A user who has never paid gets the bot's trial emails instead of these renewal ones.
+   * When the history cannot be read the user is treated as a payer, as the bot does.
+   */
+  private async isTrialUser(userId: number): Promise<boolean> {
+    try {
+      return !(await this.adminService.hasEverPaid(userId));
+    } catch (err: unknown) {
+      this.logger.warn(`Treating userId=${userId} as a payer: ${this.describeError(err)}`);
+      return false;
+    }
+  }
 
   private get clientId(): string | undefined {
     return process.env.ZOHO_CLIENT_ID;
@@ -142,6 +158,8 @@ export class EmailNotificationService {
   async onExpiryReminder(event: Payments.PaymentExpiryReminderEventPayload): Promise<void> {
     const { userId, hoursRemaining } = event;
 
+    if (await this.isTrialUser(userId)) return;
+
     if (!this.hasZohoCredentials) {
       this.logger.warn('Zoho credentials not configured, skipping email notification');
       return;
@@ -220,6 +238,7 @@ export class EmailNotificationService {
 
   @OnEvent(WebhookEventEnum['payment.no_active_method'])
   async onNoActiveMethod(event: Payments.PaymentFailedEventPayload): Promise<void> {
+    if (await this.isTrialUser(event.userId)) return;
     await this.notifyPaymentIssue(event.userId, 'no_active_method');
   }
 

@@ -101,4 +101,36 @@ describe('BotNotificationService', () => {
       );
     });
   });
+
+  describe('a user without Telegram', () => {
+    const webUser = { id: 1000, email: 'user@example.com', telegramId: null };
+    const failure: Payments.PaymentFailedEventPayload = {
+      userId: 1000,
+      provider: 'yookassa',
+      reason: 'no_active_method',
+    };
+    const botPosts = () =>
+      mockAxiosPost.mock.calls.filter(([url]) => String(url).endsWith(apiRoutes.bot.notifyPayment));
+
+    beforeEach(() => {
+      mockAxiosGet.mockResolvedValue({ data: webUser });
+      mockAxiosPost.mockResolvedValue({ status: 200 });
+    });
+
+    it('still hands a missing payment method to the bot, which emails trial users', async () => {
+      await service.onNoActiveMethods(failure);
+
+      expect(botPosts()).toHaveLength(1);
+      expect(botPosts()[0][1]).toMatchObject({
+        eventType: 'payment.no_active_method',
+        user: webUser,
+      });
+    });
+
+    it('is not told about other payment events, which only the bot would send', async () => {
+      await service.onInsufficientFunds({ ...failure, reason: 'insufficient_funds' });
+
+      expect(botPosts()).toHaveLength(0);
+    });
+  });
 });

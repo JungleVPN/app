@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import * as process from 'node:process';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { AdminService } from '@payments/admin/admin.service';
 import type { AnalyticsClientService } from '@payments/analytics/analytics-client.service';
 import { PlanService } from '@payments/catalog/plan.service';
 import { BotNotificationService } from '@payments/notifications/bot-notification.service';
@@ -185,7 +186,13 @@ describe('YooKassa payment notifications', () => {
     emitter = new EventEmitter2();
     inflight = [];
     wireListeners(emitter, new BotNotificationService(), inflight);
-    wireListeners(emitter, new EmailNotificationService(), inflight);
+    wireListeners(
+      emitter,
+      new EmailNotificationService({
+        hasEverPaid: () => Promise.resolve(true),
+      } as unknown as AdminService),
+      inflight,
+    );
 
     mockYkFindOneBy = vi.fn().mockResolvedValue({
       id: 'pay_1',

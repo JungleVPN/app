@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import * as process from 'node:process';
+import type { AdminService } from '@payments/admin/admin.service';
 import type { Payments } from '@workspace/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailNotificationService } from './email-notification.service';
@@ -66,6 +67,96 @@ const REQUIRED_ENV = {
   ZOHO_ACCOUNT_ID: 'account-1',
 };
 
+const payerHistory = (hasPaid: boolean | Error) =>
+  ({
+    hasEverPaid: vi.fn(() =>
+      hasPaid instanceof Error ? Promise.reject(hasPaid) : Promise.resolve(hasPaid),
+    ),
+  }) as unknown as AdminService;
+
+const zohoSent = () =>
+  mockAxiosPost.mock.calls.filter(([url]) => String(url).includes('/messages'));
+
+const answerZoho = () =>
+  mockAxiosPost.mockImplementation((url: string) =>
+    Promise.resolve(
+      url.includes('oauth')
+        ? { data: { access_token: 'token-1', expires_in: 3600 } }
+        : { data: { status: { code: 200 } } },
+    ),
+  );
+
+describe('EmailNotificationService for a user who has never paid', () => {
+  const withEnv = () => {
+    for (const [key, value] of Object.entries(REQUIRED_ENV)) process.env[key] = value;
+  };
+  const clearEnv = () => {
+    for (const key of Object.keys(REQUIRED_ENV)) delete process.env[key];
+  };
+
+  it.each([
+    48, 24,
+  ] as const)('leaves the %sh expiry email to the bot, which sends the trial version', async (hoursRemaining) => {
+    vi.clearAllMocks();
+    withEnv();
+    mockUserFetch();
+    answerZoho();
+
+    await new EmailNotificationService(payerHistory(false)).onExpiryReminder(
+      makeExpiryEvent({ hoursRemaining }),
+    );
+
+    expect(zohoSent()).toHaveLength(0);
+    clearEnv();
+  });
+
+  it('leaves the no-payment-method email to the bot', async () => {
+    vi.clearAllMocks();
+    withEnv();
+    mockUserFetch();
+    answerZoho();
+
+    await new EmailNotificationService(payerHistory(false)).onNoActiveMethod({
+      userId: 1000,
+      provider: 'yookassa',
+      reason: 'no_active_method',
+    });
+
+    expect(zohoSent()).toHaveLength(0);
+    clearEnv();
+  });
+
+  it('still emails a payer whose card is missing', async () => {
+    vi.clearAllMocks();
+    withEnv();
+    mockUserFetch();
+    answerZoho();
+
+    await new EmailNotificationService(payerHistory(true)).onNoActiveMethod({
+      userId: 1000,
+      provider: 'yookassa',
+      reason: 'no_active_method',
+    });
+
+    expect(zohoSent()).toHaveLength(1);
+    clearEnv();
+  });
+
+  it('emails as for a payer when the payment history cannot be read', async () => {
+    vi.clearAllMocks();
+    withEnv();
+    mockUserFetch();
+    answerZoho();
+
+    await new EmailNotificationService(payerHistory(new Error('db down'))).onExpiryReminder(
+      makeExpiryEvent({ hoursRemaining: 48 }),
+    );
+
+    expect(zohoSent()).toHaveLength(1);
+    clearEnv();
+  });
+});
+
 describe('EmailNotificationService', () => {
   let service: InstanceType<typeof EmailNotificationService>;
 
@@ -76,7 +167,7 @@ describe('EmailNotificationService', () => {
     }
     // resolveLocale hits remnawave; default it to a rejected/empty response so DEFAULT_LOCALE is used.
     mockAxiosGet.mockRejectedValue(new Error('not found'));
-    service = new EmailNotificationService();
+    service = new EmailNotificationService(payerHistory(true));
   });
 
   afterEach(() => {
@@ -384,7 +475,10 @@ describe('EmailNotificationService', () => {
   });
 
   describe("site URL from the user's scope", () => {
+    const supportEmail = process.env.SUPPORT_EMAIL;
+
     beforeEach(() => {
+      process.env.SUPPORT_EMAIL = 'support@example.test';
       process.env.PUBLIC_DOMAIN_RU = 'ru-jungle.example';
       process.env.PUBLIC_DOMAIN_GLOBAL = 'jungle-vpn.com';
       mockAxiosPost.mockImplementation((url: string) => {
@@ -396,6 +490,7 @@ describe('EmailNotificationService', () => {
     });
 
     afterEach(() => {
+      process.env.SUPPORT_EMAIL = supportEmail;
       delete process.env.PUBLIC_DOMAIN_RU;
       delete process.env.PUBLIC_DOMAIN_GLOBAL;
     });
