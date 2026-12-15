@@ -8,8 +8,11 @@ import StarIcon from '../../../assets/icons/telegram-star-icon.svg?react';
 import { loadPlans } from '../../../hooks';
 import { usePlansStatus, useTermsStore } from '../../../stores';
 import { Block, Page, Paragraph } from '../../../ui';
-import { formatPlanAmounts } from '../../../utils';
+import { formatPlanAmounts, formatPlanPrice, planOffer } from '../../../utils';
 import { formatPeriod } from '../../../utils/payment/planPricing';
+
+const POPULAR_PLAN_DAYS = 180;
+const MONTHLY_PLAN_DAYS = 30;
 
 /** How a Telegram user can pay for a plan; the web has no choice to offer. */
 export type PlanPaymentMethod = 'yookassa' | 'stars';
@@ -21,6 +24,8 @@ interface PlansComponentProps {
   onPaymentMethodChange?: (method: PlanPaymentMethod) => void;
   /** Shows the terms consent under the button, when paying starts from this page. */
   showTerms?: boolean;
+  /** Names the selected plan's price on the pay button, for a first purchase. */
+  showPriceOnButton?: boolean;
   error?: string | null;
   activePeriod: number;
   onSubmit: () => void;
@@ -35,12 +40,21 @@ export const PlansComponent = (props: PlansComponentProps) => {
     paymentMethod,
     onPaymentMethodChange,
     showTerms,
+    showPriceOnButton,
     error,
     onSubmit,
     handleSelectionChange,
   } = props;
   const plansStatus = usePlansStatus();
   const { open: openTerms } = useTermsStore();
+  const monthlyPlan = data.find((plan) => plan.days === MONTHLY_PLAN_DAYS);
+  const selectedPlan = data.find((plan) => plan.days === activePeriod);
+  const payLabel =
+    showPriceOnButton && selectedPlan
+      ? t('plans.payAmount', {
+          price: formatPlanPrice(selectedPlan.planPricing, selectedPlan.planPricing.total),
+        })
+      : t('plans.continueButton');
 
   if (plansStatus === 'error')
     return <LoadError reason='failed_to_load_plans' onRetry={loadPlans} />;
@@ -87,7 +101,8 @@ export const PlansComponent = (props: PlansComponentProps) => {
                 className='w-full gap-2 p-0 rounded-4xl'
               >
                 {data.map((plan) => {
-                  const amounts = formatPlanAmounts(plan.planPricing);
+                  const { discountPercent } = formatPlanAmounts(plan.planPricing);
+                  const offer = planOffer(plan, monthlyPlan);
                   const label = formatPeriod(plan.days, t);
 
                   return (
@@ -96,25 +111,32 @@ export const PlansComponent = (props: PlansComponentProps) => {
                       id={String(plan.days)}
                       className='h-auto w-full rounded-2xl px-4 py-3 text-start'
                     >
-                      <div className='flex w-full items-center justify-between'>
+                      <div className='flex w-full items-center justify-between gap-3'>
                         <div className='flex flex-col gap-1'>
-                          <div className='flex items-center gap-2'>
+                          <div className='flex flex-wrap items-center gap-2'>
                             <span className='font-semibold'>{label}</span>
-                            {amounts.discountPercent > 0 && (
+                            {discountPercent > 0 && (
                               <Chip color='accent' size='sm' variant='soft'>
-                                <Chip.Label>-{amounts.discountPercent}%</Chip.Label>
+                                <Chip.Label>-{discountPercent}%</Chip.Label>
+                              </Chip>
+                            )}
+                            {plan.days === POPULAR_PLAN_DAYS && (
+                              <Chip color='warning' size='sm' variant='soft'>
+                                <Chip.Label>{t('plans.popular')}</Chip.Label>
                               </Chip>
                             )}
                           </div>
-                          {amounts.hasDiscount && (
-                            <div className='flex items-center gap-1.5 text-sm text-muted'>
-                              <span>{amounts.total}</span>
-                              <span className='line-through'>{amounts.fullTotal}</span>
-                            </div>
-                          )}
+                          <div className='flex flex-wrap items-center gap-x-1.5 text-sm text-muted'>
+                            <span>{offer.total}</span>
+                            {offer.saving && (
+                              <span className='text-success'>
+                                {t('plans.save', { amount: offer.saving })}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className='text-end'>
-                          <div className='text-lg font-bold text-primary'>{amounts.monthly}</div>
+                        <div className='shrink-0 text-end'>
+                          <div className='text-lg font-bold text-primary'>{offer.monthly}</div>
                           <div className='text-xs text-muted'>{t('plans.perMonth')}</div>
                         </div>
                       </div>
@@ -139,7 +161,7 @@ export const PlansComponent = (props: PlansComponentProps) => {
           onPress={onSubmit}
           isDisabled={data.length === 0}
         >
-          {t('plans.continueButton')}
+          {payLabel}
         </Button>
         {showTerms && (
           <Paragraph>

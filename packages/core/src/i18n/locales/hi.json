@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} महीने",
     "perMonth": "प्रति माह",
     "continueButton": "भुगतान करें",
+    "payAmount": "{{price}} भुगतान करें",
+    "popular": "लोकप्रिय",
+    "save": "{{amount}} की बचत",
     "year_one": "{{count}} वर्ष",
     "year_other": "{{count}} वर्ष"
   },

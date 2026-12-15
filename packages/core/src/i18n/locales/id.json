@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} bulan",
     "perMonth": "per bulan",
     "continueButton": "Bayar",
+    "payAmount": "Bayar {{price}}",
+    "popular": "Populer",
+    "save": "hemat {{amount}}",
     "year_one": "{{count}} tahun",
     "year_other": "{{count}} tahun"
   },

@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} شهر",
     "perMonth": "شهريًا",
     "continueButton": "ادفع",
+    "payAmount": "ادفع {{price}}",
+    "popular": "الأكثر شيوعًا",
+    "save": "وفّر {{amount}}",
     "year_one": "{{count}} سنة",
     "year_other": "{{count}} سنة"
   },

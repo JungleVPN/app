@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} ماہ",
     "perMonth": "فی ماہ",
     "continueButton": "ادائیگی کریں",
+    "payAmount": "{{price}} ادا کریں",
+    "popular": "مقبول",
+    "save": "{{amount}} کی بچت",
     "year_one": "{{count}} سال",
     "year_other": "{{count}} سال"
   },

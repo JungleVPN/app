@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} ay",
     "perMonth": "aylık",
     "continueButton": "Öde",
+    "payAmount": "{{price}} öde",
+    "popular": "Popüler",
+    "save": "{{amount}} tasarruf",
     "year_one": "{{count}} yıl",
     "year_other": "{{count}} yıl"
   },

@@ -1239,6 +1239,9 @@
     "month_other": "{{count}} meses",
     "perMonth": "por mês",
     "continueButton": "Pagar",
+    "payAmount": "Pagar {{price}}",
+    "popular": "Popular",
+    "save": "economize {{amount}}",
     "year_one": "{{count}} ano",
     "year_other": "{{count}} anos"
   },

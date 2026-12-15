@@ -32,6 +32,33 @@ export function formatPlanAmounts(pricing: PlanPricing): PlanAmounts {
   };
 }
 
+export type PlanOffer = {
+  /** Total divided over the whole months the plan lasts (365 days is 12). */
+  monthly: string;
+  total: string;
+  /** What the plan saves against paying the monthly plan's price every month; absent when it saves nothing. */
+  saving?: string;
+};
+
+/**
+ * One plan's price per month, total and saving, worked out from the plans
+ * themselves. Every amount keeps the precision its total was quoted in, so
+ * roubles and Stars stay whole and other currencies keep their cents.
+ */
+export function planOffer(plan: SubscriptionPlanDto, monthlyPlan?: SubscriptionPlanDto): PlanOffer {
+  const { total } = plan.planPricing;
+  const decimals = (total.split('.')[1] ?? '').length;
+  const format = (amount: number) => formatPlanPrice(plan.planPricing, amount.toFixed(decimals));
+  const months = Math.round(plan.days / 30);
+  const saving = monthlyPlan ? Number(monthlyPlan.planPricing.total) * months - Number(total) : 0;
+
+  return {
+    monthly: format(Number(total) / months),
+    total: formatPlanPrice(plan.planPricing, total),
+    saving: saving > 0 ? format(saving) : undefined,
+  };
+}
+
 /** Longest commitment first, the order the plan pickers present. */
 export function mapPlans(plans: SubscriptionPlanDto[]): SubscriptionPlanDto[] {
   return [...plans].sort((a, b) => b.days - a.days).filter((plan) => !plan.isTrial);

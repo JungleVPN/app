@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { SubscriptionPlanDto } from '@workspace/types';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePlansStore } from '../../../../stores';
@@ -7,7 +8,10 @@ import { PlansComponent } from '../PlansComponent';
 const { loadPlans } = vi.hoisted(() => ({ loadPlans: vi.fn() }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) =>
+      options ? [key, ...Object.values(options)].join(' ') : key,
+  }),
 }));
 vi.mock('../../../../hooks', () => ({ loadPlans }));
 vi.mock('../../../../components', () => ({
@@ -21,7 +25,45 @@ vi.mock('../../../../components', () => ({
 vi.mock('../../../../ui', () => ({
   Page: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   Block: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  Paragraph: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
+
+const plan = (days: number, total: string, currencyCode = 'RUB'): SubscriptionPlanDto => ({
+  planId: `plan-${days}`,
+  days,
+  countryCode: null,
+  isTrial: false,
+  planPricing: { total, monthly: '0', fullTotal: null, discountPercent: 0, currencyCode },
+});
+
+const roublePlans = () => [plan(365, '1440'), plan(180, '882'), plan(90, '501'), plan(30, '200')];
+
+const renderPlanList = ({
+  data = roublePlans(),
+  activePeriod = 365,
+  showPriceOnButton = false,
+  lang = 'ru',
+}: {
+  data?: SubscriptionPlanDto[];
+  activePeriod?: number;
+  showPriceOnButton?: boolean;
+  lang?: string;
+} = {}) => {
+  document.documentElement.lang = lang;
+  usePlansStore.setState({ status: 'loaded' });
+  const props = { data, onSubmit: () => {}, handleSelectionChange: () => {} };
+  const view = render(
+    <PlansComponent {...props} activePeriod={activePeriod} showPriceOnButton={showPriceOnButton} />,
+  );
+  return {
+    selectPeriod: (period: number) =>
+      view.rerender(
+        <PlansComponent {...props} activePeriod={period} showPriceOnButton={showPriceOnButton} />,
+      ),
+  };
+};
+
+const planTab = (name: RegExp) => within(screen.getByRole('tab', { name }));
 
 const renderPlans = () =>
   render(
@@ -58,5 +100,109 @@ describe('PlansComponent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'retry' }));
 
     expect(loadPlans).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PlansComponent prices', () => {
+  afterEach(() => {
+    usePlansStore.setState(usePlansStore.getState().actions.getInitialState());
+  });
+
+  it('shows what each plan costs a month, in whole roubles, next to its total', () => {
+    renderPlanList();
+
+    expect(planTab(/yearlyPeriod/).getByText('120 ₽')).toBeTruthy();
+    expect(planTab(/yearlyPeriod/).getByText('1 440 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 6/).getByText('147 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 6/).getByText('882 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 3/).getByText('167 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 3/).getByText('501 ₽')).toBeTruthy();
+    expect(planTab(/pricing\.period/).getAllByText('200 ₽')).toHaveLength(2);
+  });
+
+  it('rounds a monthly rouble price to the nearest rouble', () => {
+    renderPlanList({ data: [plan(90, '500'), plan(30, '200')] });
+
+    expect(planTab(/monthsPeriod 3/).getByText('167 ₽')).toBeTruthy();
+  });
+
+  it('shows how much a longer plan saves against paying monthly', () => {
+    renderPlanList();
+
+    expect(planTab(/yearlyPeriod/).getByText('plans.save 960 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 6/).getByText('plans.save 318 ₽')).toBeTruthy();
+    expect(planTab(/monthsPeriod 3/).getByText('plans.save 99 ₽')).toBeTruthy();
+    expect(planTab(/pricing\.period/).queryByText(/plans\.save/)).toBeNull();
+  });
+
+  it('claims no saving for a plan that is not cheaper than paying monthly', () => {
+    renderPlanList({ data: [plan(90, '600'), plan(30, '200')] });
+
+    expect(screen.queryByText(/plans\.save/)).toBeNull();
+  });
+
+  it('claims no saving when there is no monthly plan to compare with', () => {
+    renderPlanList({ data: [plan(365, '1440'), plan(180, '882')] });
+
+    expect(screen.queryByText(/plans\.save/)).toBeNull();
+  });
+
+  it('keeps the cents of a price quoted with them', () => {
+    renderPlanList({ data: [plan(365, '39.99', 'EUR'), plan(30, '4.99', 'EUR')], lang: 'en-US' });
+
+    expect(planTab(/yearlyPeriod/).getByText('€3.33')).toBeTruthy();
+    expect(planTab(/yearlyPeriod/).getByText('plans.save €19.89')).toBeTruthy();
+  });
+
+  it('shows a saving smaller than one unit of the currency', () => {
+    renderPlanList({ data: [plan(90, '14.50', 'EUR'), plan(30, '5.00', 'EUR')], lang: 'en-US' });
+
+    expect(planTab(/monthsPeriod 3/).getByText('plans.save €0.50')).toBeTruthy();
+  });
+
+  it('prices Stars plans in whole Stars', () => {
+    renderPlanList({ data: [plan(90, '250', 'XTR'), plan(30, '100', 'XTR')] });
+
+    expect(planTab(/monthsPeriod 3/).getByText('83 ★')).toBeTruthy();
+    expect(planTab(/monthsPeriod 3/).getByText('plans.save 50 ★')).toBeTruthy();
+  });
+
+  it('marks the 6-month plan as the popular one', () => {
+    renderPlanList();
+
+    expect(planTab(/monthsPeriod 6/).getByText('plans.popular')).toBeTruthy();
+    expect(screen.getAllByText('plans.popular')).toHaveLength(1);
+  });
+});
+
+describe('PlansComponent pay button', () => {
+  afterEach(() => {
+    usePlansStore.setState(usePlansStore.getState().actions.getInitialState());
+  });
+
+  it('names the price of the selected plan for a first purchase', () => {
+    renderPlanList({ activePeriod: 30, showPriceOnButton: true });
+
+    expect(screen.getByRole('button', { name: /^plans\.payAmount 200\s₽$/ })).toBeTruthy();
+  });
+
+  it('follows the selection to the price of the newly selected plan', () => {
+    const { selectPeriod } = renderPlanList({ activePeriod: 30, showPriceOnButton: true });
+
+    selectPeriod(180);
+
+    expect(screen.getByRole('button', { name: /^plans\.payAmount 882\s₽$/ })).toBeTruthy();
+  });
+
+  it('keeps the plain label while a first purchase has no plans to price yet', () => {
+    renderPlanList({ data: [], activePeriod: 30, showPriceOnButton: true });
+
+    expect(screen.getByRole('button', { name: 'plans.continueButton' })).toBeTruthy();
+  });
+
+  it('keeps the plain label for a returning payer', () => {
+    renderPlanList({ activePeriod: 30 });
+
+    expect(screen.getByRole('button', { name: 'plans.continueButton' })).toBeTruthy();
   });
 });

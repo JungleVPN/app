@@ -95,7 +95,7 @@ export {
   takePendingYookassaPayment,
 } from './payment/pendingPayment';
 export type { PlanAmounts, PriceCalculation } from './payment/planPricing';
-export { calculatePricing, formatPlanAmounts, mapPlans } from './payment/planPricing';
+export { calculatePricing, formatPlanAmounts, mapPlans, planOffer } from './payment/planPricing';
 export type { PostHogConsentStatus } from './analytics/posthog';
 export {
   phCapture,

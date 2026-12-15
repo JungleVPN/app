@@ -8,7 +8,11 @@ import { currentScope, mapPlans, phCapture } from '../../../utils';
 import { warmWhopCheckout } from '../../checkout/whopCheckout/utils/whopWarmUp';
 import { usePayment } from '../payment/hooks/usePayment';
 import { useSavedPayment } from '../payment/hooks/useSavedPayment';
+import { useFirstPurchase } from './hooks/useFirstPurchase';
 import { type PlanPaymentMethod, PlansComponent } from './PlansComponent';
+
+const FIRST_PURCHASE_DEFAULT_DAYS = 30;
+const RETURNING_DEFAULT_DAYS = 365;
 
 export default function PlansPage() {
   const navigate = useNavigation();
@@ -19,7 +23,11 @@ export default function PlansPage() {
   const starsPlans = useStarsPlans();
   const [paymentMethod, setPaymentMethod] = useState<PlanPaymentMethod>('yookassa');
   const plans = canPayWithStars && paymentMethod === 'stars' ? starsPlans : regularPlans;
-  const [selectedPeriod, setSelectedPeriod] = useState<number>(365);
+  const firstPurchase = useFirstPurchase();
+  const isFirstPurchase = firstPurchase === true;
+  const defaultPeriod = isFirstPurchase ? FIRST_PURCHASE_DEFAULT_DAYS : RETURNING_DEFAULT_DAYS;
+  const [pickedPeriod, setPickedPeriod] = useState<number | null>(null);
+  const selectedPeriod = pickedPeriod ?? defaultPeriod;
 
   const { hasActiveMethod, isLoading } = useSavedPayment();
   const { setNavbarVisible } = useNavbarStore();
@@ -45,9 +53,17 @@ export default function PlansPage() {
     (platformType === 'telegram' || currentScope() === 'ru') && !needsEmailInput;
 
   useEffect(() => {
-    phCapture('plans_viewed');
     warmWhopCheckout(currentScope());
   }, []);
+
+  useEffect(() => {
+    if (firstPurchase === undefined) return;
+    phCapture('plans_viewed', {
+      default_days: defaultPeriod,
+      is_first_purchase: firstPurchase,
+      variant: 'default',
+    });
+  }, [firstPurchase, defaultPeriod]);
 
   useEffect(() => {
     if (hasActiveMethod) {
@@ -60,7 +76,7 @@ export default function PlansPage() {
   }, [setNavbarVisible, promoDrawer.isOpen, successState.isOpen, isTermsOpen]);
 
   const handleSelectionChange = (key: Key) => {
-    setSelectedPeriod(Number(key));
+    setPickedPeriod(Number(key));
   };
 
   const handlePaymentMethodChange = (method: PlanPaymentMethod) => {
@@ -89,9 +105,14 @@ export default function PlansPage() {
   const handleSubmit = () => {
     const plan = selectedPlan;
     if (!plan) return;
+    const selection = {
+      days: plan.days,
+      amount: Number(plan.planPricing.total),
+      currency: plan.planPricing.currencyCode,
+    };
     phCapture(
       'plan_selected',
-      canPayWithStars ? { days: plan.days, payment_method: paymentMethod } : { days: plan.days },
+      canPayWithStars ? { ...selection, payment_method: paymentMethod } : selection,
     );
     if (paysFromPlansPage) {
       promoDrawer.open();
@@ -100,7 +121,7 @@ export default function PlansPage() {
     navigate(`${profilePaymentPath}/${plan.planId}`);
   };
 
-  if (hasActiveMethod || isLoading) return <Loading />;
+  if (hasActiveMethod || isLoading || firstPurchase === undefined) return <Loading />;
 
   return (
     <>
@@ -109,6 +130,7 @@ export default function PlansPage() {
         showTerms={paysFromPlansPage}
         error={starsError}
         activePeriod={selectedPeriod}
+        showPriceOnButton={isFirstPurchase}
         paymentMethod={canPayWithStars ? paymentMethod : undefined}
         onPaymentMethodChange={canPayWithStars ? handlePaymentMethodChange : undefined}
         onSubmit={handleSubmit}
