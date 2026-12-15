@@ -3,7 +3,7 @@ import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
-import { withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
+import { withCopyPromoButton, withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
 import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -62,7 +62,9 @@ export class UserExpireListener {
       [
         {
           text: this.localService.i18n.t(locale, 'pay-button-label'),
-          web_app: { url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments' },
+          web_app: {
+            url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments',
+          },
           style: 'success',
         },
       ],
@@ -85,7 +87,11 @@ export class UserExpireListener {
     if (telegramId) {
       await safeSendMessage(this.bot, telegramId, text, {
         parse_mode: 'HTML',
-        reply_markup: keyboard,
+        reply_markup: withCopyPromoButton({
+          keyboard,
+          promo,
+          label: this.localService.i18n.t(locale, 'copy-promo-button-label'),
+        }),
       });
     }
   }

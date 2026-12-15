@@ -2,6 +2,7 @@ import { BotContext, initialSession } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
 import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
+import { withCopyPromoButton } from '@bot/promo/welcome-promo-line';
 import { isValidUsername, withReferral } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
@@ -68,15 +69,20 @@ export class StartCommand {
         ? ctx.from?.username
         : ctx.t('dear-friend');
 
-      const promoText = await this.welcomePromoService.textFor(ctx);
+      const promo = await this.welcomePromoService.promoFor();
+      const promoText = this.welcomePromoService.textOf(ctx, promo);
       const welcomeText = ctx.t('setup-prompt-text', { username: username! });
 
       await ctx.reply([welcomeText, promoText].filter(Boolean).join('\n\n'), {
         parse_mode: 'HTML',
-        reply_markup: new InlineKeyboard().webApp(
-          ctx.t('connect-button-label'),
-          withReferral(ctx, tmaAppUrl),
-        ),
+        reply_markup: withCopyPromoButton({
+          keyboard: new InlineKeyboard().webApp(
+            ctx.t('connect-button-label'),
+            withReferral(ctx, tmaAppUrl),
+          ),
+          promo,
+          label: ctx.t('copy-promo-button-label'),
+        }),
       });
     } else {
       ctx.session.user = initialSession().user;

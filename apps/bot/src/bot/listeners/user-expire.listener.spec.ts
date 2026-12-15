@@ -62,6 +62,26 @@ describe('UserExpireListener welcome promo', () => {
     expect(sentText()).toBe(`${key}\n\n${PROMO_LINE}`);
   });
 
+  it('adds a button that copies the promo code under the Pay button', async () => {
+    const listener = buildListener(promoService());
+
+    await listener.listenToUserExpirationEvent(payload('user.expiration', -24));
+
+    const keyboard = mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard;
+    expect(keyboard).toHaveLength(2);
+    expect(keyboard[1]).toEqual([
+      { text: 'copy-promo-button-label', copy_text: { text: 'HELLO_15' } },
+    ]);
+  });
+
+  it('offers no copy button when there is no promo', async () => {
+    const listener = buildListener(promoService(null));
+
+    await listener.listenToUserExpirationEvent(payload('user.expiration', -24));
+
+    expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toHaveLength(1);
+  });
+
   it('sends the plain text when the user is not offered a promo, as after a payment', async () => {
     const listener = buildListener(promoService(null));
 

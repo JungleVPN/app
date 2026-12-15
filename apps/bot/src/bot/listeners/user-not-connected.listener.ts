@@ -11,7 +11,7 @@ import {
 } from '@bot/notifications/user-not-connected-email-templates';
 import { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
-import { withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
+import { withCopyPromoButton, withWelcomePromoLine } from '@bot/promo/welcome-promo-line';
 import { safeSendMessage } from '@bot/utils/utils';
 import { LocaleId } from '@grammyjs/i18n';
 import { Injectable, Logger } from '@nestjs/common';
@@ -111,6 +111,18 @@ export class UserNotConnectedListener {
     });
   }
 
+  private withCopyButton(
+    keyboard: InlineKeyboard,
+    locale: LocaleId,
+    promo: WelcomePromo | null,
+  ): InlineKeyboard {
+    return withCopyPromoButton({
+      keyboard,
+      promo,
+      label: this.localService.i18n.t(locale, 'copy-promo-button-label'),
+    });
+  }
+
   async handle48Hours(
     telegramId: number,
     locale: LocaleId,
@@ -125,7 +137,7 @@ export class UserNotConnectedListener {
 
     await safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
-      reply_markup: keyboard,
+      reply_markup: this.withCopyButton(keyboard, locale, promo),
     });
   }
 
@@ -143,7 +155,7 @@ export class UserNotConnectedListener {
 
     await safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
-      reply_markup: keyboard,
+      reply_markup: this.withCopyButton(keyboard, locale, promo),
     });
   }
 

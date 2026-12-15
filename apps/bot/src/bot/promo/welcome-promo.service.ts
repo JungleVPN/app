@@ -36,7 +36,10 @@ export class WelcomePromoService {
   }
 
   async textFor(ctx: BotContext, userId?: number): Promise<string> {
-    const promo = await this.promoFor(userId === undefined ? {} : { userId });
+    return this.textOf(ctx, await this.promoFor(userId === undefined ? {} : { userId }));
+  }
+
+  textOf(ctx: BotContext, promo: WelcomePromo | null): string {
     if (!promo) return '';
 
     return ctx.t('welcome-promo-text', {
@@ -49,9 +52,7 @@ export class WelcomePromoService {
   }
 }
 
-const rewardOf = (
-  effect: PromoEffect,
-): { kind: WelcomePromo['kind']; value: number } | null => {
+const rewardOf = (effect: PromoEffect): { kind: WelcomePromo['kind']; value: number } | null => {
   if (effect.type === 'percentage') return { kind: 'percentage', value: effect.percent };
   if (effect.type === 'bonus_months') return { kind: 'bonus_months', value: effect.days };
   return null;

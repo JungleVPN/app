@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import * as process from 'node:process';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserNotConnectedListener } from './user-not-connected.listener';
 
 const mockSendMessage = vi.fn().mockResolvedValue(undefined);
@@ -308,7 +308,9 @@ describe('UserNotConnectedListener', () => {
       return { listener, zohoEmailService };
     };
 
-    it.each([24, 48])('appends the promo found for the user to the %sh bot message', async (hours) => {
+    it.each([
+      24, 48,
+    ])('appends the promo found for the user to the %sh bot message', async (hours) => {
       const welcomePromoService = buildWelcomePromoService(WELCOME_PROMO);
       const { listener } = buildListener(welcomePromoService);
 
@@ -321,6 +323,28 @@ describe('UserNotConnectedListener', () => {
         `user-not-connected-${hours}\n\nwelcome-promo-line:WELCOME_15:percentage:15`,
         expect.anything(),
       );
+    });
+
+    it.each([
+      24, 48,
+    ])('adds a button that copies the promo code to the %sh bot message', async (hours) => {
+      const { listener } = buildListener(buildWelcomePromoService(WELCOME_PROMO));
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
+
+      const keyboard = mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard;
+      expect(keyboard).toHaveLength(2);
+      expect(keyboard[1]).toEqual([
+        { text: 'copy-promo-button-label', copy_text: { text: 'WELCOME_15' } },
+      ]);
+    });
+
+    it('offers no copy button when no welcome promo is available', async () => {
+      const { listener } = buildListener(buildWelcomePromoService(null));
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toHaveLength(1);
     });
 
     it('puts the promo code from the database in the email', async () => {

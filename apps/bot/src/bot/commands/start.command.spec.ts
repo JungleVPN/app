@@ -1,6 +1,7 @@
 import { BotContext, SessionData } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
+import type { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import {
   buildOfflineBot,
   type NonChannelChat,
@@ -9,7 +10,6 @@ import {
   textMessageUpdate,
 } from '@bot/testing/telegram-fixtures';
 import { RemnaService } from '@remna/remna.service';
-import type { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { generateReferralCode } from '@workspace/types/referral-code';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsService } from '../../analytics/analytics.service';
@@ -45,7 +45,12 @@ function buildCtx(
   } as unknown as BotContext;
 }
 
-function buildCommand({ getUserByTgIdResult = null as object | null, promoText = '' } = {}) {
+const WELCOME_PROMO = { code: 'WELCOME_15', kind: 'percentage', value: 15, endsAt: null } as const;
+
+function buildCommand({
+  getUserByTgIdResult = null as object | null,
+  promo = null as typeof WELCOME_PROMO | null,
+} = {}) {
   const remnaService = {
     getUserByTgId: vi.fn().mockResolvedValue(getUserByTgIdResult ? [getUserByTgIdResult] : null),
     getUserLang: vi.fn().mockResolvedValue(null),
@@ -66,7 +71,10 @@ function buildCommand({ getUserByTgIdResult = null as object | null, promoText =
   } as unknown as AnalyticsService;
 
   const welcomePromoService = {
-    textFor: vi.fn().mockResolvedValue(promoText),
+    promoFor: vi.fn().mockResolvedValue(promo),
+    textOf: vi.fn((_ctx: BotContext, offered: typeof WELCOME_PROMO | null) =>
+      offered ? 'PROMO' : '',
+    ),
   } as unknown as WelcomePromoService;
 
   const command = new StartCommand(
@@ -323,7 +331,7 @@ describe('StartCommand.handle — welcome promo', () => {
   };
 
   it('adds the promo below the welcome message for a new user', async () => {
-    const { command } = buildCommand({ promoText: 'PROMO' });
+    const { command } = buildCommand({ promo: WELCOME_PROMO });
     const ctx = ctxWithWelcomeText();
 
     await command.handle(ctx);
@@ -332,7 +340,7 @@ describe('StartCommand.handle — welcome promo', () => {
   });
 
   it('sends the plain welcome message when there is no promo', async () => {
-    const { command } = buildCommand({ promoText: '' });
+    const { command } = buildCommand({ promo: null });
     const ctx = ctxWithWelcomeText();
 
     await command.handle(ctx);
@@ -359,11 +367,26 @@ describe('StartCommand.handle — welcome promo', () => {
   it('leaves the promo to the main screen for an existing user', async () => {
     const { command, welcomePromoService } = buildCommand({
       getUserByTgIdResult: { id: 1000 },
-      promoText: 'PROMO',
+      promo: WELCOME_PROMO,
     });
 
     await command.handle(buildCtx());
 
-    expect(welcomePromoService.textFor).not.toHaveBeenCalled();
+    expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
+  });
+
+  it('adds a button that copies the promo code under the Connect button', async () => {
+    vi.stubEnv('TMA_APP_URL', 'https://tma.test');
+    const { command } = buildCommand({ promo: WELCOME_PROMO });
+    const ctx = buildCtx();
+
+    await command.handle(ctx);
+    vi.unstubAllEnvs();
+
+    const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(options.reply_markup.inline_keyboard).toEqual([
+      [{ text: 'text', web_app: { url: 'https://tma.test' } }],
+      [{ text: 'text', copy_text: { text: 'WELCOME_15' } }],
+    ]);
   });
 });
