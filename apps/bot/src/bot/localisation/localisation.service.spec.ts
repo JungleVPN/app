@@ -18,7 +18,10 @@ describe('LocalisationService', () => {
     expect(text).not.toMatch(/[⁦-⁩]/);
   });
 
-  it.each(['en', 'ru'])('renders the %s not-connected promo line with the given code and reward', (locale) => {
+  it.each([
+    'en',
+    'ru',
+  ])('renders the %s not-connected promo line with the given code and reward', (locale) => {
     const { i18n } = new LocalisationService({} as RemnaService);
 
     const percentage = i18n.t(locale, 'welcome-promo-line', {
@@ -36,5 +39,37 @@ describe('LocalisationService', () => {
     expect(percentage).toContain('15');
     expect(bonus).toContain('<code>WELCOME_DAYS</code>');
     expect(bonus).toContain('7');
+  });
+
+  it.each(
+    ['en', 'ru'].flatMap((locale) =>
+      [
+        'trial-ends-24h-text',
+        'access-paused-text',
+        'winback-1d-text',
+        'winback-3d-text',
+        'winback-7d-text',
+        'expires-in-48-hours-subscription-text',
+        'expires-in-24-hours-subscription-text',
+        'expired-subscription-text',
+        'expired-24-hours-ago-subscription-text',
+        'expired-48-hours-ago-subscription-text',
+        'no-active-method-text',
+      ].map((key) => [locale, key]),
+    ),
+  )('names the deadline in the %s %s lifecycle message', (locale, key) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    const text = i18n.t(locale, key, { formattedDate: '07.09.2026, 12:30' });
+
+    expect(text).toContain('<blockquote>07.09.2026, 12:30</blockquote>');
+  });
+
+  it.each(['en', 'ru'])('renders the %s promo end date line', (locale) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    expect(i18n.t(locale, 'promo-ends-line', { endsAt: '14.09.2026' })).toContain(
+      '<b>14.09.2026</b>',
+    );
   });
 });

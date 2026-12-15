@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserNotConnectedListener } from './user-not-connected.listener';
 
 const mockSendMessage = vi.fn().mockResolvedValue(undefined);
+const analyticsClient = { track: vi.fn().mockResolvedValue(undefined) };
 
 vi.mock('@bot/utils/utils', () => ({
   safeSendMessage: (...args: unknown[]) => mockSendMessage(...args),
@@ -70,6 +71,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -96,6 +98,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
@@ -117,6 +120,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ telegramId: null }, 24) as any);
@@ -133,6 +137,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ email: null }, 24) as any);
@@ -149,6 +154,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -164,6 +170,7 @@ describe('UserNotConnectedListener', () => {
       buildRemnaService() as any,
       zohoEmailService as any,
       buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -198,6 +205,7 @@ describe('UserNotConnectedListener', () => {
         buildRemnaService(lang, { id: 1, activeInternalSquads: [] }, scope) as any,
         zohoEmailService as any,
         buildWelcomePromoService() as any,
+        analyticsClient as any,
       );
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -276,6 +284,7 @@ describe('UserNotConnectedListener', () => {
         remnaService as any,
         zohoEmailService as any,
         buildWelcomePromoService() as any,
+        analyticsClient as any,
       );
 
       await listener.listenToUserNotConnectedEvent(
@@ -304,6 +313,7 @@ describe('UserNotConnectedListener', () => {
         buildRemnaService() as any,
         zohoEmailService as any,
         welcomePromoService as any,
+        analyticsClient as any,
       );
       return { listener, zohoEmailService };
     };
@@ -387,6 +397,113 @@ describe('UserNotConnectedListener', () => {
         expect.anything(),
       );
       expect(zohoEmailService.sendEmail).toHaveBeenCalled();
+    });
+  });
+
+  describe('recording the sends', () => {
+    const DELIVERED = { message_id: 1 };
+
+    const buildListener = (zohoEmailService = buildZohoEmailService()) => ({
+      zohoEmailService,
+      listener: new UserNotConnectedListener(
+        buildBotService() as any,
+        buildLocalService() as any,
+        buildRemnaService() as any,
+        zohoEmailService as any,
+        buildWelcomePromoService() as any,
+        analyticsClient as any,
+      ),
+    });
+
+    const lifecycleSends = () => analyticsClient.track.mock.calls.map(([event]) => event);
+
+    it.each([
+      [24, 'not_connected_24h'],
+      [48, 'not_connected_48h'],
+    ])('tracks the %sh bot message and email once each is delivered', async (hours, messageKey) => {
+      mockSendMessage.mockResolvedValueOnce(DELIVERED);
+      const { listener } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
+
+      expect(lifecycleSends()).toEqual([
+        { event: 'lifecycle_message_sent', userId: 1, message_key: messageKey, channel: 'bot' },
+        { event: 'lifecycle_message_sent', userId: 1, message_key: messageKey, channel: 'email' },
+      ]);
+    });
+
+    it('tracks no bot send when Telegram rejects the message', async () => {
+      mockSendMessage.mockResolvedValueOnce('Forbidden: bot was blocked by the user');
+      const { listener } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      expect(lifecycleSends().map((event) => event.channel)).toEqual(['email']);
+    });
+
+    it('tracks no bot send for a user without a telegramId', async () => {
+      const { listener } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(basePayload({ telegramId: null }, 24) as any);
+
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(lifecycleSends().map((event) => event.channel)).toEqual(['email']);
+    });
+
+    it('tracks no email send when Zoho rejects the email', async () => {
+      mockSendMessage.mockResolvedValueOnce(DELIVERED);
+      const zohoEmailService = buildZohoEmailService();
+      zohoEmailService.sendEmail.mockRejectedValueOnce(new Error('smtp down'));
+      const { listener } = buildListener(zohoEmailService);
+
+      await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+
+      expect(lifecycleSends().map((event) => event.channel)).toEqual(['bot']);
+    });
+
+    it('tracks no email send for a user without an email address', async () => {
+      const { listener } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(basePayload({ email: null }, 24) as any);
+
+      expect(lifecycleSends()).toEqual([]);
+    });
+
+    it('keys the sends by Telegram id when the user has no Remnawave id', async () => {
+      process.env.DEFAULT_LOCALE = 'en';
+      mockSendMessage.mockResolvedValueOnce(DELIVERED);
+      const { listener } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(basePayload({ id: null }, 24) as any);
+
+      expect(lifecycleSends()).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          telegramId: 555,
+          message_key: 'not_connected_24h',
+          channel: 'bot',
+        },
+        {
+          event: 'lifecycle_message_sent',
+          telegramId: 555,
+          message_key: 'not_connected_24h',
+          channel: 'email',
+        },
+      ]);
+      delete process.env.DEFAULT_LOCALE;
+    });
+
+    it('tracks no send for a user with neither a Remnawave nor a Telegram id', async () => {
+      process.env.DEFAULT_LOCALE = 'en';
+      const { listener, zohoEmailService } = buildListener();
+
+      await listener.listenToUserNotConnectedEvent(
+        basePayload({ id: null, telegramId: null }, 24) as any,
+      );
+
+      expect(zohoEmailService.sendEmail).toHaveBeenCalled();
+      expect(lifecycleSends()).toEqual([]);
+      delete process.env.DEFAULT_LOCALE;
     });
   });
 });

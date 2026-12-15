@@ -3,6 +3,7 @@ import { BroadcastDeleteCommand } from '@bot/commands/broadcast/broadcast-delete
 import { BroadcastEditCommand } from '@bot/commands/broadcast/broadcast-edit.command';
 import { BroadcastMessageCommand } from '@bot/commands/broadcast/broadcast-message.command';
 import { StartCommand } from '@bot/commands/start.command';
+import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import { InlineQueryListener } from '@bot/listeners/inline-query.listener';
 import { PaymentStatusListener } from '@bot/listeners/payment-status.listener';
 import { TelegramStarsListener } from '@bot/listeners/telegram-stars.listener';
@@ -13,12 +14,12 @@ import { UserNotConnectedListener } from '@bot/listeners/user-not-connected.list
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
-import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { MainKeyboardCallback } from '@bot/navigation/features/main/main-keyboard.callback';
 import { RevokeSubMenuService } from '@bot/navigation/features/subscription/revokeSub.service';
 import { MenuModule } from '@bot/navigation/menu.module';
 import { ZohoEmailService } from '@bot/notifications/zoho-email.service';
 import { PollService } from '@bot/poll/poll.service';
+import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { BroadcastsModule } from '@broadcasts/broadcasts.module';
 import { Module } from '@nestjs/common';
 import { CurrencyService } from '@payments/currency-service/currency.service';
@@ -46,6 +47,7 @@ import { BotService } from './bot.service';
     // MENU SERVICES
     MainMenuService,
     WelcomePromoService,
+    LifecycleMessenger,
     RevokeSubMenuService,
     MainMenu,
     LocalisationService,

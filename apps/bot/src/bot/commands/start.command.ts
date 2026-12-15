@@ -84,6 +84,12 @@ export class StartCommand {
           label: ctx.t('copy-promo-button-label'),
         }),
       });
+      this.analyticsService.trackLifecycleMessageSent({
+        event: 'lifecycle_message_sent',
+        telegramId,
+        message_key: 'welcome',
+        channel: 'bot',
+      });
     } else {
       ctx.session.user = initialSession().user;
       ctx.session.userId = rmnUser.id;

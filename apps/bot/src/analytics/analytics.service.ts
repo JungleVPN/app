@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BotErrorEvent, BotStartedEvent } from '@workspace/types';
+import { BotErrorEvent, BotStartedEvent, LifecycleMessageSentEvent } from '@workspace/types';
 import { AnalyticsClientService } from './analytics-client.service';
 
 @Injectable()
@@ -18,5 +18,9 @@ export class AnalyticsService {
       ...event,
       event: 'bot_error',
     });
+  }
+
+  trackLifecycleMessageSent(event: LifecycleMessageSentEvent): void {
+    void this.analyticsClient.track(event);
   }
 }

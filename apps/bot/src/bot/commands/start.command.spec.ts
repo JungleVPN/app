@@ -68,6 +68,7 @@ function buildCommand({
   const analyticsService = {
     trackBotStarted: vi.fn().mockResolvedValue(undefined),
     trackBotError: vi.fn().mockResolvedValue(undefined),
+    trackLifecycleMessageSent: vi.fn(),
   } as unknown as AnalyticsService;
 
   const welcomePromoService = {
@@ -388,5 +389,40 @@ describe('StartCommand.handle — welcome promo', () => {
       [{ text: 'text', web_app: { url: 'https://tma.test' } }],
       [{ text: 'text', copy_text: { text: 'WELCOME_15' } }],
     ]);
+  });
+});
+
+describe('StartCommand.handle — welcome message tracking', () => {
+  it('tracks the welcome sent to a new user as lifecycle_message_sent, keyed by Telegram id', async () => {
+    const { command, analyticsService } = buildCommand({ getUserByTgIdResult: null });
+
+    await command.handle(buildCtx());
+
+    expect(analyticsService.trackLifecycleMessageSent).toHaveBeenCalledWith({
+      event: 'lifecycle_message_sent',
+      telegramId: 777_000,
+      message_key: 'welcome',
+      channel: 'bot',
+    });
+  });
+
+  it('tracks no welcome for a returning user, who gets the main menu instead', async () => {
+    const { command, analyticsService } = buildCommand({ getUserByTgIdResult: { id: 1000 } });
+
+    await command.handle(buildCtx());
+
+    expect(analyticsService.trackLifecycleMessageSent).not.toHaveBeenCalled();
+  });
+
+  it('tracks no welcome when Telegram rejects it', async () => {
+    const { command, analyticsService } = buildCommand({ getUserByTgIdResult: null });
+    const ctx = {
+      ...buildCtx(),
+      reply: vi.fn().mockRejectedValue(new Error('Forbidden: bot was blocked by the user')),
+    } as unknown as BotContext;
+
+    await expect(command.handle(ctx)).rejects.toThrow('Forbidden');
+
+    expect(analyticsService.trackLifecycleMessageSent).not.toHaveBeenCalled();
   });
 });

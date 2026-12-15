@@ -1,6 +1,7 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
+import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { LocaleId } from '@grammyjs/i18n';
@@ -57,6 +58,7 @@ export class PaymentStatusListener {
     private readonly botService: BotService,
     private readonly localService: LocalisationService,
     private readonly remnaService: RemnaService,
+    private readonly messenger: LifecycleMessenger,
   ) {
     this.bot = this.botService.bot;
   }
@@ -91,13 +93,31 @@ export class PaymentStatusListener {
     }
   }
 
+  /**
+   * Payments' autopayment run, a day before access ends, found no saved method to charge:
+   * a trial user is told the trial ends tomorrow, a payer is asked to renew by hand.
+   */
   @OnEvent('notify.payment.no_active_method')
-  handleNoActiveMethod(body: {
+  async handleNoActiveMethod(body: {
     payload: Payments.PaymentFailedEventPayload;
     user: UserDto;
   }): Promise<void> {
-    return this.commonPaymentFailed(body);
+    const { user } = body;
+    if (!user.telegramId) return;
+
+    const audience = await this.messenger.audienceOf(user.id ?? null);
+    await this.messenger.send({
+      ...(audience === 'trial'
+        ? { messageKey: 'trial_ends_24h', textKey: 'trial-ends-24h-text' }
+        : { messageKey: 'renewal_24h', textKey: 'no-active-method-text' }),
+      userId: user.id ?? null,
+      telegramId: user.telegramId,
+      locale: await this.resolveLocale(user),
+      deadline: user.expireAt,
+      offerPromo: audience === 'trial',
+    });
   }
+
   @OnEvent('notify.payment.canceled')
   handlePaymentCanceled(body: {
     payload: Payments.PaymentFailedEventPayload;
@@ -154,7 +174,9 @@ export class PaymentStatusListener {
       [
         {
           text: this.localService.i18n.t(locale, 'pay-button-label'),
-          web_app: { url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments' },
+          web_app: {
+            url: process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments',
+          },
           style: 'success',
         },
       ],

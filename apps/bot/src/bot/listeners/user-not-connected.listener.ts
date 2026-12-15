@@ -18,8 +18,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { WebHookEvent } from '@remna/remna.model';
 import { RemnaService } from '@remna/remna.service';
-import { scopeHost, UserDto, type UserScope } from '@workspace/types';
+import { type LifecycleMessageChannel, scopeHost, UserDto, type UserScope } from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
+import { AnalyticsClientService } from '../../analytics/analytics-client.service';
 
 const SECOND_STAGE_HOURS = 48;
 const DEFAULT_EMAIL_LOCALE: NotConnectedEmailLocale = 'en';
@@ -42,6 +43,7 @@ export class UserNotConnectedListener {
     readonly remnaService: RemnaService,
     readonly zohoEmailService: ZohoEmailService,
     readonly welcomePromoService: WelcomePromoService,
+    readonly analyticsClient: AnalyticsClientService,
   ) {
     this.bot = this.botService.bot;
   }
@@ -67,16 +69,39 @@ export class UserNotConnectedListener {
     ]);
 
     if (payload.data.telegramId) {
-      if (stage === 48) {
-        await this.handle48Hours(payload.data.telegramId, locale, keyboard, promo);
-      } else {
-        await this.handle24Hours(payload.data.telegramId, locale, keyboard, promo);
+      const sent =
+        stage === 48
+          ? await this.handle48Hours(payload.data.telegramId, locale, keyboard, promo)
+          : await this.handle24Hours(payload.data.telegramId, locale, keyboard, promo);
+      if (typeof sent === 'object' && sent !== null) {
+        await this.trackSend(payload.data, stage, 'bot');
       }
     } else {
       this.logger.warn('Skipping not-connected bot message: telegramId is null');
     }
 
     await this.sendNotConnectedEmail(payload.data, locale, stage, promo);
+  }
+
+  private async trackSend(
+    user: UserDto,
+    stage: NotConnectedEmailStage,
+    channel: LifecycleMessageChannel,
+  ): Promise<void> {
+    const recipient =
+      user.id != null
+        ? { userId: user.id }
+        : user.telegramId
+          ? { telegramId: user.telegramId }
+          : null;
+    if (!recipient) return;
+
+    await this.analyticsClient.track({
+      event: 'lifecycle_message_sent',
+      ...recipient,
+      message_key: stage === 48 ? 'not_connected_48h' : 'not_connected_24h',
+      channel,
+    });
   }
 
   private resolveStage(expirationHours: number | null): NotConnectedEmailStage {
@@ -135,7 +160,7 @@ export class UserNotConnectedListener {
       promo,
     );
 
-    await safeSendMessage(this.bot, telegramId, text, {
+    return safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
       reply_markup: this.withCopyButton(keyboard, locale, promo),
     });
@@ -153,7 +178,7 @@ export class UserNotConnectedListener {
       promo,
     );
 
-    await safeSendMessage(this.bot, telegramId, text, {
+    return safeSendMessage(this.bot, telegramId, text, {
       parse_mode: 'HTML',
       reply_markup: this.withCopyButton(keyboard, locale, promo),
     });
@@ -189,6 +214,7 @@ export class UserNotConnectedListener {
 
     try {
       await this.zohoEmailService.sendEmail(email, subject, html);
+      await this.trackSend(user, stage, 'email');
       this.logger.log(`Not-connected email (${stage}h) sent to userId=${user.id} email=${email}`);
     } catch (err: unknown) {
       const detail = this.zohoEmailService.describeError(err);

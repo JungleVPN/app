@@ -136,25 +136,79 @@ expires-in-24-hours-subscription-text =
 expired-subscription-text =
     <b>Твоя подписка закончилась, но у тебя нет активных способов оплаты, чтобы ее продлить 🥲</b>
 
-    Нажми кнопку снизу, чтобы перейти к оплате
+    Доступ на паузе с
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Нажми <b>Оплатить</b>, чтобы вернуть доступ
 
     С любовью, Jungle 🌴
-
 
 expired-24-hours-ago-subscription-text =
     <b>Твоя подписка закончилась 24 часа назад 🥲</b>
 
-    Если возникли проблемы с продлением, напиши в поддержку, я помогу 🙂
+    Доступ на паузе с
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Нажми <b>Оплатить</b>, чтобы продлить. Если возникли проблемы с продлением, напиши в поддержку, я помогу 🙂
 
     Jungle 🌴
-
 
 expired-48-hours-ago-subscription-text =
     <b>Твоя подписка закончилась 48 часов назад 🥲</b>
 
-    Если хочешь вернуться — нажми кнопку ниже, чтобы продлить.
+    Доступ на паузе с
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Если хочешь вернуться — нажми <b>Оплатить</b>, чтобы продлить.
 
     Jungle 🌴
+
+trial-ends-24h-text =
+    ⏳ <b>Бесплатный доступ закончится завтра</b>
+
+    VPN работает до
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Нажми <b>Оплатить</b>, чтобы Instagram, YouTube и ChatGPT не отключились. Это займёт минуту 🌴
+
+
+access-paused-text =
+    ⏸ <b>Бесплатный доступ закончился — VPN на паузе</b>
+
+    Пробный период завершился
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Верни доступ в одно касание: нажми <b>Оплатить</b>. Приложение и настройки уже на месте 🌴
+
+
+winback-1d-text =
+    Без VPN уже сутки 👀
+
+    Доступ на паузе с
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Все настройки сохранены — после оплаты всё заработает сразу. Нажми <b>Оплатить</b> 🌴
+
+
+winback-3d-text =
+    Доступ к Jungle на паузе уже 3 дня 🥲
+
+    Пробный период закончился
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Вернуться можно за минуту — нажми <b>Оплатить</b> 🌴
+
+
+winback-7d-text =
+    <b>Последнее напоминание</b> 🌴
+
+    Доступ к Jungle на паузе с
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Больше писать об этом не буду. Если захочешь вернуться — нажми <b>Оплатить</b>, все настройки на месте.
+
+
+promo-ends-line = ⏳ Промокод действует до <b>{ $endsAt }</b>
 
 
 first-connect-text =
@@ -268,8 +322,10 @@ payment-failed-text =
 no-active-method-text =
     ❗Твоя подписка закончится через 24 часа, но я не нашел сохранённого способа оплаты для продления.
 
-    Оплати пожалуйста вручную, нажав на кнопку ниже
+    Будет работать до
+    <blockquote>{ $formattedDate }</blockquote>
 
+    Оплати пожалуйста вручную, нажав <b>Оплатить</b>
 
 payment-failed-insufficient-funds-text =
     ❗ <b>Оплата не прошла — недостаточно средств</b>

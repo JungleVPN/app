@@ -182,25 +182,79 @@ expires-in-24-hours-subscription-text =
 expired-subscription-text =
     Your subscription has expired, but you don't have any active payment methods to activate it 🥲
 
-    Click the button below to make a payment
+    Access has been paused since
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Tap <b>Pay</b> to get it back
 
     With love, Jungle 🌴
-
 
 expired-24-hours-ago-subscription-text =
     Your subscription expired 24 hours ago 🥲
 
-    If you had any issues with renewing, contact support, I'll help you 🙂
+    Access has been paused since
+    <blockquote>{ $formattedDate }</blockquote>
 
-    Your Jungle  🌴
+    Tap <b>Pay</b> to renew. If you had any issues with renewing, contact support, I'll help you 🙂
 
+    Your Jungle 🌴
 
 expired-48-hours-ago-subscription-text =
     Your subscription expired 48 hours ago 🥲
 
-    If you'd like to come back, tap the button below to renew.
+    Access has been paused since
+    <blockquote>{ $formattedDate }</blockquote>
 
-    Your Jungle  🌴
+    If you'd like to come back, tap <b>Pay</b> to renew.
+
+    Your Jungle 🌴
+
+trial-ends-24h-text =
+    ⏳ <b>Your free access ends tomorrow</b>
+
+    The VPN works until
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Tap <b>Pay</b> to keep Instagram, YouTube and ChatGPT working. It takes a minute 🌴
+
+
+access-paused-text =
+    ⏸ <b>Your free access has ended — the VPN is paused</b>
+
+    Your trial ended
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Get it back in one tap: tap <b>Pay</b>. The app and your settings are still in place 🌴
+
+
+winback-1d-text =
+    A whole day without the VPN 👀
+
+    Access has been paused since
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Your settings are saved — everything works again as soon as you pay. Tap <b>Pay</b> 🌴
+
+
+winback-3d-text =
+    Jungle has been paused for 3 days 🥲
+
+    Your trial ended
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Coming back takes a minute — tap <b>Pay</b> 🌴
+
+
+winback-7d-text =
+    <b>Last reminder</b> 🌴
+
+    Jungle has been paused since
+    <blockquote>{ $formattedDate }</blockquote>
+
+    I won't write about this again. If you'd like to come back, tap <b>Pay</b> — your settings are still in place.
+
+
+promo-ends-line = ⏳ The promo code works until <b>{ $endsAt }</b>
 
 
 torrent-warning-text =
@@ -238,8 +292,10 @@ payment-failed-text =
 no-active-method-text =
     ❗Your subscription will expire in 24 hours, but you don't have any active payment methods.
 
-    Please pay manually by clicking the button below.
+    It works until
+    <blockquote>{ $formattedDate }</blockquote>
 
+    Please pay manually by tapping <b>Pay</b>.
 
 payment-failed-insufficient-funds-text =
     ❗ <b>Payment failed — insufficient funds</b>

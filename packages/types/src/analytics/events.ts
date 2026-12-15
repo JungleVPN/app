@@ -160,13 +160,37 @@ export type UserFirstConnectedEvent = {
   userId: RemnaUserId;
 };
 
-/** A lifecycle message (onboarding, conversion nudge) the bot or email delivered to a user. */
+/**
+ * Which lifecycle message was delivered. Trial users get the `trial_ends_24h` → `winback_7d`
+ * timeline; users who have paid before get the `renewal_*` reminders instead.
+ */
+export type LifecycleMessageKey =
+  | 'welcome'
+  | 'first_connect'
+  | 'not_connected_24h'
+  | 'not_connected_48h'
+  | 'trial_ends_24h'
+  | 'access_paused'
+  | 'winback_1d'
+  | 'winback_3d'
+  | 'winback_7d'
+  | 'renewal_48h'
+  | 'renewal_24h'
+  | 'renewal_expired'
+  | 'renewal_expired_1d'
+  | 'renewal_expired_2d';
+
+export type LifecycleMessageChannel = 'bot' | 'email';
+
+/**
+ * A lifecycle message (onboarding, conversion nudge) the bot or email delivered to a user.
+ * Keyed by Telegram id only when no Remnawave account exists yet, as for the welcome message.
+ */
 export type LifecycleMessageSentEvent = {
   event: 'lifecycle_message_sent';
-  userId: RemnaUserId;
-  message_key: 'first_connect';
-  channel: 'bot';
-};
+  message_key: LifecycleMessageKey;
+  channel: LifecycleMessageChannel;
+} & ({ userId: RemnaUserId } | { telegramId: number });
 
 export type AnalyticsEvent =
   | BotStartedEvent
