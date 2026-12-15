@@ -209,6 +209,15 @@ expired-48-hours-ago-subscription-text =
 
     Your Jungle 🌴
 
+trial-ends-48h-text =
+    ⏳ <b>Two days of free access left</b>
+
+    The VPN works until
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Pay now and nothing switches off — Instagram, YouTube and ChatGPT keep working. Tap <b>Pay</b> 🌴
+
+
 trial-ends-24h-text =
     ⏳ <b>Your free access ends tomorrow</b>
 

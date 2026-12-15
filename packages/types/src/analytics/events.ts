@@ -161,7 +161,7 @@ export type UserFirstConnectedEvent = {
 };
 
 /**
- * Which lifecycle message was delivered. Trial users get the `trial_ends_24h` → `winback_7d`
+ * Which lifecycle message was delivered. Trial users get the `trial_ends_48h` → `winback_7d`
  * timeline; users who have paid before get the `renewal_*` reminders instead.
  */
 export type LifecycleMessageKey =
@@ -169,6 +169,7 @@ export type LifecycleMessageKey =
   | 'first_connect'
   | 'not_connected_24h'
   | 'not_connected_48h'
+  | 'trial_ends_48h'
   | 'trial_ends_24h'
   | 'access_paused'
   | 'winback_1d'

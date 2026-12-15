@@ -163,13 +163,22 @@ expired-48-hours-ago-subscription-text =
 
     Jungle 🌴
 
+trial-ends-48h-text =
+    ⏳ <b>Осталось два дня бесплатного доступа</b>
+
+    VPN работает до
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Оплати сейчас, и ничего не отключится — все заблокированные сервисы продолжат работать. Нажми <b>Оплатить</b> 🌴
+
+
 trial-ends-24h-text =
     ⏳ <b>Бесплатный доступ закончится завтра</b>
 
     VPN работает до
     <blockquote>{ $formattedDate }</blockquote>
 
-    Нажми <b>Оплатить</b>, чтобы Instagram, YouTube и ChatGPT не отключились. Это займёт минуту 🌴
+    Нажми <b>Оплатить</b>, чтобы все заблокированные сервисы не отключились. Это займёт минуту 🌴
 
 
 access-paused-text =

@@ -27,6 +27,7 @@ const TRIAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryOffset,
   ExpiryMessage
 >([
+  [-48, { messageKey: 'trial_ends_48h', textKey: 'trial-ends-48h-text' }],
   [-24, { messageKey: 'trial_ends_24h', textKey: 'trial-ends-24h-text' }],
   ['expired', { messageKey: 'access_paused', textKey: 'access-paused-text' }],
   [24, { messageKey: 'winback_1d', textKey: 'winback-1d-text' }],
@@ -52,7 +53,7 @@ const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessa
 
 /**
  * Turns Remnawave's expiry webhooks into the trial and renewal timelines. Trial users who
- * never paid hear about the deadline the day before, at expiry and in three win-backs;
+ * never paid hear about the deadline two days and one day before, at expiry and in three win-backs;
  * payers keep their renewal reminders. An offset neither timeline lists sends nothing.
  */
 @Injectable()

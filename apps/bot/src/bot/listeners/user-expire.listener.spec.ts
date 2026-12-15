@@ -122,6 +122,7 @@ describe('UserExpireListener', () => {
 
   describe('a trial user who has never paid', () => {
     it.each([
+      ['two days before the trial ends', expiration(-48), 'trial-ends-48h-text', 'trial_ends_48h'],
       ['the day before the trial ends', expiration(-24), 'trial-ends-24h-text', 'trial_ends_24h'],
       ['when the trial ends', expired(), 'access-paused-text', 'access_paused'],
       ['a day after it ended', expiration(24), 'winback-1d-text', 'winback_1d'],
@@ -149,7 +150,6 @@ describe('UserExpireListener', () => {
     });
 
     it.each([
-      ['two days before the trial ends, on its first day', -48],
       ['two days after it ended', 48],
       ['at an offset outside the timeline', 120],
     ])('is not messaged %s', async (_when, hours) => {

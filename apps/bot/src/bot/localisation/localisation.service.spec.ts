@@ -44,6 +44,7 @@ describe('LocalisationService', () => {
   it.each(
     ['en', 'ru'].flatMap((locale) =>
       [
+        'trial-ends-48h-text',
         'trial-ends-24h-text',
         'access-paused-text',
         'winback-1d-text',
