@@ -160,6 +160,14 @@ export type UserFirstConnectedEvent = {
   userId: RemnaUserId;
 };
 
+/** A lifecycle message (onboarding, conversion nudge) the bot or email delivered to a user. */
+export type LifecycleMessageSentEvent = {
+  event: 'lifecycle_message_sent';
+  userId: RemnaUserId;
+  message_key: 'first_connect';
+  channel: 'bot';
+};
+
 export type AnalyticsEvent =
   | BotStartedEvent
   | BotErrorEvent
@@ -178,4 +186,5 @@ export type AnalyticsEvent =
   | ReferralRewardGrantedEvent
   | ExpiryReminderSentEvent
   | SubscriptionExpiredEvent
-  | UserFirstConnectedEvent;
+  | UserFirstConnectedEvent
+  | LifecycleMessageSentEvent;

@@ -157,6 +157,14 @@ expired-48-hours-ago-subscription-text =
     Jungle 🌴
 
 
+first-connect-text =
+    ✅ Подключено — Instagram, YouTube, ChatGPT и все остальное уже работает!
+
+    Бесплатный доступ действует до:
+    <blockquote>{ $formattedDate }</blockquote>
+
+    Чтобы сохранить доступ нажми <b>Оплатить</b>, когда будешь готов 🌴
+
 user-not-connected-24 =
     Ещё не подключился?
 

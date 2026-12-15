@@ -7,8 +7,8 @@ import {
   CreateYookassaSessionDto,
   PublicPromoDto,
   SavedMethodDto,
-  WelcomePromoResponse,
   TelegramStarsPaymentSucceededDto,
+  WelcomePromoResponse,
 } from '@workspace/types';
 import { AxiosInstance, AxiosResponse } from 'axios';
 
@@ -61,6 +61,17 @@ export class PaymentsService {
     const res = await this.backend.get<{ result: number[] }>(apiRoutes.payments.paidUserIds);
     if (res.status >= 400) {
       throw new Error(`Paid user lookup failed: ${res.status}`);
+    }
+    return res.data.result;
+  }
+
+  /** Whether the user has ever settled a subscription payment, i.e. is no longer a trial user. */
+  async hasEverPaid(userId: number): Promise<boolean> {
+    const res = await this.backend.get<{ result: boolean }>(apiRoutes.payments.hasEverPaid, {
+      params: { userId },
+    });
+    if (res.status >= 400) {
+      throw new Error(`Paid lookup failed: ${res.status}`);
     }
     return res.data.result;
   }
