@@ -1,5 +1,6 @@
 import * as process from 'node:process';
 import type { BotService } from '@bot/bot.service';
+import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import type { LocalisationService } from '@bot/localisation/localisation.service';
 import type { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import { toDateString } from '@bot/utils/utils';
@@ -49,15 +50,18 @@ function buildListener({
   const api = { sendMessage: vi.fn(sendMessage) };
   const analyticsClient = { track: vi.fn().mockResolvedValue(undefined) };
   const listener = new UserFirstConnectedListener(
-    { bot: { api } } as unknown as BotService,
-    { i18n: { t: vi.fn(translate) } } as unknown as LocalisationService,
-    {
-      hasEverPaid: vi.fn(forUser(hasEverPaid, true)),
-    } as unknown as PaymentsService,
-    {
-      promoFor: vi.fn(forUser(() => Promise.resolve(promo), null)),
-    } as unknown as WelcomePromoService,
     analyticsClient as unknown as AnalyticsClientService,
+    new LifecycleMessenger(
+      { bot: { api } } as unknown as BotService,
+      { i18n: { t: vi.fn(translate) } } as unknown as LocalisationService,
+      {
+        hasEverPaid: vi.fn(forUser(hasEverPaid, true)),
+      } as unknown as PaymentsService,
+      {
+        promoFor: vi.fn(forUser(() => Promise.resolve(promo), null)),
+      } as unknown as WelcomePromoService,
+      analyticsClient as unknown as AnalyticsClientService,
+    ),
   );
   return { listener, api, analyticsClient };
 }
