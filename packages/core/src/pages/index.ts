@@ -1,4 +1,5 @@
 export { default as ConnectEmailPage } from './auth/connectEmailPage/ConnectEmailPage';
+export { default as TelegramAutoConnectPage } from './auth/telegramAutoConnect/TelegramAutoConnectPage';
 export { default as CookiePolicyPage } from './legal/cookies/CookiePolicyPage';
 export { default as PreCheckoutPage } from './checkout/getSubscription/PreCheckoutPage';
 export { default as LandingPage } from './website/landing/LandingPage';

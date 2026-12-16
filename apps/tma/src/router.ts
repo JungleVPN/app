@@ -1,19 +1,19 @@
 import {
   AffiliatePage,
-  ConnectEmailPage,
   CookiePolicyPage,
   PrivacyPolicyPage,
   ProfileLayout,
   ProtectedPaymentPage,
   ProtectedProfileSubscriptionPage,
+  TelegramAutoConnectPage,
   TermsPage,
 } from '@workspace/core';
 import {
   ProtectedDevicesPage,
   ProtectedMenuPage,
+  ProtectedPlansPage,
   ProtectedPromoRedemptionsPage,
   ProtectedPromosAdminPage,
-  ProtectedPlansPage,
   ProtectedReferralsPage,
   ProtectedTransactionDetailsPage,
   ProtectedTransactionsPage,
@@ -58,10 +58,11 @@ export const router = createMemoryRouter(
       Component: TmaRootLayout,
       children: [
         {
-          // Account setup for first-time TMA users. No ProfileLayout wrapper
-          // because there is no rmnUser yet at this point.
+          // Account setup for first-time TMA users: created from the Telegram
+          // identity, with no email step. The old email form is ConnectEmailPage.
+          // No ProfileLayout wrapper because there is no rmnUser yet at this point.
           path: 'connectEmail',
-          Component: ConnectEmailPage,
+          Component: TelegramAutoConnectPage,
         },
         {
           path: 'profile',

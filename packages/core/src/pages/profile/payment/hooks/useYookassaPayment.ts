@@ -56,7 +56,9 @@ export function useYookassaPayment(plan: SubscriptionPlanDto | undefined) {
       }
     }
 
-    if (!activeUser.email) {
+    // A Telegram user is never asked for an email: the payment is tied to the
+    // account by userId, so YooKassa gets an email only when one is on file.
+    if (!activeUser.email && !tgUser) {
       throw new Error('No such email');
     }
 
@@ -72,7 +74,7 @@ export function useYookassaPayment(plan: SubscriptionPlanDto | undefined) {
           : `${window.location.origin}${paymentReturnPath}`,
         type: 'redirect',
       },
-      email: activeUser.email,
+      email: activeUser.email ?? undefined,
       planId: plan.planId,
       adClicks: getAdClicks(),
     });
