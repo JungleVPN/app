@@ -108,6 +108,13 @@ const expired = (data: Partial<UserDto> = {}): Payload => ({
   timestamp: '2026-09-07T09:30:00.000Z',
 });
 
+const connected: Partial<UserDto> = {
+  userTraffic: { firstConnectedAt: new Date('2026-09-04T10:00:00.000Z') } as UserDto['userTraffic'],
+};
+const neverConnected: Partial<UserDto> = {
+  userTraffic: { firstConnectedAt: null } as UserDto['userTraffic'],
+};
+
 const deadline = JSON.stringify({ formattedDate: toDateString(EXPIRE_AT) });
 const promoLine = `en:welcome-promo-line ${JSON.stringify({ kind: 'percentage', value: 15, code: 'WELCOME_15' })}`;
 
@@ -162,6 +169,40 @@ describe('UserExpireListener', () => {
           channel: 'bot',
         },
       ]);
+    });
+
+    it.each([
+      ['two days before the trial ends', -48],
+      ['the day before the trial ends', -24],
+    ])('is not pitched to pay %s while no device has ever connected, leaving the not-connected nudge to help', async (_when, hours) => {
+      const { listener, api, analyticsClient, zohoEmailService } = buildListener();
+
+      await listener.listenToUserExpirationEvent(
+        expiration(hours, {
+          email: 'trial@example.com',
+          userTraffic: { firstConnectedAt: null } as UserDto['userTraffic'],
+        }),
+      );
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(lifecycleSends(analyticsClient)).toEqual([]);
+    });
+
+    it.each([
+      ['two days before the trial ends', expiration(-48, connected), 'trial-ends-48h-text'],
+      ['the day before the trial ends', expiration(-24, connected), 'trial-ends-24h-text'],
+      ['when the trial ends, connected', expired(connected), 'access-paused-text'],
+      ['when the trial ends, never connected', expired(neverConnected), 'access-paused-text'],
+      ['a day after it ended, never connected', expiration(24, neverConnected), 'winback-1d-text'],
+    ])('is still told the deadline %s', async (_when, event, textKey) => {
+      const { listener, api } = buildListener();
+
+      await (event.event === 'user.expired'
+        ? listener.listenToUserExpiredEvent(event)
+        : listener.listenToUserExpirationEvent(event));
+
+      expect(sentMessage(api).text).toBe(`en:${textKey} ${deadline}\n\n${promoLine}`);
     });
 
     it.each([

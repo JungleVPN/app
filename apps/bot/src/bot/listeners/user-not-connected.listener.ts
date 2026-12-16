@@ -1,7 +1,6 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
-import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import {
   buildNotConnectedEmailHtml,
@@ -45,15 +44,12 @@ export class UserNotConnectedListener {
     readonly zohoEmailService: ZohoEmailService,
     readonly welcomePromoService: WelcomePromoService,
     readonly analyticsClient: AnalyticsClientService,
-    private readonly messenger: LifecycleMessenger,
   ) {
     this.bot = this.botService.bot;
   }
 
   @OnEvent('user.not_connected')
   async listenToUserNotConnectedEvent(payload: NotConnectedPayload) {
-    if ((await this.messenger.audienceOf(payload.data.id ?? null)) === 'trial') return;
-
     const locale =
       (payload.data.id != null ? await this.remnaService.getUserLang(payload.data.id) : null) ||
       (process.env.DEFAULT_LOCALE as LocaleId);

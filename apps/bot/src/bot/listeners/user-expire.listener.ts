@@ -19,6 +19,8 @@ type ExpiryMessage = {
   textKey: string;
   emailSubjectKey?: string;
   showPromoEnd?: boolean;
+  /** A pitch to pay before expiry, held back from a user whose device has never connected: the not-connected nudge speaks to them instead. */
+  needsConnection?: boolean;
 };
 
 /** Hours before (negative) or after (positive) expiry, as Remnawave's `meta.expiration` gives them; `expired` is the `user.expired` event itself. */
@@ -35,13 +37,16 @@ const TRIAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryOffset,
   ExpiryMessage
 >([
-  [-48, trialMessage('trial_ends_48h', 'trial-ends-48h')],
-  [-24, trialMessage('trial_ends_24h', 'trial-ends-24h')],
+  [-48, { ...trialMessage('trial_ends_48h', 'trial-ends-48h'), needsConnection: true }],
+  [-24, { ...trialMessage('trial_ends_24h', 'trial-ends-24h'), needsConnection: true }],
   ['expired', trialMessage('access_paused', 'access-paused')],
   [24, trialMessage('winback_1d', 'winback-1d')],
   [72, { ...trialMessage('winback_3d', 'winback-3d'), showPromoEnd: true }],
   [168, trialMessage('winback_7d', 'winback-7d')],
 ]);
+
+/** Only an explicit null counts: a payload without traffic data keeps today's messages. */
+const neverConnected = (user: UserDto): boolean => user.userTraffic?.firstConnectedAt === null;
 
 const RENEWAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryOffset,
@@ -61,7 +66,8 @@ const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessa
 
 /**
  * Turns Remnawave's expiry webhooks into the trial and renewal timelines. Trial users who
- * never paid hear about the deadline two days and one day before, at expiry and in three win-backs;
+ * never paid hear about the deadline two days and one day before (once a device has connected;
+ * until then the not-connected nudges help them set up), at expiry and in three win-backs;
  * payers keep their renewal reminders. An offset neither timeline lists sends nothing.
  */
 @Injectable()
@@ -94,6 +100,7 @@ export class UserExpireListener {
     const audience = await this.messenger.audienceOf(user.id ?? null);
     const message = TIMELINES[audience].get(offset);
     if (!message) return;
+    if (message.needsConnection && neverConnected(user)) return;
 
     await this.messenger.send({
       ...message,

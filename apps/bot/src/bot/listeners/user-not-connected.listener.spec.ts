@@ -57,17 +57,13 @@ const basePayload = (overrides: Record<string, unknown> = {}, expirationHours = 
   timestamp: '2026-01-01T00:00:00.000Z',
 });
 
-function messengerFor(audience: 'trial' | 'payer') {
-  return { audienceOf: vi.fn().mockResolvedValue(audience) };
-}
-
 describe('UserNotConnectedListener for a user who has never paid', () => {
   it.each([
     24, 48,
-  ])('sends neither the %sh bot message nor the email, leaving the trial deadline messages to speak', async (hours) => {
+  ])('gets the %sh setup help by bot and email, in place of the trial deadline pitch', async (hours) => {
     vi.clearAllMocks();
+    mockSendMessage.mockResolvedValueOnce({ message_id: 1 });
     const zohoEmailService = buildZohoEmailService();
-    const messenger = messengerFor('trial');
     const listener = new UserNotConnectedListener(
       buildBotService() as any,
       buildLocalService() as any,
@@ -75,15 +71,25 @@ describe('UserNotConnectedListener for a user who has never paid', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messenger as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
 
-    expect(messenger.audienceOf).toHaveBeenCalledWith(1);
-    expect(mockSendMessage).not.toHaveBeenCalled();
-    expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
-    expect(analyticsClient.track).not.toHaveBeenCalled();
+    expect(mockSendMessage).toHaveBeenCalledWith(
+      listener.bot,
+      555,
+      `user-not-connected-${hours}`,
+      expect.anything(),
+    );
+    expect(zohoEmailService.sendEmail).toHaveBeenCalledWith(
+      'user@example.com',
+      expect.any(String),
+      expect.any(String),
+    );
+    expect(analyticsClient.track.mock.calls.map(([event]) => event)).toEqual([
+      { event: 'lifecycle_message_sent', userId: 1, message_key: `not_connected_${hours}h`, channel: 'bot' },
+      { event: 'lifecycle_message_sent', userId: 1, message_key: `not_connected_${hours}h`, channel: 'email' },
+    ]);
   });
 });
 
@@ -102,7 +108,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -130,7 +135,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
@@ -153,7 +157,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ telegramId: null }, 24) as any);
@@ -171,7 +174,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({ email: null }, 24) as any);
@@ -189,7 +191,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -206,7 +207,6 @@ describe('UserNotConnectedListener', () => {
       zohoEmailService as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
-      messengerFor('payer') as any,
     );
 
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -242,7 +242,6 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
-        messengerFor('payer') as any,
       );
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
@@ -322,7 +321,6 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
-        messengerFor('payer') as any,
       );
 
       await listener.listenToUserNotConnectedEvent(
@@ -352,7 +350,6 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         welcomePromoService as any,
         analyticsClient as any,
-        messengerFor('payer') as any,
       );
       return { listener, zohoEmailService };
     };
@@ -451,7 +448,6 @@ describe('UserNotConnectedListener', () => {
         zohoEmailService as any,
         buildWelcomePromoService() as any,
         analyticsClient as any,
-        messengerFor('payer') as any,
       ),
     });
 
