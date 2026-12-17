@@ -4,10 +4,10 @@ import { ReferralMenu } from '@bot/navigation/features/referral/referral.menu';
 import { ReferralMenuService } from '@bot/navigation/features/referral/referral.service';
 import { SupportMenu } from '@bot/navigation/features/support/support.menu';
 import { Base } from '@bot/navigation/menu.base';
-import { withReferral } from '@bot/utils/utils';
 import { hears } from '@grammyjs/i18n';
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { Bot, InlineKeyboard } from 'grammy';
+import { buildConnectUrl, buildPaymentUrl } from './main.urls';
 
 @Injectable()
 export class MainKeyboardCallback extends Base {
@@ -21,23 +21,22 @@ export class MainKeyboardCallback extends Base {
   }
 
   register(bot: Bot<BotContext>) {
+    // Connect and Pay now open the Mini App straight from the main keyboard
+    // (see MainMenu). These text handlers stay for users whose chat still
+    // shows the old plain-text keyboard.
     bot.filter(hears('connect-button-label'), async (ctx) => {
-      const tmaAppUrl = process.env.TMA_APP_URL || 'https://miniapp.thejungle.pro';
-      const connectUrl = withReferral(ctx, tmaAppUrl);
       await ctx.reply(ctx.t('connect-instruction-text'), {
-        reply_markup: new InlineKeyboard().webApp(ctx.t('connect-button-label'), connectUrl).success(),
+        reply_markup: new InlineKeyboard()
+          .webApp(ctx.t('connect-button-label'), buildConnectUrl(ctx))
+          .success(),
       });
     });
 
     bot.filter(hears('pay-button-label'), async (ctx) => {
-      const tmaPaymentUrl =
-        process.env.TMA_APP_PAYMENT_URL || 'https://app.thejungle.pro/profile/payments';
-
       await ctx.reply(ctx.t('pay-instruction-text'), {
-        reply_markup: new InlineKeyboard().webApp(
-          ctx.t('pay-button-label'),
-          withReferral(ctx, tmaPaymentUrl),
-        ).success(),
+        reply_markup: new InlineKeyboard()
+          .webApp(ctx.t('pay-button-label'), buildPaymentUrl(ctx))
+          .success(),
       });
     });
 
