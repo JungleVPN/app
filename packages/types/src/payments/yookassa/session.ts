@@ -33,8 +33,11 @@ export interface CreateYookassaSessionDto
     AdClickAttribution {
   amount?: Payments.CreatePaymentRequest['amount'];
   userId: RemnaUserId | null;
-  /** Payer's email. The account is found-or-created from it server-side. */
-  email: string;
+  /**
+   * Payer's email, when the account has one. A Telegram user may never have
+   * given one: their payment is tied to the account by `userId` alone.
+   */
+  email?: string;
   /** Referring user id captured from a `?ref=` link, when present. */
   inviterId?: number;
   /** Telegram user id of the payer — stored on the DB record for admin lookups. */

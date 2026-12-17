@@ -14,7 +14,7 @@ const { phCapture, navigate, warmWhopCheckout, platform, payment, history } = vi
   platform: { type: 'web' as 'web' | 'telegram', scope: 'global' as 'global' | 'ru' },
   payment: {
     needsEmailInput: false,
-    validatePromo: vi.fn(),
+    checkPromo: vi.fn(),
     handleYookassaPayment: vi.fn(),
     handleStarsPayment: vi.fn(),
     successClose: vi.fn(),
@@ -80,7 +80,7 @@ vi.mock('../../payment/hooks/usePayment', () => ({
     isStarsPaying: false,
     starsError: null,
     successState: { isOpen: false, close: payment.successClose },
-    validatePromo: payment.validatePromo,
+    checkPromo: payment.checkPromo,
     handleYookassaPayment: payment.handleYookassaPayment,
     handleStarsPayment: payment.handleStarsPayment,
   }),
@@ -123,8 +123,14 @@ vi.mock('../PlansComponent', () => ({
     activePeriod,
     showPriceOnButton,
     handleSelectionChange,
+    onPromoPress,
+    appliedPromo,
+    promoEffect,
   }: {
     onSubmit: () => void;
+    onPromoPress?: () => void;
+    appliedPromo?: string;
+    promoEffect?: { type: string };
     onPaymentMethodChange?: (method: 'yookassa' | 'stars') => void;
     paymentMethod?: string;
     activePeriod: number;
@@ -134,6 +140,8 @@ vi.mock('../PlansComponent', () => ({
     <>
       <span>{`method:${paymentMethod ?? 'none'}`}</span>
       <span>{`selected:${activePeriod}`}</span>
+      <span>{`applied-promo:${appliedPromo ?? 'none'}`}</span>
+      <span>{`promo-effect:${promoEffect?.type ?? 'none'}`}</span>
       <span>{`priced-button:${showPriceOnButton ? 'yes' : 'no'}`}</span>
       <button type='button' onClick={() => handleSelectionChange('30')}>
         pick-30
@@ -141,6 +149,11 @@ vi.mock('../PlansComponent', () => ({
       {onPaymentMethodChange && (
         <button type='button' onClick={() => onPaymentMethodChange('stars')}>
           stars
+        </button>
+      )}
+      {onPromoPress && (
+        <button type='button' onClick={onPromoPress}>
+          have-promo
         </button>
       )}
       <button type='button' onClick={onSubmit}>
@@ -157,7 +170,7 @@ describe('PlansPage', () => {
     platform.scope = 'global';
     terms.isOpen = false;
     payment.needsEmailInput = false;
-    payment.validatePromo.mockResolvedValue(true);
+    payment.checkPromo.mockResolvedValue({ valid: true });
     payment.handleStarsPayment.mockResolvedValue(true);
     paidBefore();
   });
@@ -191,7 +204,7 @@ describe('PlansPage payment method (Telegram)', () => {
     platform.type = 'telegram';
     platform.scope = 'global';
     payment.needsEmailInput = false;
-    payment.validatePromo.mockResolvedValue(true);
+    payment.checkPromo.mockResolvedValue({ valid: true });
     payment.handleStarsPayment.mockResolvedValue(true);
     paidBefore();
   });
@@ -233,20 +246,37 @@ describe('PlansPage payment method (Telegram)', () => {
     });
   });
 
-  it('opens the promo step straight from Continue, skipping the payment page', async () => {
+  it('pays with YooKassa straight from Continue, skipping the payment page', async () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'continue' }));
 
-    expect(screen.getByRole('button', { name: 'promo-continue' })).toBeTruthy();
+    await waitFor(() =>
+      expect(payment.handleYookassaPayment).toHaveBeenCalledWith(undefined, undefined),
+    );
+    expect(screen.queryByRole('button', { name: 'promo-continue' })).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('pays with YooKassa, with the promo code, once the promo step continues', async () => {
+  it('opens the promo step from the promo button without paying', async () => {
     await renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+
+    expect(screen.getByRole('button', { name: 'promo-continue' })).toBeTruthy();
+    expect(payment.handleYookassaPayment).not.toHaveBeenCalled();
+  });
+
+  it('pays with the applied promo code once Continue is pressed', async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
     fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'promo-continue' })).toBeNull(),
+    );
+    expect(payment.handleYookassaPayment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
 
     await waitFor(() =>
       expect(payment.handleYookassaPayment).toHaveBeenCalledWith(undefined, 'PROMO'),
@@ -254,23 +284,54 @@ describe('PlansPage payment method (Telegram)', () => {
     expect(payment.handleStarsPayment).not.toHaveBeenCalled();
   });
 
-  it('does not pay with a promo code that fails validation', async () => {
-    payment.validatePromo.mockResolvedValue(false);
+  it('names the applied promo code once the promo step applies it', async () => {
     await renderPage();
+    expect(screen.getByText('applied-promo:none')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
     fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
 
-    await waitFor(() => expect(payment.validatePromo).toHaveBeenCalledWith('PROMO'));
-    expect(payment.handleYookassaPayment).not.toHaveBeenCalled();
+    expect(await screen.findByText('applied-promo:PROMO')).toBeTruthy();
   });
 
-  it('pays with Stars when Stars is picked, then leaves for the subscription page', async () => {
+  it('hands the applied promo effect to the plans, so the price can show the discount', async () => {
+    payment.checkPromo.mockResolvedValue({
+      valid: true,
+      effect: { type: 'percentage', percent: 15 },
+    });
+    await renderPage();
+    expect(screen.getByText('promo-effect:none')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+
+    expect(await screen.findByText('promo-effect:percentage')).toBeTruthy();
+  });
+
+  it('does not apply a promo code that fails validation', async () => {
+    payment.checkPromo.mockResolvedValue({ valid: false });
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await waitFor(() => expect(payment.checkPromo).toHaveBeenCalledWith('PROMO'));
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
+
+    await waitFor(() =>
+      expect(payment.handleYookassaPayment).toHaveBeenCalledWith(undefined, undefined),
+    );
+  });
+
+  it('pays with Stars and the applied promo when Stars is picked, then leaves for the subscription page', async () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'stars' }));
-    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
     fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'promo-continue' })).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/subscription'));
     expect(payment.handleStarsPayment).toHaveBeenCalledWith('PROMO');
@@ -283,10 +344,16 @@ describe('PlansPage payment method (Telegram)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'stars' }));
     fireEvent.click(screen.getByRole('button', { name: 'continue' }));
-    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
 
     await waitFor(() => expect(payment.handleStarsPayment).toHaveBeenCalled());
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('offers no promo button when the payment page takes over', async () => {
+    payment.needsEmailInput = true;
+    await renderPage();
+
+    expect(screen.queryByRole('button', { name: 'have-promo' })).toBeNull();
   });
 
   it('still goes to the payment page when an email must be given first', async () => {

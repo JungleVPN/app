@@ -260,6 +260,29 @@ describe('POST /users/connect/email from the mini app', () => {
     expect(panel.account(2)?.email).toBe('new@example.com');
   });
 
+  it('creates an account without an email the first time a Telegram user opens the mini app', async () => {
+    const panel = createPanel([]);
+
+    const outcome = await connectEmail(panel, { email: '', telegramId: ATTACKER_TG });
+
+    expect(outcome).toEqual({
+      status: 200,
+      body: { id: 1, email: null, telegramId: ATTACKER_TG },
+    });
+  });
+
+  it('returns the Telegram user’s existing account instead of creating a second one', async () => {
+    const panel = createPanel([{ id: 2, email: null, telegramId: ATTACKER_TG }]);
+
+    const outcome = await connectEmail(panel, { email: '', telegramId: ATTACKER_TG });
+
+    expect(outcome).toEqual({
+      status: 200,
+      body: { id: 2, email: null, telegramId: ATTACKER_TG },
+    });
+    expect(panel.account(3)).toBeUndefined();
+  });
+
   it('creates an account when neither the email nor the Telegram id is known', async () => {
     const panel = createPanel([]);
 

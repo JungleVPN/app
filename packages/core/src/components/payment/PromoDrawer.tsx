@@ -12,6 +12,8 @@ interface Props {
   onClose: () => void;
   /** Continue the payment flow with the entered promo code (empty string when none). */
   onContinue: (promoCode: string) => void | Promise<void>;
+  /** Label of the drawer's button; defaults to "Continue to payment". */
+  continueLabel?: string;
 }
 
 /**
@@ -19,7 +21,7 @@ interface Props {
  * state only — payment processing stays in the page's payment hooks; this drawer
  * just hands the trimmed code to `onContinue`.
  */
-export function PromoDrawer({ isOpen, isPending, onClose, onContinue }: Props) {
+export function PromoDrawer({ isOpen, isPending, onClose, onContinue, continueLabel }: Props) {
   const { t } = useTranslation();
   const [promoCode, setPromoCode] = useState('');
   const promoStickerUrl = getTelegramStickerUrl(coreEnv.promoCodeStickerFileId);
@@ -59,7 +61,7 @@ export function PromoDrawer({ isOpen, isPending, onClose, onContinue }: Props) {
           </Drawer.Body>
           <Drawer.Footer>
             <Button fullWidth isPending={isPending} onPress={() => onContinue(promoCode.trim())}>
-              {t('payment.promo.continue')}
+              {continueLabel ?? t('payment.promo.continue')}
             </Button>
           </Drawer.Footer>
         </Drawer.Dialog>

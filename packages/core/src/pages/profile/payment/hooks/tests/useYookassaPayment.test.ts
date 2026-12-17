@@ -16,6 +16,7 @@ const {
   rememberPendingPurchase,
   trackCheckoutStarted,
   platform,
+  auth,
 } = vi.hoisted(() => ({
   createSession: vi.fn(),
   openLink: vi.fn(),
@@ -23,6 +24,10 @@ const {
   rememberPendingPurchase: vi.fn(),
   trackCheckoutStarted: vi.fn(),
   platform: { platformType: 'web', clientPlatform: 'web' },
+  auth: {
+    rmnUser: { id: 42, email: 'account@test.com' as string | null, status: 'ACTIVE' },
+    tgUser: null as { id: number } | null,
+  },
 }));
 
 vi.mock('@tma.js/sdk-react', () => ({ openLink }));
@@ -42,10 +47,7 @@ vi.mock('../../../../../runtime', () => ({
   }),
 }));
 vi.mock('../../../../../stores', () => ({
-  useAuthStoreInfo: () => ({
-    rmnUser: { id: 42, email: 'account@test.com', status: 'ACTIVE' },
-    tgUser: null,
-  }),
+  useAuthStoreInfo: () => auth,
   useAuthStoreActions: () => ({ setRmnUser: vi.fn() }),
   usePlatformStore: () => platform,
   useSavedMethodsStoreActions: () => ({ setYookassaMethods: vi.fn() }),
@@ -79,6 +81,8 @@ describe('useYookassaPayment', () => {
     vi.clearAllMocks();
     platform.platformType = 'web';
     platform.clientPlatform = 'web';
+    auth.rmnUser = { id: 42, email: 'account@test.com', status: 'ACTIVE' };
+    auth.tgUser = null;
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: { origin: 'https://ru.jungle.test', href: '' },
@@ -153,5 +157,28 @@ describe('useYookassaPayment', () => {
     await act(() => result.current.handleYookassaPayment());
 
     expect(trackCheckoutStarted).toHaveBeenCalledWith({ paymentProvider: 'yookassa', days: 90 });
+  });
+
+  it('lets a Telegram user whose account has no email pay without giving one', async () => {
+    platform.platformType = 'telegram';
+    auth.rmnUser = { id: 42, email: null, status: 'ACTIVE' };
+    auth.tgUser = { id: 777 };
+    const { result } = renderHook(() => useYookassaPayment(plan));
+
+    await act(() => result.current.handleYookassaPayment());
+
+    expect(createSession).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 42, telegramId: 777, email: undefined }),
+    );
+    expect(window.location.href).toBe('https://yookassa/pay-1');
+  });
+
+  it('still needs an email from a web payer whose account has none', async () => {
+    auth.rmnUser = { id: 42, email: null, status: 'ACTIVE' };
+    const { result } = renderHook(() => useYookassaPayment(plan));
+
+    await expect(result.current.handleYookassaPayment()).rejects.toThrow('No such email');
+
+    expect(createSession).not.toHaveBeenCalled();
   });
 });
