@@ -39,7 +39,10 @@ export function PromoDrawer({ isOpen, isPending, onClose, onContinue, continueLa
       onOpenChange={(open) => !open && handleClose()}
     >
       <Drawer.Content placement='bottom'>
-        <Drawer.Dialog style={{ maxWidth: '425px', margin: '0 auto' }}>
+        <Drawer.Dialog
+          style={{ maxWidth: '425px', margin: '0 auto' }}
+          className={'bg-surface-secondary rounded-4xl'}
+        >
           <Drawer.Handle />
           <Drawer.CloseTrigger />
           <Drawer.Header className='flex flex-col items-center gap-3 pt-2'>
@@ -51,16 +54,21 @@ export function PromoDrawer({ isOpen, isPending, onClose, onContinue, continueLa
             <TextField className='w-full' variant='secondary' name='promoCode'>
               <Input
                 autoCapitalize='characters'
-                className='w-full'
+                className='w-full rounded-4xl'
                 placeholder={t('payment.promo.placeholder')}
                 value={promoCode}
-                variant='secondary'
+                variant='primary'
                 onChange={(e) => setPromoCode(e.target.value)}
               />
             </TextField>
           </Drawer.Body>
           <Drawer.Footer>
-            <Button fullWidth isPending={isPending} onPress={() => onContinue(promoCode.trim())}>
+            <Button
+              fullWidth
+              className={'min-h-12 uppercase'}
+              isPending={isPending}
+              onPress={() => onContinue(promoCode.trim())}
+            >
               {continueLabel ?? t('payment.promo.continue')}
             </Button>
           </Drawer.Footer>
