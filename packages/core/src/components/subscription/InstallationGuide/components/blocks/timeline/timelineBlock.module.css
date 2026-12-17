@@ -24,3 +24,11 @@
   width: 18px;
   height: 18px;
 }
+
+.bulletNumber {
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}

@@ -1,28 +1,23 @@
-import { Surface } from '@heroui/react';
-import { Paragraph } from '../../../../../../ui/Paragraph';
-import { getColorGradientSolid } from '../../../../../../utils';
-import { ThemeIconComponent } from '../../../../../common/ThemeIcon/ThemeIcon';
+import { Button, Surface } from '@heroui/react';
+import { Paragraph } from '../../../../../../ui';
 import { BlockButtons } from '../../BlockButton/BlockButtons';
 import type { IBlockRendererProps } from '../rendererBlock.interface';
 import classes from './timelineBlock.module.css';
 
-export const TimelineBlockRenderer = ({ blocks, getIconFromLibrary }: IBlockRendererProps) => {
+export const TimelineBlockRenderer = ({ blocks }: IBlockRendererProps) => {
   return (
     <Surface className={`z-[3] ${classes.timelineRoot}`} variant='transparent'>
       <div className='flex flex-col'>
         {blocks.map((block, index) => {
-          const gradientStyle = getColorGradientSolid(block.svgIconColor);
           const isLast = index === blocks.length - 1;
 
           return (
             <div key={index} className={`relative flex gap-3 ${classes.timelineItem}`}>
               <div className='flex flex-col items-center'>
                 <div className={classes.timelineItemBullet}>
-                  <ThemeIconComponent
-                    getIconFromLibrary={getIconFromLibrary}
-                    gradientStyle={gradientStyle}
-                    svgIconKey={block.svgIconKey}
-                  />
+                  <Button isIconOnly className='size-9 shrink-0 rounded-full' variant='primary'>
+                    <span className={classes.bulletNumber}>{index + 1}</span>
+                  </Button>
                 </div>
                 {!isLast ? (
                   <div
@@ -33,16 +28,8 @@ export const TimelineBlockRenderer = ({ blocks, getIconFromLibrary }: IBlockRend
                 ) : null}
               </div>
               <div className='min-w-0 flex-1 pb-4'>
-                <Paragraph
-                  dangerouslySetInnerHTML={{
-                    __html: block.title,
-                  }}
-                />
-                <Paragraph
-                  dangerouslySetInnerHTML={{
-                    __html: block.description,
-                  }}
-                />
+                <Paragraph className={'font-bold text-sm mb-2'}>{block.title}</Paragraph>
+                <Paragraph className={'text-muted'}>{block.description}</Paragraph>
                 <div className='mt-2'>
                   <BlockButtons buttons={block.buttons} variant='light' />
                 </div>
