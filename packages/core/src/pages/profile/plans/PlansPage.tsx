@@ -1,5 +1,7 @@
 import { useOverlayState } from '@heroui/react';
+import type { PromoEffect } from '@workspace/types';
 import { Key, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Loading, PromoDrawer, StarsPaymentSuccessDrawer } from '../../../components';
 import { useNavigation, usePlans, useStarsPlans } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
@@ -15,6 +17,7 @@ const FIRST_PURCHASE_DEFAULT_DAYS = 30;
 const RETURNING_DEFAULT_DAYS = 365;
 
 export default function PlansPage() {
+  const { t } = useTranslation();
   const navigate = useNavigation();
   const { profilePaymentPath, profileSubscriptionPath } = useAppRoutes();
   const regularPlans = usePlans();
@@ -27,6 +30,9 @@ export default function PlansPage() {
   const isFirstPurchase = firstPurchase === true;
   const defaultPeriod = isFirstPurchase ? FIRST_PURCHASE_DEFAULT_DAYS : RETURNING_DEFAULT_DAYS;
   const [pickedPeriod, setPickedPeriod] = useState<number | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<
+    { code: string; effect?: PromoEffect } | undefined
+  >(undefined);
   const selectedPeriod = pickedPeriod ?? defaultPeriod;
 
   const { hasActiveMethod, isLoading } = useSavedPayment();
@@ -42,13 +48,13 @@ export default function PlansPage() {
     isStarsPaying,
     starsError,
     successState,
-    validatePromo,
+    checkPromo,
     handleYookassaPayment,
     handleStarsPayment,
   } = usePayment(selectedPlan);
 
-  // YooKassa and Stars pay straight from here, promo drawer first. A Telegram
-  // user with no email on file still needs the payment page to give one.
+  // YooKassa and Stars pay straight from here, with any promo applied in the
+  // promo drawer. A user with no email on file still needs the payment page.
   const paysFromPlansPage =
     (platformType === 'telegram' || currentScope() === 'ru') && !needsEmailInput;
 
@@ -84,13 +90,16 @@ export default function PlansPage() {
     phCapture('payment_method_selected', { payment_method: method });
   };
 
-  const handlePromoContinue = async (promoCode: string) => {
-    if (promoCode && !(await validatePromo(promoCode))) return;
-    const code = promoCode || undefined;
+  const handlePromoApply = async (promoCode: string) => {
+    const check = await checkPromo(promoCode);
+    if (!check.valid) return;
+    setAppliedPromo(promoCode ? { code: promoCode, effect: check.effect } : undefined);
+    promoDrawer.close();
+  };
 
+  const payFromPlansPage = async () => {
     if (paymentMethod === 'stars') {
-      const paid = await handleStarsPayment(code);
-      promoDrawer.close();
+      const paid = await handleStarsPayment(appliedPromo?.code);
       if (paid) {
         successState.close();
         navigate(profileSubscriptionPath);
@@ -98,8 +107,7 @@ export default function PlansPage() {
       return;
     }
 
-    await handleYookassaPayment(undefined, code);
-    promoDrawer.close();
+    await handleYookassaPayment(undefined, appliedPromo?.code);
   };
 
   const handleSubmit = () => {
@@ -115,7 +123,7 @@ export default function PlansPage() {
       canPayWithStars ? { ...selection, payment_method: paymentMethod } : selection,
     );
     if (paysFromPlansPage) {
-      promoDrawer.open();
+      void payFromPlansPage();
       return;
     }
     navigate(`${profilePaymentPath}/${plan.planId}`);
@@ -131,6 +139,10 @@ export default function PlansPage() {
         error={starsError}
         activePeriod={selectedPeriod}
         showPriceOnButton={isFirstPurchase}
+        isPaying={isPaying || isStarsPaying}
+        onPromoPress={paysFromPlansPage ? promoDrawer.open : undefined}
+        appliedPromo={appliedPromo?.code}
+        promoEffect={appliedPromo?.effect}
         paymentMethod={canPayWithStars ? paymentMethod : undefined}
         onPaymentMethodChange={canPayWithStars ? handlePaymentMethodChange : undefined}
         onSubmit={handleSubmit}
@@ -140,7 +152,8 @@ export default function PlansPage() {
         isOpen={promoDrawer.isOpen}
         isPending={isPaying || isStarsPaying}
         onClose={promoDrawer.close}
-        onContinue={handlePromoContinue}
+        onContinue={handlePromoApply}
+        continueLabel={t('plans.applyPromo')}
       />
       <StarsPaymentSuccessDrawer
         isOpen={successState.isOpen}

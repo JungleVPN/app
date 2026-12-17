@@ -20,12 +20,13 @@ export function usePayment(plan: SubscriptionPlanDto | undefined) {
   const yookassa = useYookassaPayment(plan);
   const stripe = useStripePayment(plan);
   const stars = useTelegramStarsPayment(plan);
-  const { validatePromo } = usePromoValidation();
+  const { validatePromo, checkPromo } = usePromoValidation();
 
   return {
     supportUrl,
     needsEmailInput,
     validatePromo,
+    checkPromo,
     ...yookassa,
     ...stripe,
     ...stars,
