@@ -59,7 +59,7 @@ const basePayload = (overrides: Record<string, unknown> = {}, expirationHours = 
 
 describe('UserNotConnectedListener for a user who has never paid', () => {
   it.each([
-    24, 48,
+    1, 24,
   ])('gets the %sh setup help by bot and email, in place of the trial deadline pitch', async (hours) => {
     vi.clearAllMocks();
     mockSendMessage.mockResolvedValueOnce({ message_id: 1 });
@@ -78,7 +78,7 @@ describe('UserNotConnectedListener for a user who has never paid', () => {
     expect(mockSendMessage).toHaveBeenCalledWith(
       listener.bot,
       555,
-      `user-not-connected-${hours}`,
+      `user-not-connected-${hours}h`,
       expect.anything(),
     );
     expect(zohoEmailService.sendEmail).toHaveBeenCalledWith(
@@ -87,8 +87,18 @@ describe('UserNotConnectedListener for a user who has never paid', () => {
       expect.any(String),
     );
     expect(analyticsClient.track.mock.calls.map(([event]) => event)).toEqual([
-      { event: 'lifecycle_message_sent', userId: 1, message_key: `not_connected_${hours}h`, channel: 'bot' },
-      { event: 'lifecycle_message_sent', userId: 1, message_key: `not_connected_${hours}h`, channel: 'email' },
+      {
+        event: 'lifecycle_message_sent',
+        userId: 1,
+        message_key: `not_connected_${hours}h`,
+        channel: 'bot',
+      },
+      {
+        event: 'lifecycle_message_sent',
+        userId: 1,
+        message_key: `not_connected_${hours}h`,
+        channel: 'email',
+      },
     ]);
   });
 });
@@ -98,54 +108,64 @@ describe('UserNotConnectedListener', () => {
     vi.clearAllMocks();
   });
 
-  it('sends the 24h bot message and email when just under the 48h threshold', async () => {
-    const localService = buildLocalService();
-    const zohoEmailService = buildZohoEmailService();
+  it.each([
+    ['an hour after signup', 1, 'user-not-connected-1h'],
+    ['just before a day has passed', 23, 'user-not-connected-1h'],
+    ['a day after signup', 24, 'user-not-connected-24h'],
+    ['a day after signup, under the old 48h setting', 48, 'user-not-connected-24h'],
+    ['with no hours in the payload', null, 'user-not-connected-1h'],
+  ])('sends the matching setup help %s', async (_when, hours, textKey) => {
     const listener = new UserNotConnectedListener(
       buildBotService() as any,
-      localService as any,
+      buildLocalService() as any,
       buildRemnaService() as any,
-      zohoEmailService as any,
+      buildZohoEmailService() as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
     );
 
-    await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
+    await listener.listenToUserNotConnectedEvent(basePayload({}, hours as any) as any);
 
-    expect(mockSendMessage).toHaveBeenCalledWith(
-      listener.bot,
-      555,
-      'user-not-connected-24',
-      expect.anything(),
-    );
-    expect(zohoEmailService.sendEmail).toHaveBeenCalledWith(
-      'user@example.com',
-      expect.any(String),
-      expect.any(String),
-    );
+    expect(mockSendMessage).toHaveBeenCalledWith(listener.bot, 555, textKey, expect.anything());
   });
 
-  it('sends the 48h bot message and email once the threshold is reached', async () => {
-    const localService = buildLocalService();
-    const zohoEmailService = buildZohoEmailService();
+  it('offers Connect and a link to Support under the setup help', async () => {
+    process.env.SUPPORT_TG_URL = 'https://t.me/support_example_bot';
+    process.env.TMA_APP_URL = 'https://app.example';
     const listener = new UserNotConnectedListener(
       buildBotService() as any,
-      localService as any,
+      buildLocalService() as any,
       buildRemnaService() as any,
-      zohoEmailService as any,
+      buildZohoEmailService() as any,
       buildWelcomePromoService() as any,
       analyticsClient as any,
     );
 
-    await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
+    await listener.listenToUserNotConnectedEvent(basePayload({}, 1) as any);
 
-    expect(mockSendMessage).toHaveBeenCalledWith(
-      listener.bot,
-      555,
-      'user-not-connected-48',
-      expect.anything(),
+    expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toEqual([
+      [{ text: 'connect-button-label', web_app: { url: 'https://app.example' }, style: 'success' }],
+      [{ text: 'support-button-label', url: 'https://t.me/support_example_bot' }],
+    ]);
+    delete process.env.SUPPORT_TG_URL;
+    delete process.env.TMA_APP_URL;
+  });
+
+  it('links Support to the default support bot when none is configured', async () => {
+    const listener = new UserNotConnectedListener(
+      buildBotService() as any,
+      buildLocalService() as any,
+      buildRemnaService() as any,
+      buildZohoEmailService() as any,
+      buildWelcomePromoService() as any,
+      analyticsClient as any,
     );
-    expect(zohoEmailService.sendEmail).toHaveBeenCalled();
+
+    await listener.listenToUserNotConnectedEvent(basePayload({}, 1) as any);
+
+    expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard[1]).toEqual([
+      { text: 'support-button-label', url: 'https://t.me/JungleVPN_support_bot' },
+    ]);
   });
 
   it('skips bot notifications when telegramId is missing', async () => {
@@ -198,7 +218,7 @@ describe('UserNotConnectedListener', () => {
     expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
   });
 
-  it('writes the 24h and 48h emails in different subjects with a common meaning', async () => {
+  it('writes the 1h and 24h emails under different subjects', async () => {
     const zohoEmailService = buildZohoEmailService();
     const listener = new UserNotConnectedListener(
       buildBotService() as any,
@@ -209,14 +229,14 @@ describe('UserNotConnectedListener', () => {
       analyticsClient as any,
     );
 
+    await listener.listenToUserNotConnectedEvent(basePayload({}, 1) as any);
+    const [, subject1] = zohoEmailService.sendEmail.mock.calls[0];
+
+    zohoEmailService.sendEmail.mockClear();
     await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
     const [, subject24] = zohoEmailService.sendEmail.mock.calls[0];
 
-    zohoEmailService.sendEmail.mockClear();
-    await listener.listenToUserNotConnectedEvent(basePayload({}, 48) as any);
-    const [, subject48] = zohoEmailService.sendEmail.mock.calls[0];
-
-    expect(subject24).not.toEqual(subject48);
+    expect(subject1).not.toEqual(subject24);
   });
 
   describe("email site URL from the user's scope", () => {
@@ -355,7 +375,7 @@ describe('UserNotConnectedListener', () => {
     };
 
     it.each([
-      24, 48,
+      1, 24,
     ])('appends the promo found for the user to the %sh bot message', async (hours) => {
       const welcomePromoService = buildWelcomePromoService(WELCOME_PROMO);
       const { listener } = buildListener(welcomePromoService);
@@ -366,21 +386,21 @@ describe('UserNotConnectedListener', () => {
       expect(mockSendMessage).toHaveBeenCalledWith(
         listener.bot,
         555,
-        `user-not-connected-${hours}\n\nwelcome-promo-line:WELCOME_15:percentage:15`,
+        `user-not-connected-${hours}h\n\nwelcome-promo-line:WELCOME_15:percentage:15`,
         expect.anything(),
       );
     });
 
     it.each([
-      24, 48,
+      1, 24,
     ])('adds a button that copies the promo code to the %sh bot message', async (hours) => {
       const { listener } = buildListener(buildWelcomePromoService(WELCOME_PROMO));
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, hours) as any);
 
       const keyboard = mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard;
-      expect(keyboard).toHaveLength(2);
-      expect(keyboard[1]).toEqual([
+      expect(keyboard).toHaveLength(3);
+      expect(keyboard[2]).toEqual([
         { text: 'copy-promo-button-label', copy_text: { text: 'WELCOME_15' } },
       ]);
     });
@@ -390,7 +410,7 @@ describe('UserNotConnectedListener', () => {
 
       await listener.listenToUserNotConnectedEvent(basePayload({}, 24) as any);
 
-      expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toHaveLength(1);
+      expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toHaveLength(2);
     });
 
     it('puts the promo code from the database in the email', async () => {
@@ -410,7 +430,7 @@ describe('UserNotConnectedListener', () => {
       expect(mockSendMessage).toHaveBeenCalledWith(
         listener.bot,
         555,
-        'user-not-connected-24',
+        'user-not-connected-24h',
         expect.anything(),
       );
       const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
@@ -429,7 +449,7 @@ describe('UserNotConnectedListener', () => {
       expect(mockSendMessage).toHaveBeenCalledWith(
         listener.bot,
         555,
-        'user-not-connected-24',
+        'user-not-connected-24h',
         expect.anything(),
       );
       expect(zohoEmailService.sendEmail).toHaveBeenCalled();
@@ -454,8 +474,8 @@ describe('UserNotConnectedListener', () => {
     const lifecycleSends = () => analyticsClient.track.mock.calls.map(([event]) => event);
 
     it.each([
+      [1, 'not_connected_1h'],
       [24, 'not_connected_24h'],
-      [48, 'not_connected_48h'],
     ])('tracks the %sh bot message and email once each is delivered', async (hours, messageKey) => {
       mockSendMessage.mockResolvedValueOnce(DELIVERED);
       const { listener } = buildListener();

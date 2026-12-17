@@ -20,6 +20,9 @@ import { AnalyticsClientService } from '../../analytics/analytics-client.service
 /** Who a lifecycle message speaks to: a trial user is pitched, a payer is reminded to renew. */
 export type LifecycleAudience = 'trial' | 'payer';
 
+/** What the message's one button asks for: paying, or, before any device has connected, connecting. */
+export type LifecycleAction = 'pay' | 'connect';
+
 export type LifecycleMessage = {
   userId: number | null;
   telegramId: number | null;
@@ -31,24 +34,39 @@ export type LifecycleMessage = {
   emailSubjectKey?: string;
   deadline: string | Date;
   offerPromo: boolean;
-  showPromoEnd?: boolean;
+  /** Pay when left out. */
+  primaryAction?: LifecycleAction;
 };
 
 const DEFAULT_PAYMENT_URL = 'https://app.thejungle.pro/profile/payments';
-const PROFILE_SUBSCRIPTION_PATH = '/profile/subscription';
+const DEFAULT_APP_URL = 'https://app.thejungle.pro';
+const SITE_PATH: Record<LifecycleAction, string> = {
+  pay: '/profile/subscription',
+  connect: '',
+};
+const BUTTON_LABEL_KEY: Record<LifecycleAction, string> = {
+  pay: 'pay-button-label',
+  connect: 'connect-button-label',
+};
 
 /** The storefront the user signed up on; global when their scope cannot be read. */
-const siteUrlFor = (scope: UserScope | null): string => {
+const siteUrlFor = (scope: UserScope | null, action: LifecycleAction): string => {
   const host = scopeHost(scope ?? 'global', {
     ru: process.env.PUBLIC_DOMAIN_RU,
     global: process.env.PUBLIC_DOMAIN_GLOBAL,
   });
-  return `${host ? `https://${host}` : process.env.PUBLIC_WEB_APP_URL || 'https://thejungle.pro'}${PROFILE_SUBSCRIPTION_PATH}`;
+  return `${host ? `https://${host}` : process.env.PUBLIC_WEB_APP_URL || 'https://thejungle.pro'}${SITE_PATH[action]}`;
 };
+
+const telegramAppUrlFor = (action: LifecycleAction): string =>
+  action === 'connect'
+    ? process.env.TMA_APP_URL || DEFAULT_APP_URL
+    : process.env.TMA_APP_PAYMENT_URL || DEFAULT_PAYMENT_URL;
 
 /**
  * Sends the messages that walk a user from trial to payment: each one names the deadline,
- * carries a Pay button and, for trial users, the welcome promo with a button that copies it.
+ * carries one button (Pay, or Connect for a trial user whose device never connected) and,
+ * for trial users, the welcome promo with a button that copies it and the date it stops working.
  * A message counts as sent, and is tracked as `lifecycle_message_sent`, only once Telegram
  * has accepted it.
  */
@@ -100,7 +118,7 @@ export class LifecycleMessenger {
         promo,
         translate: t,
       }),
-      promo: message.showPromoEnd ? promo : null,
+      promo,
       translate: t,
     });
 
@@ -111,7 +129,7 @@ export class LifecycleMessenger {
         to: message.email,
         subject: t(message.emailSubjectKey),
         text,
-        payLabel: t('pay-button-label'),
+        ctaLabel: t(BUTTON_LABEL_KEY[message.primaryAction ?? 'pay']),
       });
     }
   }
@@ -128,12 +146,12 @@ export class LifecycleMessenger {
     label: string;
   }): Promise<void> {
     if (message.telegramId == null) return;
-    const t = (key: string) => this.localService.i18n.t(message.locale, key);
+    const action = message.primaryAction ?? 'pay';
     const keyboard = InlineKeyboard.from([
       [
         {
-          text: t('pay-button-label'),
-          web_app: { url: process.env.TMA_APP_PAYMENT_URL || DEFAULT_PAYMENT_URL },
+          text: this.localService.i18n.t(message.locale, BUTTON_LABEL_KEY[action]),
+          web_app: { url: telegramAppUrlFor(action) },
           style: 'success',
         },
       ],
@@ -158,13 +176,13 @@ export class LifecycleMessenger {
     to,
     subject,
     text,
-    payLabel,
+    ctaLabel,
   }: {
     message: LifecycleMessage;
     to: string;
     subject: string;
     text: string;
-    payLabel: string;
+    ctaLabel: string;
   }): Promise<void> {
     if (!this.zohoEmailService.hasCredentials || message.userId == null) return;
 
@@ -172,8 +190,11 @@ export class LifecycleMessenger {
       locale: toNotConnectedEmailLocale(message.locale) ?? 'en',
       headline: subject,
       bodyCopy: text.replaceAll('\n', '<br>'),
-      ctaLabel: payLabel,
-      ctaUrl: siteUrlFor(await this.remnaService.getUserScope(message.userId)),
+      ctaLabel,
+      ctaUrl: siteUrlFor(
+        await this.remnaService.getUserScope(message.userId),
+        message.primaryAction ?? 'pay',
+      ),
       supportUrl: `mailto:${process.env.SUPPORT_EMAIL}`,
     });
 

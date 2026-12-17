@@ -18,8 +18,7 @@ type ExpiryMessage = {
   messageKey: LifecycleMessageKey;
   textKey: string;
   emailSubjectKey?: string;
-  showPromoEnd?: boolean;
-  /** A pitch to pay before expiry, held back from a user whose device has never connected: the not-connected nudge speaks to them instead. */
+  /** A pitch to pay, held back from a user whose device has never connected: the not-connected nudge speaks to them that day instead. */
   needsConnection?: boolean;
 };
 
@@ -38,11 +37,9 @@ const TRIAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryMessage
 >([
   [-48, { ...trialMessage('trial_ends_48h', 'trial-ends-48h'), needsConnection: true }],
-  [-24, { ...trialMessage('trial_ends_24h', 'trial-ends-24h'), needsConnection: true }],
   ['expired', trialMessage('access_paused', 'access-paused')],
   [24, trialMessage('winback_1d', 'winback-1d')],
-  [72, { ...trialMessage('winback_3d', 'winback-3d'), showPromoEnd: true }],
-  [168, trialMessage('winback_7d', 'winback-7d')],
+  [72, trialMessage('winback_3d', 'winback-3d')],
 ]);
 
 /** Only an explicit null counts: a payload without traffic data keeps today's messages. */
@@ -52,11 +49,8 @@ const RENEWAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   ExpiryOffset,
   ExpiryMessage
 >([
-  [-48, { messageKey: 'renewal_48h', textKey: 'expires-in-48-hours-subscription-text' }],
-  [-24, { messageKey: 'renewal_24h', textKey: 'expires-in-24-hours-subscription-text' }],
   ['expired', { messageKey: 'renewal_expired', textKey: 'expired-subscription-text' }],
   [24, { messageKey: 'renewal_expired_1d', textKey: 'expired-24-hours-ago-subscription-text' }],
-  [48, { messageKey: 'renewal_expired_2d', textKey: 'expired-48-hours-ago-subscription-text' }],
 ]);
 
 const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessage>> = {
@@ -65,10 +59,15 @@ const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessa
 };
 
 /**
- * Turns Remnawave's expiry webhooks into the trial and renewal timelines. Trial users who
- * never paid hear about the deadline two days and one day before (once a device has connected;
- * until then the not-connected nudges help them set up), at expiry and in three win-backs;
- * payers keep their renewal reminders. An offset neither timeline lists sends nothing.
+ * Turns Remnawave's expiry webhooks into the trial and renewal timelines, for the panel's
+ * EXPIRATION_NOTIFICATIONS of [-48, -24, 24, 72]. Of the hours before expiry only -48 reaches
+ * the bot, and only when payments finds no saved card; -24 comes through payments as
+ * `notify.payment.no_active_method` and is answered by PaymentStatusListener.
+ *
+ * A trial user who never paid hears two days before (only once a device has connected: until
+ * then the not-connected nudge speaks to them that day), at expiry, and a day and three days
+ * after. A payer hears at expiry and a day after; their two-days-before reminder is the
+ * payments email. An offset neither timeline lists sends nothing.
  */
 @Injectable()
 export class UserExpireListener {

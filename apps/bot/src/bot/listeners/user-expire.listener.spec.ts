@@ -145,11 +145,9 @@ describe('UserExpireListener', () => {
   describe('a trial user who has never paid', () => {
     it.each([
       ['two days before the trial ends', expiration(-48), 'trial-ends-48h-text', 'trial_ends_48h'],
-      ['the day before the trial ends', expiration(-24), 'trial-ends-24h-text', 'trial_ends_24h'],
       ['when the trial ends', expired(), 'access-paused-text', 'access_paused'],
       ['a day after it ended', expiration(24), 'winback-1d-text', 'winback_1d'],
       ['three days after it ended', expiration(72), 'winback-3d-text', 'winback_3d'],
-      ['a week after it ended', expiration(168), 'winback-7d-text', 'winback_7d'],
     ])('is told the deadline %s, with the welcome promo and one tap to pay', async (_when, event, textKey, messageKey) => {
       const { listener, api, analyticsClient } = buildListener();
 
@@ -171,14 +169,11 @@ describe('UserExpireListener', () => {
       ]);
     });
 
-    it.each([
-      ['two days before the trial ends', -48],
-      ['the day before the trial ends', -24],
-    ])('is not pitched to pay %s while no device has ever connected, leaving the not-connected nudge to help', async (_when, hours) => {
+    it('is not pitched to pay two days before the trial ends while no device has ever connected, leaving the not-connected nudge to help', async () => {
       const { listener, api, analyticsClient, zohoEmailService } = buildListener();
 
       await listener.listenToUserExpirationEvent(
-        expiration(hours, {
+        expiration(-48, {
           email: 'trial@example.com',
           userTraffic: { firstConnectedAt: null } as UserDto['userTraffic'],
         }),
@@ -191,7 +186,6 @@ describe('UserExpireListener', () => {
 
     it.each([
       ['two days before the trial ends', expiration(-48, connected), 'trial-ends-48h-text'],
-      ['the day before the trial ends', expiration(-24, connected), 'trial-ends-24h-text'],
       ['when the trial ends, connected', expired(connected), 'access-paused-text'],
       ['when the trial ends, never connected', expired(neverConnected), 'access-paused-text'],
       ['a day after it ended, never connected', expiration(24, neverConnected), 'winback-1d-text'],
@@ -206,7 +200,9 @@ describe('UserExpireListener', () => {
     });
 
     it.each([
+      ['the day before the trial ends, which payments announces', -24],
       ['two days after it ended', 48],
+      ['a week after it ended', 168],
       ['at an offset outside the timeline', 120],
     ])('is not messaged %s', async (_when, hours) => {
       const { listener, api, analyticsClient } = buildListener();
@@ -235,21 +231,12 @@ describe('UserExpireListener', () => {
       expect(keyboard).toEqual([PAY_ROW]);
     });
 
-    it('is told when the promo stops working in the three-day win-back, if it has an end', async () => {
-      const endsAt = new Date('2026-09-14T00:00:00.000Z');
-      const { listener, api } = buildListener({ promo: { ...WELCOME_PROMO, endsAt } });
-
-      await listener.listenToUserExpirationEvent(expiration(72));
-
-      expect(sentMessage(api).text).toBe(
-        `en:winback-3d-text ${deadline}\n\n${promoLine}\n\nen:promo-ends-line ${JSON.stringify({ endsAt: toDateString(endsAt) })}`,
-      );
-    });
-
     it.each([
+      ['two days before the trial ends', expiration(-48, connected), 'trial-ends-48h-text'],
       ['when the trial ends', expired(), 'access-paused-text'],
       ['a day after it ended', expiration(24), 'winback-1d-text'],
-    ])('is not given a promo end date outside the three-day win-back, %s', async (_when, event, textKey) => {
+      ['three days after it ended', expiration(72), 'winback-3d-text'],
+    ])('is told when the promo stops working %s, if it has an end', async (_when, event, textKey) => {
       const endsAt = new Date('2026-09-14T00:00:00.000Z');
       const { listener, api } = buildListener({ promo: { ...WELCOME_PROMO, endsAt } });
 
@@ -257,36 +244,20 @@ describe('UserExpireListener', () => {
         ? listener.listenToUserExpiredEvent(event)
         : listener.listenToUserExpirationEvent(event));
 
-      expect(sentMessage(api).text).toBe(`en:${textKey} ${deadline}\n\n${promoLine}`);
+      expect(sentMessage(api).text).toBe(
+        `en:${textKey} ${deadline}\n\n${promoLine}\n\nen:promo-ends-line ${JSON.stringify({ endsAt: toDateString(endsAt) })}`,
+      );
     });
   });
 
   describe('a user who has paid before', () => {
     it.each([
-      [
-        'two days before renewal',
-        expiration(-48),
-        'expires-in-48-hours-subscription-text',
-        'renewal_48h',
-      ],
-      [
-        'the day before renewal',
-        expiration(-24),
-        'expires-in-24-hours-subscription-text',
-        'renewal_24h',
-      ],
       ['when the subscription ends', expired(), 'expired-subscription-text', 'renewal_expired'],
       [
         'a day after it ended',
         expiration(24),
         'expired-24-hours-ago-subscription-text',
         'renewal_expired_1d',
-      ],
-      [
-        'two days after it ended',
-        expiration(48),
-        'expired-48-hours-ago-subscription-text',
-        'renewal_expired_2d',
       ],
     ])('gets the renewal reminder %s, without a promo', async (_when, event, textKey, messageKey) => {
       const { listener, api, analyticsClient, welcomePromoService } = buildListener({
@@ -311,7 +282,13 @@ describe('UserExpireListener', () => {
       ]);
     });
 
-    it.each([72, 168])('is not sent the trial win-back %s hours after expiry', async (hours) => {
+    it.each([
+      ['two days before renewal, leaving it to the email', -48],
+      ['the day before renewal, which payments announces', -24],
+      ['two days after it ended', 48],
+      ['three days after it ended', 72],
+      ['a week after it ended', 168],
+    ])('is not messaged %s', async (_when, hours) => {
       const { listener, api } = buildListener({ hasEverPaid: () => Promise.resolve(true) });
 
       await listener.listenToUserExpirationEvent(expiration(hours));
@@ -432,11 +409,9 @@ describe('UserExpireListener', () => {
 
     it.each([
       [expiration(-48, withEmail), 'trial-ends-48h', 'trial_ends_48h'],
-      [expiration(-24, withEmail), 'trial-ends-24h', 'trial_ends_24h'],
       [expired(withEmail), 'access-paused', 'access_paused'],
       [expiration(24, withEmail), 'winback-1d', 'winback_1d'],
       [expiration(72, withEmail), 'winback-3d', 'winback_3d'],
-      [expiration(168, withEmail), 'winback-7d', 'winback_7d'],
     ])('emails a trial user the %#th timeline message as well', async (event, key, messageKey) => {
       const { listener, zohoEmailService, analyticsClient } = buildListener();
 

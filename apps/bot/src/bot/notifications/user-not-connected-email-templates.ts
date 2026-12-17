@@ -1,5 +1,5 @@
 export type NotConnectedEmailLocale = 'en' | 'ru' | 'ar' | 'tr' | 'id' | 'hi' | 'pt' | 'es';
-export type NotConnectedEmailStage = 24 | 48;
+export type NotConnectedEmailStage = 1 | 24;
 
 const RTL_LOCALES: ReadonlySet<NotConnectedEmailLocale> = new Set(['ar']);
 const SUPPORT_LINK_LABEL: Record<NotConnectedEmailLocale, string> = {
@@ -94,43 +94,43 @@ const COPY: Record<
   Record<NotConnectedEmailStage, NotConnectedEmailCopy>
 > = {
   en: {
-    24: {
-      subject: "Having trouble connecting to Jungle? We're here to help",
-      kicker: 'Still not connected',
-      headline: "Haven't connected yet?",
+    1: {
+      subject: "Connecting takes a minute — here's how",
+      kicker: 'Setup',
+      headline: 'One step left: connect',
       bodyCopy:
-        "We noticed you haven't connected to Jungle yet. Running into any difficulties setting things up? Reply to this email or reach out to support and we'll help you get online.",
-      ctaLabel: 'Open the app',
+        "Your account is ready — all that's left is to set up the VPN on your device. Open the app, pick your device and follow the steps: it takes about a minute. If anything gets stuck, reply to this email or contact support and we'll help.",
+      ctaLabel: 'Connect',
     },
-    48: {
-      subject: "48 hours in and still not connected — let's fix that",
+    24: {
+      subject: "Couldn't connect? We'll help in a couple of minutes",
       kicker: 'Need a hand?',
-      headline: 'Still not connected',
+      headline: "Let's connect together",
       bodyCopy:
-        "It's been 48 hours and your account still isn't connected. If something isn't working, tell us what's going on — we'll sort it out with you, it usually takes less than a minute.",
-      ctaLabel: 'Get help now',
+        "Looks like the VPN isn't connected yet. Usually it's something small, like the wrong app or device. Open the app and pick your device again — or contact support and we'll sort it out with you.",
+      ctaLabel: 'Pick my device',
     },
   },
   ru: {
-    24: {
-      subject: 'Не получается подключиться к Jungle? Мы поможем',
-      kicker: 'Все еще не подключен',
-      headline: 'Еще не подключился?',
+    1: {
+      subject: 'Подключение займёт минуту — покажем как',
+      kicker: 'Настройка',
+      headline: 'Остался один шаг: подключиться',
       bodyCopy:
-        'Заметили, что ты еще не подключился к Jungle. Есть какие-то сложности с настройкой? Ответь на это письмо или напиши в поддержку — поможем разобраться.',
-      ctaLabel: 'Открыть приложение',
+        'Аккаунт готов, осталось поставить VPN на устройство. Открой приложение, выбери своё устройство и следуй подсказкам — это займёт около минуты. Если что-то не получится, ответь на это письмо или напиши в поддержку — поможем.',
+      ctaLabel: 'Подключиться',
     },
-    48: {
-      subject: 'Прошло 48 часов, а подключения все еще нет — давай разберемся',
+    24: {
+      subject: 'Не получилось подключиться? Поможем за пару минут',
       kicker: 'Нужна помощь?',
-      headline: 'Все еще не подключен',
+      headline: 'Давай подключим вместе',
       bodyCopy:
-        'Прошло уже 48 часов, а аккаунт так и не подключен. Если что-то не работает — расскажи что именно, поможем разобраться, обычно это занимает меньше минуты.',
-      ctaLabel: 'Получить помощь',
+        'Похоже, VPN пока не подключён. Обычно мешает мелочь: не то приложение или не то устройство. Открой приложение и выбери своё устройство заново — или напиши в поддержку, разберёмся вместе.',
+      ctaLabel: 'Выбрать устройство',
     },
   },
   ar: {
-    24: {
+    1: {
       subject: 'تواجه صعوبة في الاتصال بـ Jungle؟ نحن هنا للمساعدة',
       kicker: 'لم يتم الاتصال بعد',
       headline: 'لم تتصل بعد؟',
@@ -138,17 +138,17 @@ const COPY: Record<
         'لاحظنا أنك لم تتصل بـ Jungle بعد. هل تواجه أي صعوبة في الإعداد؟ رد على هذا البريد أو تواصل مع الدعم وسنساعدك على الاتصال.',
       ctaLabel: 'فتح التطبيق',
     },
-    48: {
-      subject: 'مرت 48 ساعة وما زلت غير متصل — دعنا نحل ذلك',
+    24: {
+      subject: 'مرت 24 ساعة وما زلت غير متصل — دعنا نحل ذلك',
       kicker: 'تحتاج مساعدة؟',
       headline: 'لا يزال غير متصل',
       bodyCopy:
-        'مرت 48 ساعة وحسابك لا يزال غير متصل. إذا كان هناك شيء لا يعمل، أخبرنا بما يحدث — سنحله معك، عادة يستغرق أقل من دقيقة.',
+        'مرت 24 ساعة وحسابك لا يزال غير متصل. إذا كان هناك شيء لا يعمل، أخبرنا بما يحدث — سنحله معك، عادة يستغرق أقل من دقيقة.',
       ctaLabel: 'احصل على المساعدة الآن',
     },
   },
   tr: {
-    24: {
+    1: {
       subject: "Jungle'a bağlanmakta zorlanıyor musun? Yardıma hazırız",
       kicker: 'Henüz bağlanmadın',
       headline: 'Henüz bağlanmadın mı?',
@@ -156,17 +156,17 @@ const COPY: Record<
         "Jungle'a henüz bağlanmadığını fark ettik. Kuruluşta bir sorun mu yaşıyorsun? Bu e-postayı yanıtla ya da destek ile iletişime geç, bağlanmana yardımcı olalım.",
       ctaLabel: 'Uygulamayı aç',
     },
-    48: {
-      subject: 'Aradan 48 saat geçti ve hâlâ bağlı değilsin — hadi çözelim',
+    24: {
+      subject: 'Aradan 24 saat geçti ve hâlâ bağlı değilsin — hadi çözelim',
       kicker: 'Yardıma mı ihtiyacın var?',
       headline: 'Hâlâ bağlı değil',
       bodyCopy:
-        'Aradan 48 saat geçti ve hesabın hâlâ bağlı değil. Bir şey çalışmıyorsa bize ne olduğunu anlat — birlikte çözeriz, genellikle bir dakikadan az sürer.',
+        'Aradan 24 saat geçti ve hesabın hâlâ bağlı değil. Bir şey çalışmıyorsa bize ne olduğunu anlat — birlikte çözeriz, genellikle bir dakikadan az sürer.',
       ctaLabel: 'Şimdi yardım al',
     },
   },
   id: {
-    24: {
+    1: {
       subject: 'Kesulitan terhubung ke Jungle? Kami siap membantu',
       kicker: 'Belum terhubung',
       headline: 'Masih belum terhubung?',
@@ -174,17 +174,17 @@ const COPY: Record<
         'Kami melihat Anda belum terhubung ke Jungle. Mengalami kendala saat menyiapkannya? Balas email ini atau hubungi dukungan, dan kami akan membantu Anda terhubung.',
       ctaLabel: 'Buka aplikasi',
     },
-    48: {
-      subject: 'Sudah 48 jam dan masih belum terhubung — mari kita atasi',
+    24: {
+      subject: 'Sudah 24 jam dan masih belum terhubung — mari kita atasi',
       kicker: 'Butuh bantuan?',
       headline: 'Masih belum terhubung',
       bodyCopy:
-        'Sudah 48 jam dan akun Anda masih belum terhubung. Jika ada yang tidak berfungsi, beri tahu kami masalahnya—kami akan membantu mengatasinya, biasanya kurang dari satu menit.',
+        'Sudah 24 jam dan akun Anda masih belum terhubung. Jika ada yang tidak berfungsi, beri tahu kami masalahnya—kami akan membantu mengatasinya, biasanya kurang dari satu menit.',
       ctaLabel: 'Dapatkan bantuan sekarang',
     },
   },
   hi: {
-    24: {
+    1: {
       subject: 'Jungle से कनेक्ट करने में परेशानी हो रही है? हम मदद के लिए तैयार हैं',
       kicker: 'अभी तक कनेक्ट नहीं हुआ',
       headline: 'अब भी कनेक्ट नहीं हो पा रहे?',
@@ -192,17 +192,17 @@ const COPY: Record<
         'हमने देखा कि आप अभी तक Jungle से कनेक्ट नहीं हुए हैं। सेटअप में कोई परेशानी आ रही है? इस ईमेल का जवाब दें या सहायता टीम से संपर्क करें—हम आपको कनेक्ट करने में मदद करेंगे।',
       ctaLabel: 'ऐप खोलें',
     },
-    48: {
-      subject: '48 घंटे बाद भी कनेक्ट नहीं हुआ—आइए इसे ठीक करते हैं',
+    24: {
+      subject: '24 घंटे बाद भी कनेक्ट नहीं हुआ—आइए इसे ठीक करते हैं',
       kicker: 'मदद चाहिए?',
       headline: 'अब भी कनेक्ट नहीं हुआ',
       bodyCopy:
-        '48 घंटे हो चुके हैं और आपका खाता अब भी कनेक्ट नहीं हुआ है। अगर कुछ काम नहीं कर रहा, तो हमें बताएं—हम इसे ठीक करने में मदद करेंगे; आम तौर पर इसमें एक मिनट से भी कम लगता है।',
+        '24 घंटे हो चुके हैं और आपका खाता अब भी कनेक्ट नहीं हुआ है। अगर कुछ काम नहीं कर रहा, तो हमें बताएं—हम इसे ठीक करने में मदद करेंगे; आम तौर पर इसमें एक मिनट से भी कम लगता है।',
       ctaLabel: 'अभी मदद लें',
     },
   },
   pt: {
-    24: {
+    1: {
       subject: 'Com dificuldade para se conectar ao Jungle? Estamos aqui para ajudar',
       kicker: 'Ainda sem conexão',
       headline: 'Ainda não se conectou?',
@@ -210,17 +210,17 @@ const COPY: Record<
         'Percebemos que você ainda não se conectou ao Jungle. Está com alguma dificuldade na configuração? Responda a este e-mail ou fale com o suporte e vamos ajudar você a ficar online.',
       ctaLabel: 'Abrir o app',
     },
-    48: {
-      subject: '48 horas e ainda sem conexão — vamos resolver isso',
+    24: {
+      subject: '24 horas e ainda sem conexão — vamos resolver isso',
       kicker: 'Precisa de ajuda?',
       headline: 'Ainda sem conexão',
       bodyCopy:
-        'Já se passaram 48 horas e sua conta ainda não está conectada. Se algo não estiver funcionando, nos avise e vamos ajudar a resolver — normalmente leva menos de um minuto.',
+        'Já se passaram 24 horas e sua conta ainda não está conectada. Se algo não estiver funcionando, nos avise e vamos ajudar a resolver — normalmente leva menos de um minuto.',
       ctaLabel: 'Obter ajuda agora',
     },
   },
   es: {
-    24: {
+    1: {
       subject: '¿Problemas para conectarte a Jungle? Estamos aquí para ayudarte',
       kicker: 'Aún sin conexión',
       headline: '¿Todavía no te has conectado?',
@@ -228,12 +228,12 @@ const COPY: Record<
         'Hemos notado que aún no te has conectado a Jungle. ¿Tienes algún problema con la configuración? Responde a este correo o contacta con soporte y te ayudaremos a conectarte.',
       ctaLabel: 'Abrir la app',
     },
-    48: {
-      subject: '48 horas y aún sin conexión — vamos a solucionarlo',
+    24: {
+      subject: '24 horas y aún sin conexión — vamos a solucionarlo',
       kicker: '¿Necesitas ayuda?',
       headline: 'Aún sin conexión',
       bodyCopy:
-        'Han pasado 48 horas y tu cuenta todavía no está conectada. Si algo no funciona, avísanos y te ayudaremos a solucionarlo — normalmente lleva menos de un minuto.',
+        'Han pasado 24 horas y tu cuenta todavía no está conectada. Si algo no funciona, avísanos y te ayudaremos a solucionarlo — normalmente lleva menos de un minuto.',
       ctaLabel: 'Obtener ayuda ahora',
     },
   },

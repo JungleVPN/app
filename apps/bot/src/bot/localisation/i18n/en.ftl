@@ -63,11 +63,10 @@ main-text =
 
 
 setup-prompt-text =
-    🌴 Welcome to <b>Jungle</b>, <b>{ $username }</b>!
+    🌴 Hi, <b>{ $username }</b>! Your 3 free days have started.
 
-    ✨ <b>3 days free</b> to try it out
-    ⚡️ Unlimited traffic
-    📱 Unlimited devices
+    Unlimited traffic and as many devices as you like.
+    Tap <b>Connect</b> and pick your device — it takes a minute.
 
 
 donate-text =
@@ -136,18 +135,6 @@ subscription-text =
     <b><i>{ $subUrl }</i></b>
 
 
-user-not-connected-24 =
-    Haven't connected yet?
-
-    Setup takes about a minute. If something is stuck, tap <b>Support</b> and I'll help 🙂
-
-
-user-not-connected-48 =
-    Still not connected 👀
-
-    Tell me what's going wrong via <b>Support</b> and I'll sort it out 🙂
-
-
 welcome-promo-line =
     { $kind ->
         [percentage] Get { $value }% off your first payment
@@ -159,117 +146,108 @@ welcome-promo-line =
     </blockquote>
 
 
-expires-in-48-hours-subscription-text =
-    Your subscription expires in <b>2 days</b> 🌴
+user-not-connected-1h =
+    <b>One step left: connect 📶</b>
 
-    End date is
-    <blockquote>{ $formattedDate }</blockquote>
-
-    Renew now to stay connected without interruption
+    It takes a minute: tap <b>Connect</b> and pick your device.
+    If anything gets stuck, tap <b>Support</b> and we'll help.
 
 
-expires-in-24-hours-subscription-text =
-    Your subscription expires in <b>1 day</b> 🥲
+user-not-connected-24h =
+    <b>Let's get you connected 🙂</b>
 
-    End date is
-    <blockquote>{ $formattedDate }</blockquote>
-
-    Last chance — renew today to avoid losing access
-
-    Jungle 🌴
+    Usually it's something small, like the wrong device or app.
+    Tap <b>Connect</b> and pick your device again, or tap <b>Support</b> and we'll sort it out together.
 
 
 expired-subscription-text =
-    Your subscription has expired, but you don't have any active payment methods to activate it 🥲
+    <b>Your subscription has ended — the VPN is paused</b>
 
-    Access has been paused since
+    Paused since:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Tap <b>Pay</b> to get it back
-
-    With love, Jungle 🌴
+    Tap <b>Pay</b> and it works again right away; your settings are saved.
+    With auto-renew, it won't pause again.
 
 expired-24-hours-ago-subscription-text =
-    Your subscription expired 24 hours ago 🥲
+    <b>A day without the VPN</b>
 
-    Access has been paused since
+    Paused since:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Tap <b>Pay</b> to renew. If you had any issues with renewing, contact support, I'll help you 🙂
-
-    Your Jungle 🌴
-
-expired-48-hours-ago-subscription-text =
-    Your subscription expired 48 hours ago 🥲
-
-    Access has been paused since
-    <blockquote>{ $formattedDate }</blockquote>
-
-    If you'd like to come back, tap <b>Pay</b> to renew.
-
-    Your Jungle 🌴
+    Bring it back in one tap on <b>Pay</b>, with nothing to reinstall.
+    If paying didn't work, contact support and we'll help 🙂
 
 trial-ends-48h-text =
-    ⏳ <b>Two days of free access left</b>
+    ⏳ <b>Your free access ends in 2 days</b>
 
-    The VPN works until
+    After this date Instagram, YouTube and ChatGPT stop working:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Pay now and nothing switches off — Instagram, YouTube and ChatGPT keep working. Tap <b>Pay</b> 🌴
+    Tap <b>Pay</b> and everything keeps working, with nothing to reinstall.
 
 
 trial-ends-24h-text =
     ⏳ <b>Your free access ends tomorrow</b>
 
-    The VPN works until
+    Instagram, YouTube and ChatGPT stop working on:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Tap <b>Pay</b> to keep Instagram, YouTube and ChatGPT working. It takes a minute 🌴
+    Tap <b>Pay</b> to keep the VPN on. It takes a minute, with nothing to reinstall.
+
+
+trial-ends-24h-connect-first-text =
+    ⏳ <b>Your free access ends tomorrow</b>
+
+    The VPN works until:
+    <blockquote>{ $formattedDate }</blockquote>
+
+    You haven't connected yet, and it only takes a minute. Tap <b>Connect</b> and pick your device 📶
 
 
 access-paused-text =
-    ⏸ <b>Your free access has ended — the VPN is paused</b>
+    ⏸ <b>Your free trial has ended — the VPN is paused</b>
 
-    Your trial ended
+    Paused since:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Get it back in one tap: tap <b>Pay</b>. The app and your settings are still in place 🌴
+    Tap <b>Pay</b> and everything works again. Nothing to set up again.
 
 
 winback-1d-text =
-    A whole day without the VPN 👀
+    <b>A day without the VPN</b>
 
-    Access has been paused since
+    Paused since:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Your settings are saved — everything works again as soon as you pay. Tap <b>Pay</b> 🌴
+    Instagram, YouTube and ChatGPT come back the moment you pay. Your settings are saved 🌴
 
 
 winback-3d-text =
-    Jungle has been paused for 3 days 🥲
+    <b>A last reminder about your VPN</b>
 
-    Your trial ended
+    Paused since:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Coming back takes a minute — tap <b>Pay</b> 🌴
+    One tap on <b>Pay</b> brings it back, with nothing to reinstall. We won't write about this again 🌴
 
 
-winback-7d-text =
-    <b>Last reminder</b> 🌴
+first-connect-text =
+    <b>Done, the VPN works 🎉</b>
 
-    Jungle has been paused since
+    Instagram, YouTube and ChatGPT already open. Free until:
     <blockquote>{ $formattedDate }</blockquote>
 
-    I won't write about this again. If you'd like to come back, tap <b>Pay</b> — your settings are still in place.
+    When you're ready, keep it going in one tap on <b>Pay</b> — nothing to reinstall.
 
 
-trial-ends-48h-email-subject = Two days of free JungleVPN access left
-trial-ends-24h-email-subject = Your free JungleVPN access ends tomorrow
-access-paused-email-subject = Your free access has ended — JungleVPN is paused
-winback-1d-email-subject = A day without JungleVPN — your settings are still saved
-winback-3d-email-subject = JungleVPN has been paused for 3 days
-winback-7d-email-subject = Last reminder about your JungleVPN access
+trial-ends-48h-email-subject = Your free VPN access ends in 2 days
+trial-ends-24h-email-subject = Your free VPN access ends tomorrow
 
+trial-ends-24h-connect-first-email-subject = Your free access ends tomorrow — connect in a minute
+access-paused-email-subject = Your free trial has ended — the VPN is paused
+winback-1d-email-subject = A day without the VPN — your settings are saved
+winback-3d-email-subject = A last reminder: bring your VPN back in one tap
 promo-ends-line = ⏳ The promo code works until <b>{ $endsAt }</b>
 
 
@@ -306,12 +284,13 @@ payment-failed-text =
 
 
 no-active-method-text =
-    ❗Your subscription will expire in 24 hours, but you don't have any active payment methods.
+    <b>Your subscription ends tomorrow</b>
 
-    It works until
+    Thanks for being with us 💚 Access lasts until:
     <blockquote>{ $formattedDate }</blockquote>
 
-    Please pay manually by tapping <b>Pay</b>.
+    Renew in one tap on <b>Pay</b>, with nothing to reinstall.
+    Turn on auto-renew and you won't have to think about it again.
 
 payment-failed-insufficient-funds-text =
     ❗ <b>Payment failed — insufficient funds</b>

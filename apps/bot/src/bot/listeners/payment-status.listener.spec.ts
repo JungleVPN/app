@@ -84,14 +84,109 @@ const sentMessage = (api: { sendMessage: ReturnType<typeof vi.fn> }) => {
 
 const deadline = JSON.stringify({ formattedDate: toDateString(EXPIRE_AT) });
 const PAY_ROW = [{ text: 'en:pay-button-label', web_app: { url: PAYMENT_URL }, style: 'success' }];
+const APP_URL = 'https://app.example';
+const CONNECT_ROW = [
+  { text: 'en:connect-button-label', web_app: { url: APP_URL }, style: 'success' },
+];
+const neverConnected = { userTraffic: { firstConnectedAt: null } } as Partial<UserDto>;
+const connected = {
+  userTraffic: { firstConnectedAt: '2026-09-04T10:00:00.000Z' },
+} as unknown as Partial<UserDto>;
 
 describe('PaymentStatusListener, the day before access ends without a saved payment method', () => {
   beforeEach(() => {
     process.env.TMA_APP_PAYMENT_URL = PAYMENT_URL;
+    process.env.TMA_APP_URL = APP_URL;
   });
 
   afterEach(() => {
     delete process.env.TMA_APP_PAYMENT_URL;
+    delete process.env.TMA_APP_URL;
+  });
+
+  it('asks a trial user who never connected to connect first, keeping the promo', async () => {
+    const { listener, api, analyticsClient } = buildListener();
+
+    await listener.handleNoActiveMethod(noActiveMethod(neverConnected));
+
+    const { text, keyboard } = sentMessage(api);
+    expect(text).toBe(
+      `en:trial-ends-24h-connect-first-text ${deadline}\n\nen:welcome-promo-line ${JSON.stringify({ kind: 'percentage', value: 15, code: 'WELCOME_15' })}`,
+    );
+    expect(keyboard).toEqual([
+      CONNECT_ROW,
+      [{ text: 'en:copy-promo-button-label', copy_text: { text: 'WELCOME_15' } }],
+    ]);
+    expect(analyticsClient.track).toHaveBeenCalledWith({
+      event: 'lifecycle_message_sent',
+      userId: USER_ID,
+      message_key: 'trial_ends_24h_not_connected',
+      channel: 'bot',
+    });
+  });
+
+  it('opens the app on Connect by default when no app URL is configured', async () => {
+    delete process.env.TMA_APP_URL;
+    const { listener, api } = buildListener({ promo: null });
+
+    await listener.handleNoActiveMethod(noActiveMethod(neverConnected));
+
+    expect(sentMessage(api).keyboard).toEqual([
+      [
+        {
+          text: 'en:connect-button-label',
+          web_app: { url: 'https://app.thejungle.pro' },
+          style: 'success',
+        },
+      ],
+    ]);
+  });
+
+  it('emails a trial user who never connected a Connect link to the site', async () => {
+    const { listener, zohoEmailService } = buildListener();
+
+    await listener.handleNoActiveMethod(
+      noActiveMethod({ ...neverConnected, email: 'user@example.com' }),
+    );
+
+    const [to, subject, html] = zohoEmailService.sendEmail.mock.calls[0];
+    expect(to).toBe('user@example.com');
+    expect(subject).toBe('en:trial-ends-24h-connect-first-email-subject');
+    expect(html).toContain(`en:trial-ends-24h-connect-first-text ${deadline}`);
+    expect(html).toContain('href="https://thejungle.pro"');
+    expect(html).toContain('>en:connect-button-label</a>');
+  });
+
+  it('keeps the pay link in the email of a trial user who has connected', async () => {
+    const { listener, zohoEmailService } = buildListener();
+
+    await listener.handleNoActiveMethod(
+      noActiveMethod({ ...connected, email: 'user@example.com' }),
+    );
+
+    const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
+    expect(html).toContain('href="https://thejungle.pro/profile/subscription"');
+    expect(html).toContain('>en:pay-button-label</a>');
+  });
+
+  it('pitches payment to a trial user whose device has connected', async () => {
+    const { listener, api } = buildListener({ promo: null });
+
+    await listener.handleNoActiveMethod(noActiveMethod(connected));
+
+    const { text, keyboard } = sentMessage(api);
+    expect(text).toBe(`en:trial-ends-24h-text ${deadline}`);
+    expect(keyboard).toEqual([PAY_ROW]);
+  });
+
+  it('asks a payer to renew even if their device never connected', async () => {
+    const { listener, api } = buildListener({ hasEverPaid: () => Promise.resolve(true) });
+
+    await listener.handleNoActiveMethod(noActiveMethod(neverConnected));
+
+    const { text, keyboard } = sentMessage(api);
+    expect(text).toBe(`en:no-active-method-text ${deadline}`);
+    expect(keyboard).toEqual([PAY_ROW]);
   });
 
   it('tells a trial user their trial ends tomorrow, with the welcome promo and one tap to pay', async () => {
@@ -114,6 +209,20 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
       message_key: 'trial_ends_24h',
       channel: 'bot',
     });
+  });
+
+  it.each([
+    ['who has connected', connected, 'trial-ends-24h-text'],
+    ['who never connected', neverConnected, 'trial-ends-24h-connect-first-text'],
+  ])('tells a trial user %s when the promo stops working, if it has an end', async (_who, traffic, textKey) => {
+    const endsAt = new Date('2026-09-14T00:00:00.000Z');
+    const { listener, api } = buildListener({ promo: { ...WELCOME_PROMO, endsAt } });
+
+    await listener.handleNoActiveMethod(noActiveMethod(traffic));
+
+    expect(sentMessage(api).text).toBe(
+      `en:${textKey} ${deadline}\n\nen:welcome-promo-line ${JSON.stringify({ kind: 'percentage', value: 15, code: 'WELCOME_15' })}\n\nen:promo-ends-line ${JSON.stringify({ endsAt: toDateString(endsAt) })}`,
+    );
   });
 
   it('gives a trial user no promo line or copy button when no promo is offered', async () => {
