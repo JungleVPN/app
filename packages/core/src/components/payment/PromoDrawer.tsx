@@ -2,8 +2,7 @@ import { Button, Drawer, Input, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { coreEnv, getTelegramStickerUrl } from '../../env';
-import { TgsSticker } from '../../ui';
-import { Paragraph } from '../../ui/Paragraph';
+import { Paragraph, TgsSticker } from '../../ui';
 
 interface Props {
   isOpen: boolean;

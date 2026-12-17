@@ -122,7 +122,9 @@ export function PromoForm({ promo, onSubmit, onCancel }: Props) {
   const { t } = useTranslation();
   const isEdit = promo !== null;
   const effectLocked = (promo?.redemptionCount ?? 0) > 0;
-  const [values, setValues] = useState<PromoFormValues>(promo ? promoToForm(promo) : emptyPromoForm);
+  const [values, setValues] = useState<PromoFormValues>(
+    promo ? promoToForm(promo) : emptyPromoForm,
+  );
   const [errors, setErrors] = useState<PromoFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -296,14 +298,20 @@ export function PromoForm({ promo, onSubmit, onCancel }: Props) {
               label={t('promosAdmin.fields.metadataKey')}
               value={row.key}
               onChange={(v) =>
-                set('metadata', values.metadata.map((r, i) => (i === index ? { ...r, key: v } : r)))
+                set(
+                  'metadata',
+                  values.metadata.map((r, i) => (i === index ? { ...r, key: v } : r)),
+                )
               }
             />
             <Field
               label={t('promosAdmin.fields.metadataValue')}
               value={row.value}
               onChange={(v) =>
-                set('metadata', values.metadata.map((r, i) => (i === index ? { ...r, value: v } : r)))
+                set(
+                  'metadata',
+                  values.metadata.map((r, i) => (i === index ? { ...r, value: v } : r)),
+                )
               }
             />
             <Button
@@ -311,7 +319,10 @@ export function PromoForm({ promo, onSubmit, onCancel }: Props) {
               variant='ghost'
               aria-label={t('promosAdmin.fields.removeMetadata')}
               onPress={() =>
-                set('metadata', values.metadata.filter((_, i) => i !== index))
+                set(
+                  'metadata',
+                  values.metadata.filter((_, i) => i !== index),
+                )
               }
             >
               <IconTrash size={18} stroke={2} />
