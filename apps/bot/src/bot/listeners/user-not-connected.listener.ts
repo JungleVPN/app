@@ -18,11 +18,21 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { WebHookEvent } from '@remna/remna.model';
 import { RemnaService } from '@remna/remna.service';
-import { type LifecycleMessageChannel, scopeHost, UserDto, type UserScope } from '@workspace/types';
+import {
+  type LifecycleMessageChannel,
+  type LifecycleMessageKey,
+  scopeHost,
+  UserDto,
+  type UserScope,
+  withLifecycleClick,
+} from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsClientService } from '../../analytics/analytics-client.service';
 
 const SECOND_STAGE_HOURS = 24;
+
+const messageKeyFor = (stage: NotConnectedEmailStage): LifecycleMessageKey =>
+  stage === 24 ? 'not_connected_24h' : 'not_connected_1h';
 const DEFAULT_SUPPORT_URL = 'https://t.me/JungleVPN_support_bot';
 const DEFAULT_EMAIL_LOCALE: NotConnectedEmailLocale = 'en';
 
@@ -69,7 +79,12 @@ export class UserNotConnectedListener {
       [
         {
           text: this.localService.i18n.t(locale, 'connect-button-label'),
-          web_app: { url: process.env.TMA_APP_URL || 'https://app.thejungle.pro' },
+          web_app: {
+            url: withLifecycleClick(process.env.TMA_APP_URL || 'https://app.thejungle.pro', {
+              messageKey: messageKeyFor(stage),
+              channel: 'bot',
+            }),
+          },
           style: 'success',
         },
       ],
@@ -115,7 +130,7 @@ export class UserNotConnectedListener {
     await this.analyticsClient.track({
       event: 'lifecycle_message_sent',
       ...recipient,
-      message_key: stage === 24 ? 'not_connected_24h' : 'not_connected_1h',
+      message_key: messageKeyFor(stage),
       channel,
     });
   }
@@ -212,7 +227,10 @@ export class UserNotConnectedListener {
     const html = buildNotConnectedEmailHtml({
       locale: emailLocale,
       stage,
-      appUrl: this.siteUrlFor(await this.remnaService.getUserScope(user.id)),
+      appUrl: withLifecycleClick(this.siteUrlFor(await this.remnaService.getUserScope(user.id)), {
+        messageKey: messageKeyFor(stage),
+        channel: 'email',
+      }),
       promo,
       supportUrl: `mailto:${process.env.SUPPORT_EMAIL}` || 'support@jungle-vpn.com',
     });

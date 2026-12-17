@@ -167,22 +167,27 @@ export type UserFirstConnectedEvent = {
  * have paid before get the `renewal_*` reminders instead. Data sent before 2026-12 also holds
  * the retired `not_connected_48h`, `winback_7d`, `renewal_48h` and `renewal_expired_2d`.
  */
-export type LifecycleMessageKey =
-  | 'welcome'
-  | 'first_connect'
-  | 'not_connected_1h'
-  | 'not_connected_24h'
-  | 'trial_ends_48h'
-  | 'trial_ends_24h'
-  | 'trial_ends_24h_not_connected'
-  | 'access_paused'
-  | 'winback_1d'
-  | 'winback_3d'
-  | 'renewal_24h'
-  | 'renewal_expired'
-  | 'renewal_expired_1d';
+export const LIFECYCLE_MESSAGE_KEYS = [
+  'welcome',
+  'first_connect',
+  'not_connected_1h',
+  'not_connected_24h',
+  'trial_ends_48h',
+  'trial_ends_24h',
+  'trial_ends_24h_not_connected',
+  'access_paused',
+  'winback_1d',
+  'winback_3d',
+  'renewal_24h',
+  'renewal_expired',
+  'renewal_expired_1d',
+] as const;
 
-export type LifecycleMessageChannel = 'bot' | 'email';
+export type LifecycleMessageKey = (typeof LIFECYCLE_MESSAGE_KEYS)[number];
+
+export const LIFECYCLE_MESSAGE_CHANNELS = ['bot', 'email'] as const;
+
+export type LifecycleMessageChannel = (typeof LIFECYCLE_MESSAGE_CHANNELS)[number];
 
 /**
  * A lifecycle message (onboarding, conversion nudge) the bot or email delivered to a user.

@@ -9,6 +9,7 @@ import { AppRoutesProvider, PaymentsApiProvider, SupabaseProvider } from '@works
 import {
   captureAdClicks,
   captureAttribution,
+  captureLifecycleClick,
   captureReferral,
   grantAdsConsent,
   initDayjs,
@@ -25,6 +26,7 @@ captureAttribution({ platform: 'web' });
 captureAdClicks();
 grantAdsConsent();
 captureReferral();
+captureLifecycleClick();
 
 const appRoutes = {
   paymentReturnPath: '/payment/success',

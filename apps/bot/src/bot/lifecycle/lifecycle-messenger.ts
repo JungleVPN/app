@@ -13,7 +13,12 @@ import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { Injectable, Logger } from '@nestjs/common';
 import { PaymentsService } from '@payments/payments.service';
 import { RemnaService } from '@remna/remna.service';
-import { type LifecycleMessageKey, scopeHost, type UserScope } from '@workspace/types';
+import {
+  type LifecycleMessageKey,
+  scopeHost,
+  type UserScope,
+  withLifecycleClick,
+} from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsClientService } from '../../analytics/analytics-client.service';
 
@@ -151,7 +156,12 @@ export class LifecycleMessenger {
       [
         {
           text: this.localService.i18n.t(message.locale, BUTTON_LABEL_KEY[action]),
-          web_app: { url: telegramAppUrlFor(action) },
+          web_app: {
+            url: withLifecycleClick(telegramAppUrlFor(action), {
+              messageKey: message.messageKey,
+              channel: 'bot',
+            }),
+          },
           style: 'success',
         },
       ],
@@ -191,9 +201,12 @@ export class LifecycleMessenger {
       headline: subject,
       bodyCopy: text.replaceAll('\n', '<br>'),
       ctaLabel,
-      ctaUrl: siteUrlFor(
-        await this.remnaService.getUserScope(message.userId),
-        message.primaryAction ?? 'pay',
+      ctaUrl: withLifecycleClick(
+        siteUrlFor(
+          await this.remnaService.getUserScope(message.userId),
+          message.primaryAction ?? 'pay',
+        ),
+        { messageKey: message.messageKey, channel: 'email' },
       ),
       supportUrl: `mailto:${process.env.SUPPORT_EMAIL}`,
     });

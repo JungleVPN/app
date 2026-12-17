@@ -83,10 +83,20 @@ const sentMessage = (api: { sendMessage: ReturnType<typeof vi.fn> }) => {
 };
 
 const deadline = JSON.stringify({ formattedDate: toDateString(EXPIRE_AT) });
-const PAY_ROW = [{ text: 'en:pay-button-label', web_app: { url: PAYMENT_URL }, style: 'success' }];
+const payRow = (messageKey: string) => [
+  {
+    text: 'en:pay-button-label',
+    web_app: { url: `${PAYMENT_URL}?lifecycle=${messageKey}&lifecycle_channel=bot` },
+    style: 'success',
+  },
+];
 const APP_URL = 'https://app.example';
 const CONNECT_ROW = [
-  { text: 'en:connect-button-label', web_app: { url: APP_URL }, style: 'success' },
+  {
+    text: 'en:connect-button-label',
+    web_app: { url: `${APP_URL}/?lifecycle=trial_ends_24h_not_connected&lifecycle_channel=bot` },
+    style: 'success',
+  },
 ];
 const neverConnected = { userTraffic: { firstConnectedAt: null } } as Partial<UserDto>;
 const connected = {
@@ -135,7 +145,9 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
       [
         {
           text: 'en:connect-button-label',
-          web_app: { url: 'https://app.thejungle.pro' },
+          web_app: {
+            url: 'https://app.thejungle.pro/?lifecycle=trial_ends_24h_not_connected&lifecycle_channel=bot',
+          },
           style: 'success',
         },
       ],
@@ -153,7 +165,9 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
     expect(to).toBe('user@example.com');
     expect(subject).toBe('en:trial-ends-24h-connect-first-email-subject');
     expect(html).toContain(`en:trial-ends-24h-connect-first-text ${deadline}`);
-    expect(html).toContain('href="https://thejungle.pro"');
+    expect(html).toContain(
+      'href="https://thejungle.pro/?lifecycle=trial_ends_24h_not_connected&lifecycle_channel=email"',
+    );
     expect(html).toContain('>en:connect-button-label</a>');
   });
 
@@ -165,7 +179,9 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
     );
 
     const [, , html] = zohoEmailService.sendEmail.mock.calls[0];
-    expect(html).toContain('href="https://thejungle.pro/profile/subscription"');
+    expect(html).toContain(
+      'href="https://thejungle.pro/profile/subscription?lifecycle=trial_ends_24h&lifecycle_channel=email"',
+    );
     expect(html).toContain('>en:pay-button-label</a>');
   });
 
@@ -176,7 +192,7 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
 
     const { text, keyboard } = sentMessage(api);
     expect(text).toBe(`en:trial-ends-24h-text ${deadline}`);
-    expect(keyboard).toEqual([PAY_ROW]);
+    expect(keyboard).toEqual([payRow('trial_ends_24h')]);
   });
 
   it('asks a payer to renew even if their device never connected', async () => {
@@ -186,7 +202,7 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
 
     const { text, keyboard } = sentMessage(api);
     expect(text).toBe(`en:no-active-method-text ${deadline}`);
-    expect(keyboard).toEqual([PAY_ROW]);
+    expect(keyboard).toEqual([payRow('renewal_24h')]);
   });
 
   it('tells a trial user their trial ends tomorrow, with the welcome promo and one tap to pay', async () => {
@@ -200,7 +216,7 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
       `en:trial-ends-24h-text ${deadline}\n\nen:welcome-promo-line ${JSON.stringify({ kind: 'percentage', value: 15, code: 'WELCOME_15' })}`,
     );
     expect(keyboard).toEqual([
-      PAY_ROW,
+      payRow('trial_ends_24h'),
       [{ text: 'en:copy-promo-button-label', copy_text: { text: 'WELCOME_15' } }],
     ]);
     expect(analyticsClient.track).toHaveBeenCalledWith({
@@ -232,7 +248,7 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
 
     const { text, keyboard } = sentMessage(api);
     expect(text).toBe(`en:trial-ends-24h-text ${deadline}`);
-    expect(keyboard).toEqual([PAY_ROW]);
+    expect(keyboard).toEqual([payRow('trial_ends_24h')]);
   });
 
   it('asks a payer to renew by hand, naming the deadline, without a promo', async () => {
@@ -244,7 +260,7 @@ describe('PaymentStatusListener, the day before access ends without a saved paym
 
     const { text, keyboard } = sentMessage(api);
     expect(text).toBe(`en:no-active-method-text ${deadline}`);
-    expect(keyboard).toEqual([PAY_ROW]);
+    expect(keyboard).toEqual([payRow('renewal_24h')]);
     expect(analyticsClient.track).toHaveBeenCalledWith({
       event: 'lifecycle_message_sent',
       userId: USER_ID,

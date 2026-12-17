@@ -133,7 +133,13 @@ describe('UserFirstConnectedListener', () => {
     await listener.listenToUserFirstConnectedEvent(payload());
 
     expect(sentMessage(api).keyboard).toEqual([
-      [{ text: 'ru:pay-button-label', web_app: { url: PAYMENT_URL }, style: 'success' }],
+      [
+        {
+          text: 'ru:pay-button-label',
+          web_app: { url: `${PAYMENT_URL}?lifecycle=first_connect&lifecycle_channel=bot` },
+          style: 'success',
+        },
+      ],
     ]);
   });
 

@@ -8,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
 import { errorReason, redactBotToken } from '@utils/redact';
 import { decodeStartPayload } from '@utils/url';
+import { withLifecycleClick } from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsService } from '../../analytics/analytics.service';
 
@@ -78,7 +79,10 @@ export class StartCommand {
         reply_markup: withCopyPromoButton({
           keyboard: new InlineKeyboard().webApp(
             ctx.t('connect-button-label'),
-            withReferral(ctx, tmaAppUrl),
+            withLifecycleClick(withReferral(ctx, tmaAppUrl), {
+              messageKey: 'welcome',
+              channel: 'bot',
+            }),
           ),
           promo,
           label: ctx.t('copy-promo-button-label'),

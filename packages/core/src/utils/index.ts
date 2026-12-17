@@ -108,6 +108,7 @@ export {
   phReset,
   posthog,
 } from './analytics/posthog';
+export { captureLifecycleClick } from './analytics/lifecycleClick';
 export {
   captureReferral,
   clearReferral,

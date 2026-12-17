@@ -361,7 +361,14 @@ describe('StartCommand.handle — welcome promo', () => {
 
     const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
     expect(options.reply_markup.inline_keyboard).toEqual([
-      [{ text: 'text', web_app: { url: `https://tma.test?ref=${encodeURIComponent(code)}` } }],
+      [
+        {
+          text: 'text',
+          web_app: {
+            url: `https://tma.test/?ref=${encodeURIComponent(code)}&lifecycle=welcome&lifecycle_channel=bot`,
+          },
+        },
+      ],
     ]);
   });
 
@@ -386,7 +393,12 @@ describe('StartCommand.handle — welcome promo', () => {
 
     const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
     expect(options.reply_markup.inline_keyboard).toEqual([
-      [{ text: 'text', web_app: { url: 'https://tma.test' } }],
+      [
+        {
+          text: 'text',
+          web_app: { url: 'https://tma.test/?lifecycle=welcome&lifecycle_channel=bot' },
+        },
+      ],
       [{ text: 'text', copy_text: { text: 'WELCOME_15' } }],
     ]);
   });

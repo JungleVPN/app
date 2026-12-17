@@ -9,6 +9,7 @@ import { AnalyticsApiProvider, ApiProvider } from '@workspace/core/api';
 import { AppRoutesProvider, PaymentsApiProvider, SupabaseProvider } from '@workspace/core/runtime';
 import {
   captureAttribution,
+  captureLifecycleClick,
   captureReferral,
   initDayjs,
   phGrantImpliedConsent,
@@ -61,6 +62,7 @@ void (async () => {
       startParam: new URLSearchParams(window.location.search).get('adCode') ?? undefined,
     });
     captureReferral();
+    captureLifecycleClick();
 
     await initTma({
       debug,

@@ -129,7 +129,13 @@ const lifecycleSends = (analyticsClient: { track: ReturnType<typeof vi.fn> }) =>
     .map(([event]) => event)
     .filter((event) => event.event === 'lifecycle_message_sent');
 
-const PAY_ROW = [{ text: 'en:pay-button-label', web_app: { url: PAYMENT_URL }, style: 'success' }];
+const payRow = (messageKey: string) => [
+  {
+    text: 'en:pay-button-label',
+    web_app: { url: `${PAYMENT_URL}?lifecycle=${messageKey}&lifecycle_channel=bot` },
+    style: 'success',
+  },
+];
 const COPY_ROW = [{ text: 'en:copy-promo-button-label', copy_text: { text: 'WELCOME_15' } }];
 
 describe('UserExpireListener', () => {
@@ -158,7 +164,7 @@ describe('UserExpireListener', () => {
       const { chatId, text, keyboard } = sentMessage(api);
       expect(chatId).toBe(TELEGRAM_ID);
       expect(text).toBe(`en:${textKey} ${deadline}\n\n${promoLine}`);
-      expect(keyboard).toEqual([PAY_ROW, COPY_ROW]);
+      expect(keyboard).toEqual([payRow(messageKey), COPY_ROW]);
       expect(lifecycleSends(analyticsClient)).toEqual([
         {
           event: 'lifecycle_message_sent',
@@ -228,7 +234,7 @@ describe('UserExpireListener', () => {
 
       const { text, keyboard } = sentMessage(api);
       expect(text).toBe(`en:access-paused-text ${deadline}`);
-      expect(keyboard).toEqual([PAY_ROW]);
+      expect(keyboard).toEqual([payRow('access_paused')]);
     });
 
     it.each([
@@ -270,7 +276,7 @@ describe('UserExpireListener', () => {
 
       const { text, keyboard } = sentMessage(api);
       expect(text).toBe(`en:${textKey} ${deadline}`);
-      expect(keyboard).toEqual([PAY_ROW]);
+      expect(keyboard).toEqual([payRow(messageKey)]);
       expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
       expect(lifecycleSends(analyticsClient)).toEqual([
         {
@@ -422,7 +428,9 @@ describe('UserExpireListener', () => {
       expect(subject).toBe(`en:${key}-email-subject`);
       expect(html).toContain(`>en:${key}-email-subject</span>`);
       expect(html).toContain(`en:${key}-text ${deadline}<br><br>${promoLine}`);
-      expect(html).toContain('href="https://jungle.example/profile/subscription"');
+      expect(html).toContain(
+        `href="https://jungle.example/profile/subscription?lifecycle=${messageKey}&lifecycle_channel=email"`,
+      );
       expect(html).toContain('en:pay-button-label');
       expect(lifecycleSends(analyticsClient)).toEqual([
         {
@@ -446,7 +454,7 @@ describe('UserExpireListener', () => {
       await deliver(listener, expired(withEmail));
 
       expect(sentEmail(zohoEmailService).html).toContain(
-        'href="https://ru.jungle.example/profile/subscription"',
+        'href="https://ru.jungle.example/profile/subscription?lifecycle=access_paused&lifecycle_channel=email"',
       );
     });
 

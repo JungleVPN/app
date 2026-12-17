@@ -144,7 +144,13 @@ describe('UserNotConnectedListener', () => {
     await listener.listenToUserNotConnectedEvent(basePayload({}, 1) as any);
 
     expect(mockSendMessage.mock.calls[0][3].reply_markup.inline_keyboard).toEqual([
-      [{ text: 'connect-button-label', web_app: { url: 'https://app.example' }, style: 'success' }],
+      [
+        {
+          text: 'connect-button-label',
+          web_app: { url: 'https://app.example/?lifecycle=not_connected_1h&lifecycle_channel=bot' },
+          style: 'success',
+        },
+      ],
       [{ text: 'support-button-label', url: 'https://t.me/support_example_bot' }],
     ]);
     delete process.env.SUPPORT_TG_URL;
@@ -276,6 +282,12 @@ describe('UserNotConnectedListener', () => {
 
     it("links to the global domain for a user whose scope is 'global'", async () => {
       expect(await emailHtmlFor('global')).toContain('https://jungle-vpn.com');
+    });
+
+    it('tags the link with the second setup nudge and the email channel', async () => {
+      expect(await emailHtmlFor('global')).toContain(
+        'https://jungle-vpn.com/?lifecycle=not_connected_24h&lifecycle_channel=email',
+      );
     });
 
     // The bug this whole change exists for: a paying RU customer whose panel squads
