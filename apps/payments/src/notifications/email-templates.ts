@@ -179,20 +179,21 @@ interface ExpiryEmailCopy {
 const EXPIRY_COPY: Record<EmailLocale, ExpiryEmailCopy> = {
   en: {
     subject: (days) => `Your subscription expires in ${days} day${days === 1 ? '' : 's'}`,
-    kicker: 'Subscription status',
-    headline: (days) => `Expires in ${days} day${days === 1 ? '' : 's'}`,
-    planEndsLabel: 'Plan ends',
-    bodyCopy: 'Renew before this date to stay connected without interruption.',
-    ctaLabel: 'Renew subscription',
+    kicker: 'Thanks for staying with us',
+    headline: (days) => `Ends in ${days} day${days === 1 ? '' : 's'}`,
+    planEndsLabel: 'Access until',
+    bodyCopy:
+      "Renew in one tap before this date and everything keeps working, with nothing to reinstall. Turn on auto-renew when you pay and you won't have to think about it again.",
+    ctaLabel: 'Renew in one tap',
   },
   ru: {
     subject: (days) => `Твоя подписка закончится через ${days} ${days === 1 ? 'день' : 'дня'}`,
-    kicker: 'Статус подписки',
+    kicker: 'Спасибо, что ты с нами',
     headline: (days) => `Закончится через ${days} ${days === 1 ? 'день' : 'дня'}`,
-    planEndsLabel: 'Действует до',
+    planEndsLabel: 'Доступ до',
     bodyCopy:
-      'Продли подписку до этой даты, чтобы все серверы и устройства остались подключены без перерыва.',
-    ctaLabel: 'Продлить подписку',
+      'Продли подписку одним нажатием до этой даты — всё продолжит работать, ничего переустанавливать не нужно. А с автопродлением думать об этом больше не придётся.',
+    ctaLabel: 'Продлить',
   },
   ar: {
     subject: (days) => `تنتهي صلاحية اشتراكك خلال ${days} ${days === 1 ? 'يوم' : 'أيام'}`,
@@ -292,12 +293,12 @@ interface PaymentIssueCopy {
 const PAYMENT_ISSUE_COPY: Record<EmailLocale, Record<PaymentIssueReason, PaymentIssueCopy>> = {
   en: {
     no_active_method: {
-      subject: "We couldn't renew your subscription — you dont have any active payment method",
-      kicker: 'Payment failed',
-      headline: 'No active payment method',
+      subject: 'Your subscription ends tomorrow — renew in one tap',
+      kicker: 'Renewal',
+      headline: 'Ends tomorrow',
       detailLabel: 'Access ends',
       bodyCopy:
-        "You don't have a saved payment method, so we couldn't renew your subscription automatically. Renew your subscription to avoid losing access.",
+        "There's no saved payment method, so your subscription won't renew by itself. Renew in one tap before the date below, with nothing to reinstall. Turn on auto-renew when you pay and it renews on its own from then on.",
       ctaLabel: 'Renew subscription',
     },
     insufficient_funds: {
@@ -312,13 +313,13 @@ const PAYMENT_ISSUE_COPY: Record<EmailLocale, Record<PaymentIssueReason, Payment
   },
   ru: {
     no_active_method: {
-      subject: 'Не удалось продлить подписку — нет способа оплаты',
-      kicker: 'Ошибка оплаты',
-      headline: 'Нет сохранённого способа оплаты',
+      subject: 'Подписка закончится завтра — продли одним нажатием',
+      kicker: 'Продление',
+      headline: 'Закончится завтра',
       detailLabel: 'Доступ закончится',
       bodyCopy:
-        'У тебя нет сохранённого способа оплаты, поэтому мы не смогли продлить подписку автоматически. Добавь его до указанной даты, чтобы не потерять доступ.',
-      ctaLabel: 'Добавить способ оплаты',
+        'Сохранённого способа оплаты нет, поэтому подписка не продлится сама. Продли её одним нажатием до указанной даты — ничего переустанавливать не нужно. Включи автопродление при оплате, и дальше всё будет продлеваться само.',
+      ctaLabel: 'Продлить подписку',
     },
     insufficient_funds: {
       subject: 'Не удалось продлить подписку — недостаточно средств',

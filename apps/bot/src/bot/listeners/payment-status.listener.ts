@@ -1,7 +1,7 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
-import { LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
+import { LifecycleMessage, LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import { safeSendMessage, toDateString } from '@bot/utils/utils';
 import { LocaleId } from '@grammyjs/i18n';
@@ -43,6 +43,31 @@ const CANCEL_REASON_I18N_KEY: Record<Payments.CancelReason, string> = {
 
 /** Generic fallback used for unknown / missing reasons. */
 const DEFAULT_FAILURE_I18N_KEY = 'payment-failed-text';
+
+type DayBeforeMessage = Pick<
+  LifecycleMessage,
+  'messageKey' | 'textKey' | 'emailSubjectKey' | 'primaryAction'
+>;
+
+const RENEWAL_BY_HAND: DayBeforeMessage = {
+  messageKey: 'renewal_24h',
+  textKey: 'no-active-method-text',
+};
+
+/** Only an explicit null counts: a payload without traffic data keeps the pay pitch. */
+const trialEndsTomorrow = (user: UserDto): DayBeforeMessage =>
+  user.userTraffic?.firstConnectedAt === null
+    ? {
+        messageKey: 'trial_ends_24h_not_connected',
+        textKey: 'trial-ends-24h-connect-first-text',
+        emailSubjectKey: 'trial-ends-24h-connect-first-email-subject',
+        primaryAction: 'connect',
+      }
+    : {
+        messageKey: 'trial_ends_24h',
+        textKey: 'trial-ends-24h-text',
+        emailSubjectKey: 'trial-ends-24h-email-subject',
+      };
 
 /**
  * Handles payment notifications from the backend.
@@ -94,8 +119,11 @@ export class PaymentStatusListener {
   }
 
   /**
-   * Payments' autopayment run, a day before access ends, found no saved method to charge:
-   * a trial user is told the trial ends tomorrow, a payer is asked to renew by hand.
+   * Payments' autopayment run, a day before access ends, found no saved method to charge
+   * (Remnawave's -24 h expiry webhook reaches the bot only this way). A payer is asked to
+   * renew by hand. A trial user hears the trial ends tomorrow: with a Pay button once a
+   * device has connected, and before that with a Connect button, since paying for a VPN
+   * that never worked does not convert.
    */
   @OnEvent('notify.payment.no_active_method')
   async handleNoActiveMethod(body: {
@@ -106,13 +134,7 @@ export class PaymentStatusListener {
 
     const audience = await this.messenger.audienceOf(user.id ?? null);
     await this.messenger.send({
-      ...(audience === 'trial'
-        ? {
-            messageKey: 'trial_ends_24h',
-            textKey: 'trial-ends-24h-text',
-            emailSubjectKey: 'trial-ends-24h-email-subject',
-          }
-        : { messageKey: 'renewal_24h', textKey: 'no-active-method-text' }),
+      ...(audience === 'trial' ? trialEndsTomorrow(user) : RENEWAL_BY_HAND),
       userId: user.id ?? null,
       telegramId: user.telegramId || null,
       email: user.email ?? null,

@@ -22,7 +22,8 @@ import { type LifecycleMessageChannel, scopeHost, UserDto, type UserScope } from
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsClientService } from '../../analytics/analytics-client.service';
 
-const SECOND_STAGE_HOURS = 48;
+const SECOND_STAGE_HOURS = 24;
+const DEFAULT_SUPPORT_URL = 'https://t.me/JungleVPN_support_bot';
 const DEFAULT_EMAIL_LOCALE: NotConnectedEmailLocale = 'en';
 
 type NotConnectedPayload = {
@@ -32,6 +33,12 @@ type NotConnectedPayload = {
   meta?: { expiration?: number | null } | null;
 };
 
+/**
+ * Helps a user whose device has not connected yet to set it up, by bot and email, at the
+ * hours the panel's NOT_CONNECTED_USERS_NOTIFICATIONS_AFTER_HOURS names ([1, 24]): no price,
+ * just Connect and Support. Anything under a day is the first nudge; a day or more is the
+ * second, so a 48 h webhook left over from the old setting still gets the second nudge.
+ */
 @Injectable()
 export class UserNotConnectedListener {
   bot: Bot<BotContext>;
@@ -66,13 +73,22 @@ export class UserNotConnectedListener {
           style: 'success',
         },
       ],
+      [
+        {
+          text: this.localService.i18n.t(locale, 'support-button-label'),
+          url: process.env.SUPPORT_TG_URL || DEFAULT_SUPPORT_URL,
+        },
+      ],
     ]);
 
     if (payload.data.telegramId) {
-      const sent =
-        stage === 48
-          ? await this.handle48Hours(payload.data.telegramId, locale, keyboard, promo)
-          : await this.handle24Hours(payload.data.telegramId, locale, keyboard, promo);
+      const sent = await this.sendSetupHelp({
+        telegramId: payload.data.telegramId,
+        locale,
+        stage,
+        keyboard,
+        promo,
+      });
       if (typeof sent === 'object' && sent !== null) {
         await this.trackSend(payload.data, stage, 'bot');
       }
@@ -99,13 +115,13 @@ export class UserNotConnectedListener {
     await this.analyticsClient.track({
       event: 'lifecycle_message_sent',
       ...recipient,
-      message_key: stage === 48 ? 'not_connected_48h' : 'not_connected_24h',
+      message_key: stage === 24 ? 'not_connected_24h' : 'not_connected_1h',
       channel,
     });
   }
 
   private resolveStage(expirationHours: number | null): NotConnectedEmailStage {
-    return expirationHours !== null && expirationHours >= SECOND_STAGE_HOURS ? 48 : 24;
+    return expirationHours !== null && expirationHours >= SECOND_STAGE_HOURS ? 24 : 1;
   }
 
   /**
@@ -148,32 +164,21 @@ export class UserNotConnectedListener {
     });
   }
 
-  async handle48Hours(
-    telegramId: number,
-    locale: LocaleId,
-    keyboard: InlineKeyboard,
-    promo: WelcomePromo | null = null,
-  ) {
+  private sendSetupHelp({
+    telegramId,
+    locale,
+    stage,
+    keyboard,
+    promo,
+  }: {
+    telegramId: number;
+    locale: LocaleId;
+    stage: NotConnectedEmailStage;
+    keyboard: InlineKeyboard;
+    promo: WelcomePromo | null;
+  }) {
     const text = this.withPromoLine(
-      this.localService.i18n.t(locale, 'user-not-connected-48'),
-      locale,
-      promo,
-    );
-
-    return safeSendMessage(this.bot, telegramId, text, {
-      parse_mode: 'HTML',
-      reply_markup: this.withCopyButton(keyboard, locale, promo),
-    });
-  }
-
-  async handle24Hours(
-    telegramId: number,
-    locale: LocaleId,
-    keyboard: InlineKeyboard,
-    promo: WelcomePromo | null = null,
-  ) {
-    const text = this.withPromoLine(
-      this.localService.i18n.t(locale, 'user-not-connected-24'),
+      this.localService.i18n.t(locale, `user-not-connected-${stage}h`),
       locale,
       promo,
     );

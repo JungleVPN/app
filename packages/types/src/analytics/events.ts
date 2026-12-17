@@ -161,25 +161,26 @@ export type UserFirstConnectedEvent = {
 };
 
 /**
- * Which lifecycle message was delivered. Trial users get the `trial_ends_48h` → `winback_7d`
- * timeline; users who have paid before get the `renewal_*` reminders instead.
+ * Which lifecycle message was delivered. Trial users whose device has not connected get the
+ * `not_connected_*` setup help and `trial_ends_24h_not_connected`; once connected, the
+ * `trial_ends_*` pitches. Both then get `access_paused` and the `winback_*` messages. Users who
+ * have paid before get the `renewal_*` reminders instead. Data sent before 2026-12 also holds
+ * the retired `not_connected_48h`, `winback_7d`, `renewal_48h` and `renewal_expired_2d`.
  */
 export type LifecycleMessageKey =
   | 'welcome'
   | 'first_connect'
+  | 'not_connected_1h'
   | 'not_connected_24h'
-  | 'not_connected_48h'
   | 'trial_ends_48h'
   | 'trial_ends_24h'
+  | 'trial_ends_24h_not_connected'
   | 'access_paused'
   | 'winback_1d'
   | 'winback_3d'
-  | 'winback_7d'
-  | 'renewal_48h'
   | 'renewal_24h'
   | 'renewal_expired'
-  | 'renewal_expired_1d'
-  | 'renewal_expired_2d';
+  | 'renewal_expired_1d';
 
 export type LifecycleMessageChannel = 'bot' | 'email';
 

@@ -155,6 +155,17 @@ describe('UserFirstConnectedListener', () => {
       ]);
     });
 
+    it('names when the promo stops working, if it has an end', async () => {
+      const endsAt = new Date('2026-09-14T00:00:00.000Z');
+      const { listener, api } = buildListener({ promo: { ...WELCOME_PROMO, endsAt } });
+
+      await listener.listenToUserFirstConnectedEvent(payload());
+
+      expect(sentMessage(api).text).toMatch(
+        new RegExp(`\\n\\nru:promo-ends-line \\{"endsAt":"${toDateString(endsAt)}"\\}$`),
+      );
+    });
+
     it('adds neither the promo line nor the copy button when no promo is offered', async () => {
       const { listener, api } = buildListener({ promo: null });
 
