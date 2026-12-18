@@ -29,6 +29,16 @@ describe('UserController.createUser', () => {
     );
   });
 
+  it('passes the trial switch through, so an account created by a payment opens with no trial', async () => {
+    const { controller, userService } = makeController();
+
+    await controller.createUser({ telegramId: 111, trial: false });
+
+    expect(userService.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({ telegramId: 111, trial: false }),
+    );
+  });
+
   it('passes a null origin when the caller sent no header, rather than inventing one', async () => {
     const { controller, userService } = makeController();
 

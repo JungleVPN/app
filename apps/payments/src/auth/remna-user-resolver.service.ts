@@ -51,19 +51,23 @@ export class RemnaUserResolverService {
   async resolveOrCreate(
     userId: string | undefined,
     email: string | undefined,
-    options: { referralCode?: string; origin?: string | null } = {},
+    options: { referralCode?: string; origin?: string | null; telegramId?: number | null } = {},
   ): Promise<number> {
+    const { telegramId } = options;
     const existingUserId = userId
       ? await this.findById(Number(userId))
-      : email
-        ? await this.findByEmail(email)
-        : null;
+      : ((telegramId ? await this.findByTelegramId(telegramId) : null) ??
+        (email ? await this.findByEmail(email) : null));
 
     if (existingUserId != null) return existingUserId;
 
     const { data } = await this.http.post<CreateUserResponseDto>(
       apiRoutes.remnawave.users,
-      { email, referralCode: options.referralCode },
+      {
+        email,
+        referralCode: options.referralCode,
+        ...(telegramId ? { telegramId, trial: false } : {}),
+      },
       { headers: options.origin ? { origin: options.origin } : {} },
     );
 
@@ -83,6 +87,20 @@ export class RemnaUserResolverService {
       return data?.[0]?.id ?? null;
     } catch (err) {
       this.logger.warn(`Lookup failed for email=${email}, creating instead: ${String(err)}`);
+      return null;
+    }
+  }
+
+  private async findByTelegramId(telegramId: number): Promise<number | null> {
+    try {
+      const { data } = await this.http.get<StreamedUserDto[] | null>(
+        apiRoutes.remnawave.userByTelegramId(telegramId),
+      );
+      return data?.[0]?.id ?? null;
+    } catch (err) {
+      this.logger.warn(
+        `Lookup failed for telegramId=${telegramId}, creating instead: ${String(err)}`,
+      );
       return null;
     }
   }
