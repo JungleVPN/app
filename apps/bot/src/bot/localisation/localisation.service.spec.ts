@@ -26,6 +26,8 @@ const DATED_LIFECYCLE_TEXTS = [
 
 const SETUP_HELP_TEXTS = ['user-not-connected-1h', 'user-not-connected-24h'];
 
+const PAY_FIRST_REMINDER_TEXTS = ['pay-first-1h-text', 'pay-first-24h-text'];
+
 const LOCALES = ['en', 'ru'];
 
 describe('LocalisationService', () => {
@@ -105,6 +107,7 @@ describe('LocalisationService', () => {
         'setup-prompt-text',
         'setup-prompt-pay-first-text',
         'main-never-paid-text',
+        ...PAY_FIRST_REMINDER_TEXTS,
         ...SETUP_HELP_TEXTS,
         ...DATED_LIFECYCLE_TEXTS,
         ...EMAILED_LIFECYCLE_MESSAGES.map((key) => `${key}-email-subject`),
@@ -139,6 +142,24 @@ describe('LocalisationService', () => {
 
     expect(text).toContain('<b>Ann</b>');
     expect(text).not.toMatch(/закончил|истек|expired|бесплат|пробн|free|trial/i);
+  });
+
+  it.each(
+    LOCALES.flatMap((locale) => PAY_FIRST_REMINDER_TEXTS.map((key) => [locale, key])),
+  )('points the %s %s reminder at the Pay button, with no trial and no deadline', (locale, key) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+    const payLabel = i18n
+      .t(locale, 'pay-button-label')
+      .replace(/[^\p{L}\s]/gu, '')
+      .trim();
+
+    const text = i18n.t(locale, key, { formattedDate: '07.09.2026, 12:30' });
+
+    expect(text).toContain(`<b>${payLabel}</b>`);
+    expect(text).not.toContain('07.09.2026');
+    expect(text).not.toMatch(
+      /бесплат|пробн|истек|закончил|free|trial|expired|только сегодня|до конца|\d+\s*(час|hour)|until|ends|today/i,
+    );
   });
 
   it.each(

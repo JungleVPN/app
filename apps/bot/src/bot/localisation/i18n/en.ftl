@@ -155,6 +155,17 @@ subscription-text =
     <b><i>{ $subUrl }</i></b>
 
 
+pay-first-1h-text =
+    <b>Your VPN is almost ready 🌴</b>
+
+    One step left: tap <b>Pay</b> and choose a plan — you'll be connected in a couple of minutes.
+    Unlimited traffic and as many devices as you like.
+
+pay-first-24h-text =
+    <b>Instagram, YouTube and ChatGPT — without limits</b>
+
+    Your account is set up, all that's left is to pay. Tap <b>Pay</b>, choose a plan, and your VPN will be ready in a couple of minutes 🌴
+
 welcome-promo-line =
     { $kind ->
         [percentage] Get { $value }% off your first payment
