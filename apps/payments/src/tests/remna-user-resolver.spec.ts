@@ -71,67 +71,6 @@ describe('RemnaUserResolverService.resolveOrCreate', () => {
   });
 });
 
-describe('RemnaUserResolverService.resolveOrCreate — a Telegram payer with no account yet', () => {
-  /** A panel holding one account per lookup route; any other route finds nothing. */
-  const panelWith = (accounts: Record<string, number>) =>
-    vi.fn((url: string) =>
-      Promise.resolve({ data: url in accounts ? [{ id: accounts[url] }] : [] }),
-    );
-
-  it('bills the account that already owns the Telegram id', async () => {
-    const post = vi.fn();
-    const service = resolverWith({ get: panelWith({ '/users/by-telegram-id/42': 9 }), post });
-
-    await expect(service.resolveOrCreate(undefined, undefined, { telegramId: 42 })).resolves.toBe(
-      9,
-    );
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('creates the account with the Telegram id and no trial, since the payment bought its access', async () => {
-    const post = vi.fn().mockResolvedValue({ data: { id: 21 } });
-    const service = resolverWith({ get: panelWith({}), post });
-
-    await expect(service.resolveOrCreate(undefined, undefined, { telegramId: 42 })).resolves.toBe(
-      21,
-    );
-    expect(post).toHaveBeenCalledWith(
-      '/users',
-      { telegramId: 42, trial: false },
-      expect.anything(),
-    );
-  });
-
-  it('prefers the Telegram account over the one owning the email', async () => {
-    const service = resolverWith({
-      get: panelWith({ '/users/by-telegram-id/42': 9, '/users/by-email/payer@test.com': 7 }),
-      post: vi.fn(),
-    });
-
-    await expect(
-      service.resolveOrCreate(undefined, 'payer@test.com', { telegramId: 42 }),
-    ).resolves.toBe(9);
-  });
-
-  it('prefers the account named by its id over the Telegram one', async () => {
-    const get = vi.fn((url: string) =>
-      Promise.resolve({ data: url === '/users/5' ? { id: 5 } : [{ id: 9 }] }),
-    );
-    const service = resolverWith({ get, post: vi.fn() });
-
-    await expect(service.resolveOrCreate('5', undefined, { telegramId: 42 })).resolves.toBe(5);
-  });
-
-  it('creates the account when the Telegram lookup itself fails, rather than dropping the sale', async () => {
-    const post = vi.fn().mockResolvedValue({ data: { id: 22 } });
-    const service = resolverWith({ get: vi.fn().mockRejectedValue(new Error('panel down')), post });
-
-    await expect(service.resolveOrCreate(undefined, undefined, { telegramId: 42 })).resolves.toBe(
-      22,
-    );
-  });
-});
-
 describe('RemnaUserResolverService.getExpiry', () => {
   it("returns when the user's subscription expires", async () => {
     const get = vi.fn().mockResolvedValue({

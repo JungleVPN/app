@@ -190,7 +190,6 @@ export class YookassaService {
       metadata: {
         email: dto.email,
         userId: userId?.toString() ?? undefined,
-        ...(telegramId != null && { telegramId: String(telegramId) }),
         ...(dto.inviterId != null && { inviterId: String(dto.inviterId) }),
         ...adClickMetadata(adClicks),
       },
@@ -331,10 +330,9 @@ export class YookassaService {
 
     const emailFromMetadata = metadata?.email;
     const userIdFromMetadata = metadata?.userId;
-    const telegramIdFromMetadata = metadata?.telegramId;
 
-    if (!emailFromMetadata && !userIdFromMetadata && !telegramIdFromMetadata) {
-      throw new Error(`Yookassa transaction ${id} has no email, userId or telegramId in metadata`);
+    if (!emailFromMetadata && !userIdFromMetadata) {
+      throw new Error(`Yookassa transaction ${id} has no email or userId in metadata`);
     }
 
     // Single-retry lookup: autopayments can return status=succeeded synchronously
@@ -352,7 +350,6 @@ export class YookassaService {
       (await this.remnaUserResolver.resolveOrCreate(
         userIdFromMetadata?.toString(),
         emailFromMetadata?.toString(),
-        telegramIdFromMetadata ? { telegramId: Number(telegramIdFromMetadata) } : undefined,
       ));
 
     if (!userId || record?.selectedPeriod == null) {

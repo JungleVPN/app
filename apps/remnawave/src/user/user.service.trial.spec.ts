@@ -94,22 +94,6 @@ describe('UserService.createUser — trial period', () => {
     expect(daysUntil(bodyOf(panelClient).expireAt)).toBe(3);
   });
 
-  it('grants a Telegram account created by its first payment no trial', async () => {
-    const { service, panelClient } = makeService({ TRIAL_PERIOD_IN_DAYS: '3' });
-
-    await service.createUser({ telegramId: 111, trial: false });
-
-    expect(daysUntil(bodyOf(panelClient).expireAt)).toBe(0);
-  });
-
-  it('keeps the trial switch out of what it sends the panel', async () => {
-    const { service, panelClient } = makeService({ TRIAL_PERIOD_IN_DAYS: '3' });
-
-    await service.createUser({ telegramId: 111, trial: false });
-
-    expect(bodyOf(panelClient)).not.toHaveProperty('trial');
-  });
-
   it('assigns the RU squad and no external squad for an RU signup', async () => {
     const { service, panelClient } = makeService();
 

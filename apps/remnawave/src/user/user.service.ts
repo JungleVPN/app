@@ -209,8 +209,6 @@ export class UserService implements OnModuleInit {
     payload: Pick<CreateUserRequestDto, 'telegramId' | 'email' | 'description'> & {
       referralCode?: string;
       origin?: string | null;
-      /** False for an account created by its first payment, which has already bought its access. */
-      trial?: boolean;
     },
   ): Promise<CreateUserResponseDto> {
     const isTelegramSignup = payload.telegramId !== undefined && payload.telegramId !== null;
@@ -239,10 +237,9 @@ export class UserService implements OnModuleInit {
     const activeInternalSquads = isGlobal ? [globalInternalSquad] : [ruInternalSquad];
     const externalSquadUuid = isGlobal ? globalExternalSquad : null;
 
-    const grantsTrial = isTelegramSignup && payload.trial !== false;
-    const expireAt = grantsTrial ? addDays(new Date(), trialDays) : new Date(Date.now());
+    const expireAt = isTelegramSignup ? addDays(new Date(), trialDays) : new Date(Date.now());
 
-    const { referralCode, origin, trial: _trial, ...rest } = payload;
+    const { referralCode, origin, ...rest } = payload;
 
     const body: CreateUserRequestDto = {
       ...rest,

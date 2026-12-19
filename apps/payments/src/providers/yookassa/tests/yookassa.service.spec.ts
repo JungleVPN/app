@@ -1184,20 +1184,6 @@ describe('YookassaService', () => {
       );
     });
 
-    it('stamps the Telegram id of a payer with no account into the metadata, so the webhook can create it', async () => {
-      await service.createPaymentSession(baseDto({ userId: null, telegramId: 42 }));
-
-      expect(mockProviderCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ metadata: expect.objectContaining({ telegramId: '42' }) }),
-      );
-    });
-
-    it('leaves the Telegram id out of the metadata when there is none', async () => {
-      await service.createPaymentSession(baseDto({ telegramId: null }));
-
-      expect(mockProviderCreate.mock.calls[0][0].metadata).not.toHaveProperty('telegramId');
-    });
-
     it('never forwards the ad click ids to YooKassa as a request field', async () => {
       await service.createPaymentSession(baseDto({ adClicks: { gclid: 'g-1' } }));
 
@@ -1520,35 +1506,7 @@ describe('YookassaService', () => {
         makeSucceededPayload({ metadata: { email: 'example@mail.com', inviterId: '5' } }),
       );
 
-      expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'example@mail.com', undefined);
-    });
-
-    // With no email, userId or Telegram id there is no one to fulfil the
-    // payment for, so it is refused before anything is looked up or created.
-    it('refuses a payment that names no payer at all', async () => {
-      await expect(
-        service.handleWebhook(makeSucceededPayload({ metadata: undefined }), '127.0.0.1'),
-      ).rejects.toThrow(
-        'Yookassa transaction pay_1 has no email, userId or telegramId in metadata',
-      );
-
-      expect(mockResolveOrCreate).not.toHaveBeenCalled();
-      expect(mockHandleUserUpdates).not.toHaveBeenCalled();
-    });
-
-    // A Mini App newcomer pays before they have an account: the payment carries
-    // only their Telegram id, and the account is created from it here.
-    it('creates the account of a Telegram payer from the id on their payment and fulfils it', async () => {
-      mockYkFindOneBy.mockResolvedValue({ userId: null, selectedPeriod: 30, paidAt: null });
-      mockResolveOrCreate.mockResolvedValue(1000);
-
-      await runWithRetryPause(makeSucceededPayload({ metadata: { telegramId: '42' } }));
-
-      expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, undefined, { telegramId: 42 });
-      expect(mockHandleUserUpdates).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 1000, selectedPeriod: 30 }),
-      );
-      expect(mockYkUpdate).toHaveBeenCalledWith('pay_1', expect.objectContaining({ userId: 1000 }));
+      expect(mockResolveOrCreate).toHaveBeenCalledWith(undefined, 'example@mail.com');
     });
 
     it('does not fulfil a record with no userId to attribute it to', async () => {
