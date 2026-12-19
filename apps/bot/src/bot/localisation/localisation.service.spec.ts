@@ -104,6 +104,7 @@ describe('LocalisationService', () => {
       [
         'setup-prompt-text',
         'setup-prompt-pay-first-text',
+        'main-never-paid-text',
         ...SETUP_HELP_TEXTS,
         ...DATED_LIFECYCLE_TEXTS,
         ...EMAILED_LIFECYCLE_MESSAGES.map((key) => `${key}-email-subject`),
@@ -127,6 +128,32 @@ describe('LocalisationService', () => {
 
     expect(text).toContain('<b>Ann</b>');
     expect(text).not.toMatch(/бесплат|пробн|free|trial|\d+\s*(дн|day)/i);
+  });
+
+  it.each(
+    LOCALES,
+  )('greets a %s expired account that never paid by name, as one that never had a subscription', (locale) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    const text = i18n.t(locale, 'main-never-paid-text', { username: 'Ann' });
+
+    expect(text).toContain('<b>Ann</b>');
+    expect(text).not.toMatch(/закончил|истек|expired|бесплат|пробн|free|trial/i);
+  });
+
+  it.each(
+    LOCALES,
+  )('sends a %s expired account that never paid to the Pay button below it', (locale) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    const payLabel = i18n
+      .t(locale, 'pay-button-label')
+      .replace(/[^\p{L}\s]/gu, '')
+      .trim();
+
+    expect(i18n.t(locale, 'main-never-paid-text', { username: 'Ann' })).toContain(
+      `<b>${payLabel}</b>`,
+    );
   });
 
   it.each(

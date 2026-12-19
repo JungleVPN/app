@@ -62,6 +62,19 @@ main-text =
     </blockquote>
 
 
+main-never-paid-text =
+    🌴 Great to see you, <b>{ $username }</b>!
+
+    🛡 What you get:
+
+    ✨ High speeds with no slowdowns
+    ✨ Access to all websites and services
+    ✨ Unlimited devices
+    ✨ Unlimited data
+
+    Choose a plan — your VPN will be ready in a couple of minutes.
+
+
 setup-prompt-text =
     🌴 Hi, <b>{ $username }</b>! Your 3 free days have started.
 
