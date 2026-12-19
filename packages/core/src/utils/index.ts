@@ -89,6 +89,7 @@ export {
 } from './payment/paymentProvider';
 export {
   forgetPendingPurchase,
+  hasPendingYookassaPayment,
   rememberPendingPurchase,
   rememberPendingYookassaPayment,
   takePendingPurchase,

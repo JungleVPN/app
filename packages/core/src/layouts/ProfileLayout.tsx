@@ -1,12 +1,13 @@
 import type { TSubscriptionPageLanguageCode } from '@workspace/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router';
 import { useAnalyticsApi, useRemnawaveApi } from '../api';
 import { LoadError, Navbar } from '../components';
 import { SubscriptionLinkDialog } from '../components/subscription/SubscriptionLinkWidget/SubscriptionLinkDialog';
-import { applyUserLang } from '../i18n';
 import { useNavigation, useSavedMethodsData, useSubscriptionData, useToltCapture } from '../hooks';
+import { applyUserLang } from '../i18n';
 import { TermsDialog } from '../pages/profile/payment/components/TermsDialog';
+import { useFirstPurchase } from '../pages/profile/plans/hooks/useFirstPurchase';
 import { useAppRoutes, usePaymentsApi } from '../runtime';
 import {
   useAuthStore,
@@ -16,7 +17,7 @@ import {
   useSubscriptionConfigStoreActions,
 } from '../stores';
 import { Container } from '../ui';
-import { captureReferral, phIdentify } from '../utils';
+import { captureReferral, hasPendingYookassaPayment, phIdentify } from '../utils';
 
 export function ProfileLayout() {
   const navigate = useNavigation();
@@ -167,9 +168,35 @@ export function ProfileLayout() {
           <Outlet context={subscriptionLoad} />
         )}
       </Container>
-      {rmnUser && <Navbar />}
+      {rmnUser && (rmnUser.status === 'EXPIRED' ? <ExpiredAccountNavbar /> : <Navbar />)}
       <SubscriptionLinkDialog />
       <TermsDialog />
     </>
   );
+}
+
+/**
+ * An expired account that has never paid — a pay-first newcomer or a trial
+ * that lapsed unpaid — can only pick a plan, so it is sent to the plans page
+ * once and gets no tabs until a payment reactivates it. Mounted for expired
+ * accounts alone, so no one else's payment history is read. While the history
+ * loads, or if it cannot be read, the tabs stay: a payer is never locked out.
+ *
+ * Sent once, not on every route change: paying happens under this layout too.
+ * A payer just back from YooKassa goes to the return page instead, which waits
+ * for the webhook to reactivate the account rather than offering plans again.
+ */
+function ExpiredAccountNavbar() {
+  const navigate = useNavigation();
+  const { profilePlansPath, paymentReturnPath } = useAppRoutes();
+  const neverPaid = useFirstPurchase() === true;
+  const redirected = useRef(false);
+
+  useEffect(() => {
+    if (!neverPaid || redirected.current) return;
+    redirected.current = true;
+    navigate(hasPendingYookassaPayment() ? paymentReturnPath : profilePlansPath);
+  }, [neverPaid, navigate, profilePlansPath, paymentReturnPath]);
+
+  return neverPaid ? null : <Navbar />;
 }
