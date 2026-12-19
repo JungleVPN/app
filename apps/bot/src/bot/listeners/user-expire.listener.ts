@@ -1,5 +1,6 @@
 import * as process from 'node:process';
 import { LifecycleAudience, LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
+import { neverHadTrial } from '@bot/lifecycle/never-had-trial';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { WebHookEvent } from '@remna/remna.model';
@@ -67,7 +68,8 @@ const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessa
  * A trial user who never paid hears two days before (only once a device has connected: until
  * then the not-connected nudge speaks to them that day), at expiry, and a day and three days
  * after. A payer hears at expiry and a day after; their two-days-before reminder is the
- * payments email. An offset neither timeline lists sends nothing.
+ * payments email. An offset neither timeline lists sends nothing. An account created already
+ * expired (pay-first) never had a trial, so until it pays it hears none of the trial timeline.
  */
 @Injectable()
 export class UserExpireListener {
@@ -97,6 +99,7 @@ export class UserExpireListener {
 
   private async notify(user: UserDto, offset: ExpiryOffset): Promise<void> {
     const audience = await this.messenger.audienceOf(user.id ?? null);
+    if (audience === 'trial' && neverHadTrial(user)) return;
     const message = TIMELINES[audience].get(offset);
     if (!message) return;
     if (message.needsConnection && neverConnected(user)) return;
