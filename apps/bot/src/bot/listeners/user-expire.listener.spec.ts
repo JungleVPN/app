@@ -287,14 +287,23 @@ describe('UserExpireListener', () => {
       expect(lifecycleSends(analyticsClient)).toEqual([]);
     });
 
-    it('still has its expiry recorded', async () => {
+    it('records no subscription_expired, since it had no subscription to lose', async () => {
       const { listener, analyticsClient } = buildListener();
 
       await listener.listenToUserExpiredEvent(expired(createdExpired));
 
-      expect(analyticsClient.track.mock.calls).toEqual([
-        [{ event: 'subscription_expired', userId: USER_ID }],
-      ]);
+      expect(analyticsClient.track).not.toHaveBeenCalled();
+    });
+
+    it('records the expiry of an account that expired an hour after it was created', async () => {
+      const { listener, analyticsClient } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired({ createdAt: createdBefore(HOUR) }));
+
+      expect(analyticsClient.track).toHaveBeenCalledWith({
+        event: 'subscription_expired',
+        userId: USER_ID,
+      });
     });
 
     it('is sent nothing when it expired just under an hour after it was created', async () => {

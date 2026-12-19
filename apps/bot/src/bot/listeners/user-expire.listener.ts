@@ -81,7 +81,7 @@ export class UserExpireListener {
 
   @OnEvent('user.expired')
   async listenToUserExpiredEvent(payload: ExpirationPayload) {
-    if (payload.data.id != null) {
+    if (payload.data.id != null && !neverHadTrial(payload.data)) {
       await this.analyticsClient.track({
         event: 'subscription_expired',
         userId: payload.data.id,

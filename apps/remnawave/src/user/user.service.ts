@@ -13,6 +13,8 @@ import {
   GetUserMetadataResponseDto,
   GetUsersStreamCommand,
   type GetUsersStreamQuery,
+  isPayFirst,
+  parsePayFirstPercent,
   RevokeUserSubscriptionCommand,
   type StreamedUserDto,
   scopeForOrigin,
@@ -211,7 +213,8 @@ export class UserService implements OnModuleInit {
       origin?: string | null;
     },
   ): Promise<CreateUserResponseDto> {
-    const isTelegramSignup = payload.telegramId !== undefined && payload.telegramId !== null;
+    const { telegramId } = payload;
+    const isTelegramSignup = telegramId !== undefined && telegramId !== null;
 
     /**
      * Telegram is an RU surface, whatever Origin the client sent. The Mini App has no
@@ -237,7 +240,13 @@ export class UserService implements OnModuleInit {
     const activeInternalSquads = isGlobal ? [globalInternalSquad] : [ruInternalSquad];
     const externalSquadUuid = isGlobal ? globalExternalSquad : null;
 
-    const expireAt = isTelegramSignup ? addDays(new Date(), trialDays) : new Date(Date.now());
+    const payFirstPercent = parsePayFirstPercent(
+      this.configService.get<string>('PUBLIC_PAY_FIRST_PERCENT'),
+    );
+    const payFirst = isTelegramSignup && isPayFirst(telegramId, payFirstPercent);
+    const grantsTrial = isTelegramSignup && !payFirst;
+
+    const expireAt = grantsTrial ? addDays(new Date(), trialDays) : new Date(Date.now());
 
     const { referralCode, origin, ...rest } = payload;
 
@@ -269,6 +278,7 @@ export class UserService implements OnModuleInit {
       userId: user.id,
       telegramId: user.telegramId ? Number(user.telegramId) : null,
       email: user.email ?? null,
+      ...(isTelegramSignup && { pay_first: payFirst }),
     });
 
     return user;

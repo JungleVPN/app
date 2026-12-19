@@ -32,6 +32,8 @@ export type UserCreatedEvent = {
   userId: RemnaUserId;
   telegramId: number | null;
   email: string | null;
+  /** Telegram signups only: true when the account was created with no trial (the pay-first experiment). */
+  pay_first?: boolean;
 };
 
 export type PaymentSucceededEvent = {
