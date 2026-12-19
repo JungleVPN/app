@@ -69,6 +69,13 @@ setup-prompt-text =
     Tap <b>Connect</b> and pick your device — it takes a minute.
 
 
+setup-prompt-pay-first-text =
+    🌴 Hi, <b>{ $username }</b>!
+
+    Unlimited traffic and as many devices as you like.
+    Tap <b>Connect</b> and choose a plan in the app — your VPN will be ready in a couple of minutes.
+
+
 donate-text =
     Thank you for wanting to support the project 💙
 
