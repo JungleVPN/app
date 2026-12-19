@@ -1,8 +1,8 @@
 import type { TSubscriptionPageLanguageCode } from '@workspace/types';
-import { useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import { useAnalyticsApi, useRemnawaveApi } from '../api';
-import { LoadError, Navbar } from '../components';
+import { LoadError, Loading, Navbar } from '../components';
 import { SubscriptionLinkDialog } from '../components/subscription/SubscriptionLinkWidget/SubscriptionLinkDialog';
 import { useNavigation, useSavedMethodsData, useSubscriptionData, useToltCapture } from '../hooks';
 import { applyUserLang } from '../i18n';
@@ -156,19 +156,30 @@ export function ProfileLayout() {
   const subscriptionLoad = useSubscriptionData(rmnUser?.shortUuid);
   useSavedMethodsData(rmnUser?.id);
 
+  const frame = (content: ReactNode) => (
+    <Container
+      maxWidth={'sm'}
+      className={`${platformType === 'web' ? 'pt-32 pb-22' : 'pt-4 pb-22'}`}
+    >
+      {content}
+    </Container>
+  );
+  const page = lookupFailed ? (
+    <LoadError reason='could_not_get_account_data' onRetry={retryLookup} />
+  ) : (
+    <Outlet context={subscriptionLoad} />
+  );
+
   return (
     <>
-      <Container
-        maxWidth={'sm'}
-        className={`${platformType === 'web' ? 'pt-32 pb-22' : 'pt-4 pb-22'}`}
-      >
-        {lookupFailed ? (
-          <LoadError reason='could_not_get_account_data' onRetry={retryLookup} />
-        ) : (
-          <Outlet context={subscriptionLoad} />
-        )}
-      </Container>
-      {rmnUser && (rmnUser.status === 'EXPIRED' ? <ExpiredAccountNavbar /> : <Navbar />)}
+      {rmnUser?.status === 'EXPIRED' ? (
+        <ExpiredAccountView frame={frame} page={page} />
+      ) : (
+        <>
+          {frame(page)}
+          {rmnUser && <Navbar />}
+        </>
+      )}
       <SubscriptionLinkDialog />
       <TermsDialog />
     </>
@@ -179,24 +190,50 @@ export function ProfileLayout() {
  * An expired account that has never paid — a pay-first newcomer or a trial
  * that lapsed unpaid — can only pick a plan, so it is sent to the plans page
  * once and gets no tabs until a payment reactivates it. Mounted for expired
- * accounts alone, so no one else's payment history is read. While the history
- * loads, or if it cannot be read, the tabs stay: a payer is never locked out.
+ * accounts alone, so no one else's payment history is read.
+ *
+ * Nothing of the page is shown until the payment history answers: showing it
+ * meanwhile flashed the expired subscription page, tabs included, before the
+ * redirect. If the history cannot be read, the page and tabs come back, so a
+ * payer is never locked out.
+ *
+ * The page comes back only once the route has really changed. The router moves
+ * a render after `navigate` is called, so flagging the redirect done at the call
+ * drew one frame of the page being left. Every navigation, even to the path
+ * already open, gets a new location key, which is what is compared.
  *
  * Sent once, not on every route change: paying happens under this layout too.
  * A payer just back from YooKassa goes to the return page instead, which waits
  * for the webhook to reactivate the account rather than offering plans again.
  */
-function ExpiredAccountNavbar() {
+function ExpiredAccountView({
+  frame,
+  page,
+}: {
+  frame: (content: ReactNode) => ReactNode;
+  page: ReactNode;
+}) {
   const navigate = useNavigation();
   const { profilePlansPath, paymentReturnPath } = useAppRoutes();
-  const neverPaid = useFirstPurchase() === true;
-  const redirected = useRef(false);
+  const firstPurchase = useFirstPurchase();
+  const neverPaid = firstPurchase === true;
+  const { key: locationKey } = useLocation();
+  // The location the redirect left from; null until it has been sent.
+  const [sentFrom, setSentFrom] = useState<string | null>(null);
+  const arrived = sentFrom !== null && locationKey !== sentFrom;
 
   useEffect(() => {
-    if (!neverPaid || redirected.current) return;
-    redirected.current = true;
+    if (!neverPaid || sentFrom !== null) return;
+    setSentFrom(locationKey);
     navigate(hasPendingYookassaPayment() ? paymentReturnPath : profilePlansPath);
-  }, [neverPaid, navigate, profilePlansPath, paymentReturnPath]);
+  }, [neverPaid, sentFrom, locationKey, navigate, profilePlansPath, paymentReturnPath]);
 
-  return neverPaid ? null : <Navbar />;
+  if (firstPurchase === undefined || (neverPaid && !arrived)) return frame(<Loading />);
+
+  return (
+    <>
+      {frame(page)}
+      {!neverPaid && <Navbar />}
+    </>
+  );
 }
