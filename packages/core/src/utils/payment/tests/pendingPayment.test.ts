@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   forgetPendingPurchase,
+  hasPendingYookassaPayment,
   rememberPendingPurchase,
   rememberPendingYookassaPayment,
   takePendingPurchase,
@@ -27,6 +28,34 @@ describe('pending YooKassa payment', () => {
 
   it('reports nothing pending when no checkout was started in this tab', () => {
     expect(takePendingYookassaPayment()).toBeNull();
+  });
+
+  // The profile asks only whether the payer is away at YooKassa; the return
+  // page still needs the id afterwards.
+  it('says a checkout is pending without using up its id', () => {
+    rememberPendingYookassaPayment('pay_1');
+
+    expect(hasPendingYookassaPayment()).toBe(true);
+    expect(takePendingYookassaPayment()).toBe('pay_1');
+  });
+
+  it('says nothing is pending once the return page has taken the id', () => {
+    rememberPendingYookassaPayment('pay_1');
+    takePendingYookassaPayment();
+
+    expect(hasPendingYookassaPayment()).toBe(false);
+  });
+
+  // Some embedded webviews disable storage: the user is then not taken to be
+  // away paying, and gets the page they would have had anyway.
+  it('says nothing is pending when storage cannot be read', () => {
+    rememberPendingYookassaPayment('pay_1');
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage disabled');
+    });
+
+    expect(hasPendingYookassaPayment()).toBe(false);
+    getItem.mockRestore();
   });
 
   it('keeps only the most recent checkout', () => {

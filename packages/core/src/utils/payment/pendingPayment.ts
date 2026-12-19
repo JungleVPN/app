@@ -31,6 +31,15 @@ export function takePendingYookassaPayment(): string | null {
   }
 }
 
+/** Whether this tab is away paying YooKassa, leaving the id for the return page. */
+export function hasPendingYookassaPayment(): boolean {
+  try {
+    return sessionStorage.getItem(PENDING_YOOKASSA_PAYMENT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The purchase this tab is about to land on `/payment/success` with, so the
  * return page can report it to Google Ads with its id and amount. Only a

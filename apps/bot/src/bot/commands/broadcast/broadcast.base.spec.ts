@@ -123,6 +123,14 @@ describe('BroadcastBase.getValidUsers', () => {
     expect(idsOf(users)).toEqual([2]);
   });
 
+  it('limits the expired audience to expired users who have paid', async () => {
+    const payments = { getPaidUserIds: vi.fn().mockResolvedValue([2, 3]) };
+
+    const users = await new TestBroadcast(payments).users('expired');
+
+    expect(idsOf(users)).toEqual([3]);
+  });
+
   it('sends nothing rather than everything when payment history is unavailable', async () => {
     const payments = { getPaidUserIds: vi.fn().mockRejectedValue(new Error('payments down')) };
 

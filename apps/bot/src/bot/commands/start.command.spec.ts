@@ -438,3 +438,86 @@ describe('StartCommand.handle — welcome message tracking', () => {
     expect(analyticsService.trackLifecycleMessageSent).not.toHaveBeenCalled();
   });
 });
+
+describe('StartCommand.handle — pay-first welcome', () => {
+  const newcomerCtx = (telegramId: number) => {
+    const ctx = buildCtx();
+    Object.assign(ctx, { from: { id: telegramId, language_code: 'en', username: 'ann_smith' } });
+    (ctx.t as ReturnType<typeof vi.fn>).mockImplementation((key: string) => key);
+    return ctx;
+  };
+
+  const welcomeFor = async ({
+    telegramId,
+    percent,
+    hasAccount = false,
+  }: {
+    telegramId: number;
+    percent: string | undefined;
+    hasAccount?: boolean;
+  }) => {
+    if (percent !== undefined) vi.stubEnv('PUBLIC_PAY_FIRST_PERCENT', percent);
+    vi.stubEnv('TMA_APP_URL', 'https://tma.test');
+    const built = buildCommand({
+      getUserByTgIdResult: hasAccount ? { id: 1000 } : null,
+      promo: WELCOME_PROMO,
+    });
+    const ctx = newcomerCtx(telegramId);
+
+    await built.command.handle(ctx);
+    vi.unstubAllEnvs();
+
+    return { ...built, ctx };
+  };
+
+  it('offers a pay-first newcomer a plan instead of free days, keeping the promo', async () => {
+    const { ctx } = await welcomeFor({ telegramId: 777_049, percent: '50' });
+
+    expect(ctx.t).toHaveBeenCalledWith('setup-prompt-pay-first-text', { username: 'ann_smith' });
+    expect(ctx.t).not.toHaveBeenCalledWith('setup-prompt-text', expect.anything());
+    expect(ctx.reply).toHaveBeenCalledWith(
+      'setup-prompt-pay-first-text\n\nPROMO',
+      expect.objectContaining({ parse_mode: 'HTML' }),
+    );
+  });
+
+  it('keeps the Connect and copy-promo buttons for a pay-first newcomer', async () => {
+    const { ctx } = await welcomeFor({ telegramId: 777_049, percent: '50' });
+
+    const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    expect(options.reply_markup.inline_keyboard).toEqual([
+      [
+        {
+          text: 'connect-button-label',
+          web_app: { url: 'https://tma.test/?lifecycle=welcome&lifecycle_channel=bot' },
+        },
+      ],
+      [{ text: 'copy-promo-button-label', copy_text: { text: 'WELCOME_15' } }],
+    ]);
+  });
+
+  it('sends today’s trial welcome to a newcomer outside the pay-first group', async () => {
+    const { ctx } = await welcomeFor({ telegramId: 777_050, percent: '50' });
+
+    expect(ctx.t).toHaveBeenCalledWith('setup-prompt-text', { username: 'ann_smith' });
+    expect(ctx.t).not.toHaveBeenCalledWith('setup-prompt-pay-first-text', expect.anything());
+    expect(ctx.reply).toHaveBeenCalledWith('setup-prompt-text\n\nPROMO', expect.anything());
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['invalid', 'half'],
+    ['above 100', '150'],
+  ])('sends today’s trial welcome when the percent is %s', async (_label, percent) => {
+    const { ctx } = await welcomeFor({ telegramId: 777_000, percent });
+
+    expect(ctx.reply).toHaveBeenCalledWith('setup-prompt-text\n\nPROMO', expect.anything());
+  });
+
+  it('shows an account holder the main menu, not a welcome, even in the pay-first group', async () => {
+    const { ctx } = await welcomeFor({ telegramId: 777_049, percent: '100', hasAccount: true });
+
+    expect(ctx.t).not.toHaveBeenCalledWith('setup-prompt-pay-first-text', expect.anything());
+    expect(ctx.reply).not.toHaveBeenCalled();
+  });
+});

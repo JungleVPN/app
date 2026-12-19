@@ -103,6 +103,7 @@ describe('LocalisationService', () => {
     LOCALES.flatMap((locale) =>
       [
         'setup-prompt-text',
+        'setup-prompt-pay-first-text',
         ...SETUP_HELP_TEXTS,
         ...DATED_LIFECYCLE_TEXTS,
         ...EMAILED_LIFECYCLE_MESSAGES.map((key) => `${key}-email-subject`),
@@ -115,6 +116,17 @@ describe('LocalisationService', () => {
 
     expect(text).not.toBe(`{${key}}`);
     expect(text).not.toMatch(/jungle/i);
+  });
+
+  it.each(
+    LOCALES,
+  )('greets a %s pay-first newcomer by name without promising free days', (locale) => {
+    const { i18n } = new LocalisationService({} as RemnaService);
+
+    const text = i18n.t(locale, 'setup-prompt-pay-first-text', { username: 'Ann' });
+
+    expect(text).toContain('<b>Ann</b>');
+    expect(text).not.toMatch(/бесплат|пробн|free|trial|\d+\s*(дн|day)/i);
   });
 
   it.each(

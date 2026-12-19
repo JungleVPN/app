@@ -1,7 +1,8 @@
 import { BotContext } from '@bot/bot.types';
 import { BroadcastBase } from '@bot/commands/broadcast/broadcast.base';
-import { formatBroadcastButtons, toInlineKeyboard } from '@broadcasts/broadcast-buttons';
 import { escapeHtml, safeReplyMessage, safeSendMessage, safeSendPhoto } from '@bot/utils/utils';
+import { audienceLabel } from '@broadcasts/broadcast-audience';
+import { formatBroadcastButtons, toInlineKeyboard } from '@broadcasts/broadcast-buttons';
 import { BroadcastDto, BroadcastsService } from '@broadcasts/broadcasts.service';
 import { Injectable } from '@nestjs/common';
 import { PaymentsService } from '@payments/payments.service';
@@ -54,7 +55,9 @@ export class BroadcastMessageCommand extends BroadcastBase {
       buttons.length > 0 ? buttons : null,
     );
 
-    await ctx.reply(`Starting broadcast to ${audience} users (${validUsers.length})...`);
+    await ctx.reply(
+      `Starting broadcast to ${audienceLabel(audience)} users (${validUsers.length})...`,
+    );
     await this.sendBroadcastToUsers(bot, validUsers, textToSend, broadcast, buttons, imageFileId);
 
     const errorMessagesText = this.mapErrorMessages(this.errorMessages);

@@ -57,7 +57,9 @@ async function pollProfile(remnawaveApi: RemnawaveApi) {
     if (fresh) {
       useSubscriptionInfoStore.getState().actions.setSubscriptionInfo({ subscription: fresh });
     }
-    if (fresh && fresh.user.expiresAt !== cachedExpiry) return;
+    // The account exists, already expired, before a first payment: only an
+    // account the webhook has reactivated is worth sending the payer on to.
+    if (fresh && user?.status !== 'EXPIRED' && fresh.user.expiresAt !== cachedExpiry) return;
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 }

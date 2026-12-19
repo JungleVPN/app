@@ -118,6 +118,24 @@ describe('SubscriptionSuccessPage', () => {
     expect(useAuthStore.getState().rmnUser?.expireAt).toBe(NEW_EXPIRY);
   });
 
+  // The account now exists before the first payment, already expired: a fresh
+  // lookup proves nothing until the webhook has made it active.
+  it('waits for the account to become active before letting the payer go on', async () => {
+    remnawaveApi.getMe
+      .mockResolvedValueOnce({ ...profile(OLD_EXPIRY), status: 'EXPIRED' })
+      .mockResolvedValue({ ...profile(NEW_EXPIRY), status: 'ACTIVE' });
+    remnawaveApi.getSubscriptionInfoByShortUuid
+      .mockResolvedValueOnce(subscription(OLD_EXPIRY))
+      .mockResolvedValue(subscription(NEW_EXPIRY));
+
+    render(<SubscriptionSuccessPage />);
+
+    await waitFor(() => expect(useAuthStore.getState().rmnUser?.status).toBe('ACTIVE'), {
+      timeout: 3000,
+    });
+    expect(useSubscriptionInfoStore.getState().subscription?.user.expiresAt).toBe(NEW_EXPIRY);
+  });
+
   it('refetches billing so the payment page shows the new subscription instead of plans', async () => {
     useSavedMethodsStore.getState().actions.setBillingState({
       yookassa: NO_BILLING,

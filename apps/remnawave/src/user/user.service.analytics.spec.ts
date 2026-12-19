@@ -15,11 +15,14 @@ import { UserService } from './user.service';
 
 vi.mock('axios', () => ({ default: { post: vi.fn().mockResolvedValue({ data: {} }) } }));
 
-function makeService(createdUser: { id: number; telegramId: number | null; email: string | null }) {
+function makeService(
+  createdUser: { id: number; telegramId: number | null; email: string | null },
+  overrides: Record<string, string> = {},
+) {
   const panelClient = {
     request: vi.fn().mockResolvedValue(createdUser),
   } as unknown as RemnaPanelClient;
-  const config: Record<string, string> = { RU_INTERNAL_SQUAD: 'squad-ru' };
+  const config: Record<string, string> = { RU_INTERNAL_SQUAD: 'squad-ru', ...overrides };
   const configService = {
     get: vi.fn((key: string, fallback?: unknown) => config[key] ?? fallback),
     getOrThrow: vi.fn((key: string) => config[key]),
@@ -52,5 +55,39 @@ describe('UserService.createUser — user_created event', () => {
     expect(track).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'user_created', userId: 8, telegramId: 555 }),
     );
+  });
+
+  it('marks a Telegram signup in the pay-first group as pay_first', async () => {
+    const { service, track } = makeService(
+      { id: 9, telegramId: 1249, email: null },
+      { PUBLIC_PAY_FIRST_PERCENT: '50' },
+    );
+
+    await service.createUser({ telegramId: 1249 });
+
+    expect(track).toHaveBeenCalledWith({
+      event: 'user_created',
+      userId: 9,
+      telegramId: 1249,
+      email: null,
+      pay_first: true,
+    });
+  });
+
+  it('marks a Telegram signup outside the pay-first group as not pay_first', async () => {
+    const { service, track } = makeService(
+      { id: 10, telegramId: 1250, email: null },
+      { PUBLIC_PAY_FIRST_PERCENT: '50' },
+    );
+
+    await service.createUser({ telegramId: 1250 });
+
+    expect(track).toHaveBeenCalledWith({
+      event: 'user_created',
+      userId: 10,
+      telegramId: 1250,
+      email: null,
+      pay_first: false,
+    });
   });
 });
