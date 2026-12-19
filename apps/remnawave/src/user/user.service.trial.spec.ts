@@ -159,6 +159,33 @@ describe('UserService.createUser — pay-first group', () => {
     expect(msFromNow(bodyOf(panelClient).expireAt)).toBeLessThan(60_000);
   });
 
+  // Created ACTIVE, the account would look live until the panel's watchdog
+  // flipped it, and that flip is what fires `user.expired` ("your trial has
+  // ended"). A payment's extension reactivates it, as it does any lapsed account.
+  it('creates a pay-first Telegram signup with the EXPIRED status, so it never looks live', async () => {
+    const { service, panelClient } = makeService({ PUBLIC_PAY_FIRST_PERCENT: '100' });
+
+    await service.createUser({ telegramId: 111 });
+
+    expect(bodyOf(panelClient).status).toBe('EXPIRED');
+  });
+
+  it('keeps a trial signup ACTIVE', async () => {
+    const { service, panelClient } = makeService({ PUBLIC_PAY_FIRST_PERCENT: '50' });
+
+    await service.createUser({ telegramId: 1250 });
+
+    expect(bodyOf(panelClient).status).toBe('ACTIVE');
+  });
+
+  it('keeps a web signup ACTIVE, as before', async () => {
+    const { service, panelClient } = makeService({ PUBLIC_PAY_FIRST_PERCENT: '100' });
+
+    await service.createUser({ email: 'payer@test.com', origin: GLOBAL_ORIGIN });
+
+    expect(bodyOf(panelClient).status).toBe('ACTIVE');
+  });
+
   it('puts the telegramId one below the percentage in the pay-first group', async () => {
     const { service, panelClient } = makeService({
       TRIAL_PERIOD_IN_DAYS: '3',

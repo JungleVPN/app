@@ -257,7 +257,7 @@ export class UserService implements OnModuleInit {
       activeInternalSquads,
       externalSquadUuid,
       trafficLimitStrategy: 'MONTH',
-      status: 'ACTIVE',
+      status: payFirst ? 'EXPIRED' : 'ACTIVE',
     };
 
     const user = await this.panelClient.request<CreateUserResponseDto>({
