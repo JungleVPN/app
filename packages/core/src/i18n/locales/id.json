@@ -1281,7 +1281,10 @@
       "churned_users": "Khusus pengguna yang kembali",
       "until": "Hingga {{date}}",
       "copy": "Salin kode promo",
-      "copied": "Kode promo disalin"
+      "copied": "Kode promo disalin",
+      "apply": "Terapkan",
+      "applied": "Diterapkan",
+      "apply_heading": "Promo Anda: terapkan pada pembayaran pertama"
     },
     "email_label": "Email",
     "step_email_title": "Akun",

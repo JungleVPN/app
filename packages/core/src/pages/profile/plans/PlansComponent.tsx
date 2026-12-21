@@ -10,6 +10,7 @@ import { usePlansStatus, usePlatformStore, useTermsStore } from '../../../stores
 import { Block, Page, Paragraph } from '../../../ui';
 import { formatPlanAmounts, formatPlanPrice, planOffer } from '../../../utils';
 import { formatPeriod } from '../../../utils/payment/planPricing';
+import { CheckoutPromoCode } from '../../checkout/getSubscription/components/CheckoutPromoCode';
 import { promoTotal } from './utils/promoTotal';
 
 const POPULAR_PLAN_DAYS = 180;
@@ -35,6 +36,10 @@ interface PlansComponentProps {
   isPaying?: boolean;
   /** Names the selected plan's price on the pay button, for a first purchase. */
   showPriceOnButton?: boolean;
+  /** Shows the storefront's featured promo below the plans, for a pay-first user. */
+  showPromoBadge?: boolean;
+  /** Makes the promo badge apply its code on press instead of offering to copy it. */
+  onPromoBadgeApply?: (code: string) => Promise<void>;
   error?: string | null;
   activePeriod: number;
   onSubmit: () => void;
@@ -50,6 +55,8 @@ export const PlansComponent = (props: PlansComponentProps) => {
     onPaymentMethodChange,
     showTerms,
     showPriceOnButton,
+    showPromoBadge,
+    onPromoBadgeApply,
     onPromoPress,
     appliedPromo,
     promoEffect,
@@ -202,6 +209,10 @@ export const PlansComponent = (props: PlansComponentProps) => {
     </Paragraph>
   );
 
+  const promoBadge = showPromoBadge && (
+    <CheckoutPromoCode onApply={onPromoBadgeApply} appliedCode={appliedPromo} />
+  );
+
   const errorMessage = error && <Paragraph>{error}</Paragraph>;
 
   if (isTelegram)
@@ -213,6 +224,7 @@ export const PlansComponent = (props: PlansComponentProps) => {
             {planList}
           </Card.Content>
         </Card>
+        {promoBadge}
         {payButton}
         {termsConsent}
         {errorMessage}
@@ -224,6 +236,7 @@ export const PlansComponent = (props: PlansComponentProps) => {
       <Block className='rounded-4xl p-2' variant={'default'}>
         {methodTabs}
         {planList}
+        {promoBadge}
         {payButton}
         {termsConsent}
         {errorMessage}

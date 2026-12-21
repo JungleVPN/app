@@ -2,7 +2,7 @@ import { Button, Chip } from '@heroui/react';
 import { IconCheck, IconCopy, IconTicket } from '@tabler/icons-react';
 import type { PublicPromoDto } from '@workspace/types';
 import type { TFunction } from 'i18next';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsync, useClipboard } from '../../../../hooks';
 import { usePaymentsApi } from '../../../../runtime';
@@ -63,17 +63,26 @@ function discountLabel(promo: PublicPromoDto, t: TFunction, language: string): s
     .join(' · ');
 }
 
+interface CheckoutPromoCodeProps {
+  /** Applies the code on the spot; without it the badge offers to copy the code instead. */
+  onApply?: (code: string) => Promise<void> | void;
+  /** The code already applied, so the badge shows it as taken. */
+  appliedCode?: string;
+}
+
 /**
- * The storefront's featured promo on the checkout email step, so the payer has
- * the code at hand when they reach payment. Shows a skeleton while it loads,
- * and nothing when there is none or it can't be fetched.
+ * The storefront's featured promo, so the payer has the code at hand when they
+ * reach payment: to copy on the checkout email step, or to apply in one press
+ * where the page can (`onApply`). Shows nothing while it loads, when there is
+ * none, or when it can't be fetched.
  */
-export function CheckoutPromoCode() {
+export function CheckoutPromoCode({ onApply, appliedCode }: CheckoutPromoCodeProps = {}) {
   const { t, i18n } = useTranslation();
   const paymentsApi = usePaymentsApi();
   const { copy, copied } = useClipboard();
   const loadPromos = useCallback(() => paymentsApi.getPromos({ featured: true }), [paymentsApi]);
   const { data, error, execute } = useAsync(loadPromos);
+  const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
     void execute();
@@ -85,11 +94,23 @@ export function CheckoutPromoCode() {
   const eligibility = eligibilityLabel(promo, t);
   const ends = endsLabel(promo, t, i18n.language);
 
+  const applyPromo = async () => {
+    setIsApplying(true);
+    try {
+      await onApply?.(promo.code);
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
   return (
-    <Block className={'p-1'} title={t('getSubscription.promo.heading')}>
-      <div className='flex items-center gap-3 rounded-3xl border border-dashed border-violet-500/40 bg-violet-500/5 p-3'>
-        <span className='flex size-10 shrink-0 items-center justify-center rounded-full '>
-          <IconTicket size={22} stroke={1.75} />
+    <Block
+      className={'p-1'}
+      title={t(onApply ? 'getSubscription.promo.apply_heading' : 'getSubscription.promo.heading')}
+    >
+      <div className='flex items-center gap-1 rounded-3xl border border-dashed border-violet-500/40 bg-violet-500/5 p-3'>
+        <span className='hidden sm:flex size-10 shrink-0 items-center justify-center rounded-full '>
+          <IconTicket size={16} stroke={1.75} />
         </span>
         <div className='flex min-w-0 flex-1 flex-col items-start gap-1'>
           <Paragraph className='font-mono font-semibold tracking-wider'>{promo.code}</Paragraph>
@@ -124,15 +145,28 @@ export function CheckoutPromoCode() {
             )}
           </div>
         </div>
-        <Button
-          aria-label={t(copied ? 'getSubscription.promo.copied' : 'getSubscription.promo.copy')}
-          isIconOnly
-          size='sm'
-          variant='tertiary'
-          onPress={() => void copy(promo.code)}
-        >
-          {copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-        </Button>
+        {onApply ? (
+          appliedCode === promo.code ? (
+            <Button isDisabled size='sm' variant='tertiary'>
+              <IconCheck size={18} />
+              {t('getSubscription.promo.applied')}
+            </Button>
+          ) : (
+            <Button size='sm' isPending={isApplying} onPress={() => void applyPromo()}>
+              {t('getSubscription.promo.apply')}
+            </Button>
+          )
+        ) : (
+          <Button
+            aria-label={t(copied ? 'getSubscription.promo.copied' : 'getSubscription.promo.copy')}
+            isIconOnly
+            size='sm'
+            variant='tertiary'
+            onPress={() => void copy(promo.code)}
+          >
+            {copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+          </Button>
+        )}
       </div>
     </Block>
   );

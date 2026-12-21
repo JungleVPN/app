@@ -1283,7 +1283,10 @@
       "churned_users": "Solo para usuarios que regresan",
       "until": "Hasta el {{date}}",
       "copy": "Copiar código promocional",
-      "copied": "Código promocional copiado"
+      "copied": "Código promocional copiado",
+      "apply": "Aplicar",
+      "applied": "Aplicado",
+      "apply_heading": "Tu promo: aplícala a tu primer pago"
     },
     "email_label": "Correo electrónico",
     "step_email_title": "Cuenta",
