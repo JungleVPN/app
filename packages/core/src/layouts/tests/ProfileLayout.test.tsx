@@ -1,7 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { GetUserByIdResponseDto } from '@workspace/types';
+import type { AdminPaymentDto, GetUserByIdResponseDto } from '@workspace/types';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router';
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useOutletContext,
+} from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SubscriptionLoad } from '../../hooks';
 import { useAuthStore, usePlatformStore } from '../../stores';
@@ -16,6 +23,9 @@ const {
   currentScope,
   trackTmaOpened,
   subscriptionLoad,
+  paymentsApi,
+  hasPendingYookassaPayment,
+  navigation,
 } = vi.hoisted(() => {
   const getMe = vi.fn();
   const remnawaveApi = {
@@ -33,6 +43,9 @@ const {
     currentScope: vi.fn(),
     trackTmaOpened,
     subscriptionLoad: { error: null, retry: vi.fn() } as SubscriptionLoad,
+    paymentsApi: { getMyTransactions: vi.fn() },
+    hasPendingYookassaPayment: vi.fn(),
+    navigation: { perRender: false, real: false },
   };
 });
 
@@ -42,22 +55,44 @@ vi.mock('../../api', () => ({
 }));
 
 vi.mock('../../runtime', () => ({
-  useAppRoutes: () => ({ getConnectEmailPath: '/connectEmail', publicPlansPath: '/plans' }),
-  usePaymentsApi: () => ({}),
+  useAppRoutes: () => ({
+    getConnectEmailPath: '/connectEmail',
+    publicPlansPath: '/plans',
+    profilePlansPath: '/profile/plans',
+    paymentReturnPath: '/payment/success',
+  }),
+  usePaymentsApi: () => paymentsApi,
 }));
 
-vi.mock('../../hooks', () => ({
-  useNavigation: () => navigate,
-  useSavedMethodsData: () => undefined,
-  useSubscriptionData: () => subscriptionLoad,
-  useToltCapture: () => undefined,
-}));
+vi.mock('../../hooks', async () => {
+  const { useNavigate } = await import('react-router');
+  return {
+    // `navigation.perRender` hands out a fresh function per render, as the real
+    // hook does on every route change. `navigation.real` also moves the router,
+    // as the app's own navigation does.
+    useNavigation: () => {
+      if (navigation.real) {
+        // biome-ignore lint/correctness/useHookAtTopLevel: fixed for the whole of a test
+        const move = useNavigate();
+        return (to: string) => {
+          navigate(to);
+          void move(to);
+        };
+      }
+      return navigation.perRender ? (...args: unknown[]) => navigate(...args) : navigate;
+    },
+    useSavedMethodsData: () => undefined,
+    useSubscriptionData: () => subscriptionLoad,
+    useToltCapture: () => undefined,
+  };
+});
 
 vi.mock('../../ui', () => ({
   Container: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 vi.mock('../../components', () => ({
-  Navbar: () => null,
+  Navbar: () => <nav>tabs</nav>,
+  Loading: () => <p>loading</p>,
   LoadError: ({ reason, onRetry }: { reason: string; onRetry: () => void }) => (
     <button type='button' data-reason={reason} onClick={onRetry}>
       retry
@@ -71,11 +106,31 @@ vi.mock('../../pages/profile/payment/components/TermsDialog', () => ({ TermsDial
 vi.mock('../../i18n', () => ({ applyUserLang: vi.fn() }));
 vi.mock('../../env', () => ({ coreEnv: { subpageConfigUuid: 'test-subpage' } }));
 
-vi.mock('../../utils', () => ({ captureReferral: vi.fn(), phIdentify, currentScope }));
+vi.mock('../../utils', () => ({
+  captureReferral: vi.fn(),
+  phIdentify,
+  currentScope,
+  hasPendingYookassaPayment,
+}));
 
 function fakeUser(overrides: Partial<GetUserByIdResponseDto> = {}) {
   return { id: 846, shortUuid: 'sub-846', ...overrides } as GetUserByIdResponseDto;
 }
+
+function fakePayment(overrides: Partial<AdminPaymentDto> = {}): AdminPaymentDto {
+  return {
+    paymentId: 'pay-1',
+    provider: 'yookassa',
+    userId: 846,
+    status: 'succeeded',
+    purpose: 'subscription',
+    selectedPeriod: 30,
+    createdAt: new Date('2026-11-01T00:00:00.000Z'),
+    paidAt: new Date('2026-11-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 function ProfilePage() {
   const load = useOutletContext<SubscriptionLoad>();
@@ -102,6 +157,10 @@ describe('ProfileLayout', () => {
     usePlatformStore.setState({ platformType: 'web' });
     remnawaveApi.getMyMetadata.mockResolvedValue(null);
     remnawaveApi.upsertMyMetadata.mockResolvedValue(undefined);
+    paymentsApi.getMyTransactions.mockResolvedValue([]);
+    hasPendingYookassaPayment.mockReturnValue(false);
+    navigation.perRender = false;
+    navigation.real = false;
     useAuthStore.setState({
       authUser: { id: 'auth-1', email: 'user@test.com' },
       rmnUser: null,
@@ -234,5 +293,184 @@ describe('ProfileLayout', () => {
 
       expect(trackTmaOpened).not.toHaveBeenCalled();
     });
+  });
+  // "Expired and never paid" is the pay-first state, and also a trial that
+  // lapsed unpaid: until they pay, all they can do is pick a plan.
+  describe('an expired account', () => {
+    const plansRedirects = () => navigate.mock.calls.filter(([to]) => to === '/profile/plans');
+
+    it('that has never paid is sent to the plans page without tabs', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      paymentsApi.getMyTransactions.mockResolvedValue([fakePayment({ paidAt: null })]);
+
+      renderProfileLayout();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      expect(screen.queryByText('tabs')).toBeNull();
+    });
+
+    it('that has paid before keeps its subscription page and tabs', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      paymentsApi.getMyTransactions.mockResolvedValue([fakePayment()]);
+
+      renderProfileLayout();
+
+      await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
+      await settle();
+      expect(screen.getByText('profile page')).toBeTruthy();
+      expect(screen.getByText('tabs')).toBeTruthy();
+      expect(plansRedirects()).toHaveLength(0);
+    });
+
+    // Showing the page while the history loads flashed the expired
+    // subscription page, with tabs, before the plans redirect.
+    it('shows a loader, and neither its page nor tabs, while its payment history is loading', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      paymentsApi.getMyTransactions.mockReturnValue(new Promise(() => {}));
+
+      renderProfileLayout();
+
+      expect(await screen.findByText('loading')).toBeTruthy();
+      expect(screen.queryByText('profile page')).toBeNull();
+      expect(screen.queryByText('tabs')).toBeNull();
+      expect(plansRedirects()).toHaveLength(0);
+    });
+
+    it('that has never paid never shows the page it opened on before going to plans', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      const shownBeforeRedirect: string[] = [];
+      navigate.mockImplementation(() => {
+        if (screen.queryByText('profile page')) shownBeforeRedirect.push('profile page');
+        if (screen.queryByText('tabs')) shownBeforeRedirect.push('tabs');
+      });
+
+      renderProfileLayout();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      expect(shownBeforeRedirect).toEqual([]);
+    });
+
+    it('keeps its tabs when its payment history cannot be read, so a payer is never locked out', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      paymentsApi.getMyTransactions.mockRejectedValue(new Error('offline'));
+
+      renderProfileLayout();
+
+      await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
+      await settle();
+      expect(screen.getByText('profile page')).toBeTruthy();
+      expect(screen.getByText('tabs')).toBeTruthy();
+      expect(plansRedirects()).toHaveLength(0);
+    });
+
+    // The payment page lives under this layout too: sending the user back to
+    // plans on every route change would make paying impossible.
+    it('is sent to plans once, and may then move on to pay', async () => {
+      navigation.perRender = true;
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      const { rerender } = renderProfileLayout();
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+
+      rerender(
+        <MemoryRouter initialEntries={['/profile']}>
+          <Routes>
+            <Route path={'/profile'} element={<ProfileLayout />}>
+              <Route index element={<ProfilePage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+      await settle();
+
+      expect(plansRedirects()).toHaveLength(1);
+    });
+
+    // A YooKassa payer can come back before the webhook has extended the
+    // account; the return page waits for it instead of offering plans again.
+    it('that has never paid but just left for YooKassa goes to the payment return page', async () => {
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+      hasPendingYookassaPayment.mockReturnValue(true);
+
+      renderProfileLayout();
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/payment/success'));
+      expect(plansRedirects()).toHaveLength(0);
+    });
+  });
+
+  // The app's data router moves to a new route a render after `navigate` is
+  // called, so an expired account must wait for the route itself to change:
+  // flagging the redirect as done at the call drew one frame of the page it
+  // was leaving, the expired subscription page.
+  describe('an expired account that has never paid, on the app router', () => {
+    function renderOnAppRouter(startAt: string) {
+      const shownWhileExpired: string[] = [];
+      function SubscriptionPage() {
+        const rmnUser = useAuthStore((state) => state.rmnUser);
+        if (rmnUser?.status === 'EXPIRED') shownWhileExpired.push('subscription page');
+        return <p>subscription page</p>;
+      }
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/profile',
+            element: <ProfileLayout />,
+            children: [
+              { path: 'subscription', element: <SubscriptionPage /> },
+              { path: 'plans', element: <p>plans page</p> },
+              { path: 'payments', element: <p>payments page</p> },
+            ],
+          },
+        ],
+        { initialEntries: [startAt] },
+      );
+      render(<RouterProvider router={router} />);
+      return { router, shownWhileExpired };
+    }
+
+    beforeEach(() => {
+      navigation.real = true;
+      getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
+    });
+
+    it('sees only the loader, then plans, never the page it opened on', async () => {
+      const { shownWhileExpired } = renderOnAppRouter('/profile/subscription');
+
+      expect(await screen.findByText('plans page')).toBeTruthy();
+      expect(shownWhileExpired).toEqual([]);
+      expect(screen.queryByText('tabs')).toBeNull();
+    });
+
+    it('opened on plans itself, lands on plans', async () => {
+      renderOnAppRouter('/profile/plans');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      await settle();
+      expect(screen.getByText('plans page')).toBeTruthy();
+      expect(screen.queryByText('loading')).toBeNull();
+      expect(screen.queryByText('tabs')).toBeNull();
+    });
+
+    it('may move on to pay once on plans, without being sent back', async () => {
+      const { router } = renderOnAppRouter('/profile/subscription');
+      await screen.findByText('plans page');
+
+      await router.navigate('/profile/payments');
+
+      expect(await screen.findByText('payments page')).toBeTruthy();
+      await settle();
+      expect(screen.getByText('payments page')).toBeTruthy();
+    });
+  });
+
+  it('does not read the payment history of an active account', async () => {
+    getMe.mockResolvedValue(fakeUser({ status: 'ACTIVE' }));
+
+    renderProfileLayout();
+
+    expect(await screen.findByText('tabs')).toBeTruthy();
+    await settle();
+    expect(paymentsApi.getMyTransactions).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

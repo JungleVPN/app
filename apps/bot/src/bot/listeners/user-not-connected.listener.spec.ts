@@ -575,3 +575,74 @@ describe('UserNotConnectedListener', () => {
     });
   });
 });
+
+describe('UserNotConnectedListener for an account created already expired, which never had a trial', () => {
+  const CREATED_AT = '2026-01-01T00:00:00.000Z';
+  type ListenerDeps = ConstructorParameters<typeof UserNotConnectedListener>;
+  type Payload = Parameters<UserNotConnectedListener['listenToUserNotConnectedEvent']>[0];
+  const payload = (dates: Record<string, unknown>, hours: number) =>
+    basePayload(dates, hours) as unknown as Payload;
+
+  const buildListener = (zohoEmailService = buildZohoEmailService()) =>
+    new UserNotConnectedListener(
+      ...([
+        buildBotService(),
+        buildLocalService(),
+        buildRemnaService(),
+        zohoEmailService,
+        buildWelcomePromoService(),
+        analyticsClient,
+      ] as unknown as ListenerDeps),
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([1, 24])('gets no %sh setup help, by bot or email', async (hours) => {
+    const zohoEmailService = buildZohoEmailService();
+    const listener = buildListener(zohoEmailService);
+
+    await listener.listenToUserNotConnectedEvent(
+      payload({ createdAt: CREATED_AT, expireAt: CREATED_AT }, hours),
+    );
+
+    expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+    expect(analyticsClient.track).not.toHaveBeenCalled();
+  });
+
+  it('is not mistaken for a trial account, which still gets its setup help', async () => {
+    const zohoEmailService = buildZohoEmailService();
+    const listener = buildListener(zohoEmailService);
+
+    await listener.listenToUserNotConnectedEvent(
+      payload({ createdAt: CREATED_AT, expireAt: '2026-01-04T00:00:00.000Z' }, 24),
+    );
+
+    expect(mockSendMessage).toHaveBeenCalledWith(
+      listener.bot,
+      555,
+      'user-not-connected-24h',
+      expect.anything(),
+    );
+    expect(zohoEmailService.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['its expiry date is null', { createdAt: CREATED_AT, expireAt: null }],
+    ['its creation date is null', { createdAt: null, expireAt: CREATED_AT }],
+    ['it has no dates', {}],
+  ])('still gets its setup help when %s', async (_when, dates) => {
+    const listener = buildListener();
+
+    await listener.listenToUserNotConnectedEvent(payload(dates, 1));
+
+    expect(mockSendMessage).toHaveBeenCalledWith(
+      listener.bot,
+      555,
+      'user-not-connected-1h',
+      expect.anything(),
+    );
+  });
+});

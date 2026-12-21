@@ -1,6 +1,7 @@
 import * as process from 'node:process';
 import { BotService } from '@bot/bot.service';
 import { BotContext } from '@bot/bot.types';
+import { neverHadTrial } from '@bot/lifecycle/never-had-trial';
 import { LocalisationService } from '@bot/localisation/localisation.service';
 import {
   buildNotConnectedEmailHtml,
@@ -48,6 +49,8 @@ type NotConnectedPayload = {
  * hours the panel's NOT_CONNECTED_USERS_NOTIFICATIONS_AFTER_HOURS names ([1, 24]): no price,
  * just Connect and Support. Anything under a day is the first nudge; a day or more is the
  * second, so a 48 h webhook left over from the old setting still gets the second nudge.
+ * An account created already expired (pay-first) has nothing to set up until it pays, so it
+ * gets no nudge.
  */
 @Injectable()
 export class UserNotConnectedListener {
@@ -67,6 +70,7 @@ export class UserNotConnectedListener {
 
   @OnEvent('user.not_connected')
   async listenToUserNotConnectedEvent(payload: NotConnectedPayload) {
+    if (neverHadTrial(payload.data)) return;
     const locale =
       (payload.data.id != null ? await this.remnaService.getUserLang(payload.data.id) : null) ||
       (process.env.DEFAULT_LOCALE as LocaleId);

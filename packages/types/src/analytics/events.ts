@@ -32,6 +32,8 @@ export type UserCreatedEvent = {
   userId: RemnaUserId;
   telegramId: number | null;
   email: string | null;
+  /** Telegram signups only: true when the account was created with no trial (the pay-first experiment). */
+  pay_first?: boolean;
 };
 
 export type PaymentSucceededEvent = {
@@ -164,7 +166,8 @@ export type UserFirstConnectedEvent = {
  * Which lifecycle message was delivered. Trial users whose device has not connected get the
  * `not_connected_*` setup help and `trial_ends_24h_not_connected`; once connected, the
  * `trial_ends_*` pitches. Both then get `access_paused` and the `winback_*` messages. Users who
- * have paid before get the `renewal_*` reminders instead. Data sent before 2026-12 also holds
+ * have paid before get the `renewal_*` reminders instead. A pay-first account, created already
+ * expired, gets `pay_first_1h` and `pay_first_24h` until it pays. Data sent before 2026-12 also holds
  * the retired `not_connected_48h`, `winback_7d`, `renewal_48h` and `renewal_expired_2d`.
  */
 export const LIFECYCLE_MESSAGE_KEYS = [
@@ -181,6 +184,8 @@ export const LIFECYCLE_MESSAGE_KEYS = [
   'renewal_24h',
   'renewal_expired',
   'renewal_expired_1d',
+  'pay_first_1h',
+  'pay_first_24h',
 ] as const;
 
 export type LifecycleMessageKey = (typeof LIFECYCLE_MESSAGE_KEYS)[number];

@@ -28,7 +28,7 @@
     "date-fns": "^3.6.0",
     "express": "^5.2.1",
     "google-auth-library": "10.6.2",
-    "grammy": "^1.42.0",
+    "grammy": "^1.48.0",
     "reflect-metadata": "^0.2.2",
     "stripe": "^20.0.0",
     "typeorm": "^0.3.20",

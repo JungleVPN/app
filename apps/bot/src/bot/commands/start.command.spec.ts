@@ -1,7 +1,7 @@
 import { BotContext, SessionData } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
-import type { WelcomePromoService } from '@bot/promo/welcome-promo.service';
+import type { WelcomePromo, WelcomePromoService } from '@bot/promo/welcome-promo.service';
 import {
   buildOfflineBot,
   type NonChannelChat,
@@ -37,7 +37,7 @@ function buildCtx(
     match,
     session: buildSession(),
     react,
-    reply: vi.fn().mockResolvedValue(undefined),
+    replyWithRichMessage: vi.fn().mockResolvedValue(undefined),
     t: vi.fn().mockReturnValue('text'),
     api: {
       setChatMenuButton,
@@ -45,11 +45,16 @@ function buildCtx(
   } as unknown as BotContext;
 }
 
-const WELCOME_PROMO = { code: 'WELCOME_15', kind: 'percentage', value: 15, endsAt: null } as const;
+const WELCOME_PROMO: WelcomePromo = {
+  code: 'WELCOME_15',
+  kind: 'percentage',
+  value: 15,
+  endsAt: null,
+};
 
 function buildCommand({
   getUserByTgIdResult = null as object | null,
-  promo = null as typeof WELCOME_PROMO | null,
+  promo = null as WelcomePromo | null,
 } = {}) {
   const remnaService = {
     getUserByTgId: vi.fn().mockResolvedValue(getUserByTgIdResult ? [getUserByTgIdResult] : null),
@@ -73,9 +78,6 @@ function buildCommand({
 
   const welcomePromoService = {
     promoFor: vi.fn().mockResolvedValue(promo),
-    textOf: vi.fn((_ctx: BotContext, offered: typeof WELCOME_PROMO | null) =>
-      offered ? 'PROMO' : '',
-    ),
   } as unknown as WelcomePromoService;
 
   const command = new StartCommand(
@@ -234,7 +236,7 @@ describe('StartCommand — chat type', () => {
   it('greets a user who sends /start in a private chat', async () => {
     const { telegramCalls } = await dispatchStart(privateChat);
 
-    expect(telegramCalls).toContain('sendMessage');
+    expect(telegramCalls).toContain('sendRichMessage');
   });
 
   it('does not touch Telegram or analytics when /start arrives from a supergroup', async () => {
@@ -265,9 +267,8 @@ describe('StartCommand.handle — menu button failure', () => {
 
     await command.handle(ctx);
 
-    expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
-    expect(ctx.reply).toHaveBeenCalledWith(
-      'text',
+    expect(ctx.replyWithRichMessage).toHaveBeenCalledWith(
+      { html: 'text' },
       expect.objectContaining({
         reply_markup: expect.objectContaining({ inline_keyboard: expect.any(Array) }),
       }),
@@ -284,9 +285,8 @@ describe('StartCommand.handle — reaction failure', () => {
 
     await command.handle(ctx);
 
-    expect(ctx.reply).toHaveBeenCalledWith('text', expect.objectContaining({ parse_mode: 'HTML' }));
-    expect(ctx.reply).toHaveBeenCalledWith(
-      'text',
+    expect(ctx.replyWithRichMessage).toHaveBeenCalledWith(
+      { html: 'text' },
       expect.objectContaining({
         reply_markup: expect.objectContaining({ inline_keyboard: expect.any(Array) }),
       }),
@@ -312,7 +312,7 @@ describe('StartCommand.handle — reaction failure', () => {
 
     await command.handle(ctx);
 
-    expect(ctx.reply).toHaveBeenCalled();
+    expect(ctx.replyWithRichMessage).toHaveBeenCalled();
   });
 
   it('still records the start when the reaction fails', async () => {
@@ -324,31 +324,7 @@ describe('StartCommand.handle — reaction failure', () => {
   });
 });
 
-describe('StartCommand.handle — welcome promo', () => {
-  const ctxWithWelcomeText = () => {
-    const ctx = buildCtx();
-    (ctx.t as ReturnType<typeof vi.fn>).mockReturnValue('WELCOME');
-    return ctx;
-  };
-
-  it('adds the promo below the welcome message for a new user', async () => {
-    const { command } = buildCommand({ promo: WELCOME_PROMO });
-    const ctx = ctxWithWelcomeText();
-
-    await command.handle(ctx);
-
-    expect(ctx.reply).toHaveBeenCalledWith('WELCOME\n\nPROMO', expect.anything());
-  });
-
-  it('sends the plain welcome message when there is no promo', async () => {
-    const { command } = buildCommand({ promo: null });
-    const ctx = ctxWithWelcomeText();
-
-    await command.handle(ctx);
-
-    expect(ctx.reply).toHaveBeenCalledWith('WELCOME', expect.anything());
-  });
-
+describe('StartCommand.handle — Connect button', () => {
   it('offers a Connect button that opens the Mini App, carrying the referral code', async () => {
     vi.stubEnv('TMA_APP_URL', 'https://tma.test');
     vi.stubEnv('REFERRAL_CODE_SECRET', 'bot-referral-secret');
@@ -359,7 +335,7 @@ describe('StartCommand.handle — welcome promo', () => {
     await command.handle(ctx);
     vi.unstubAllEnvs();
 
-    const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    const [, options] = (ctx.replyWithRichMessage as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
     expect(options.reply_markup.inline_keyboard).toEqual([
       [
         {
@@ -369,37 +345,6 @@ describe('StartCommand.handle — welcome promo', () => {
           },
         },
       ],
-    ]);
-  });
-
-  it('leaves the promo to the main screen for an existing user', async () => {
-    const { command, welcomePromoService } = buildCommand({
-      getUserByTgIdResult: { id: 1000 },
-      promo: WELCOME_PROMO,
-    });
-
-    await command.handle(buildCtx());
-
-    expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
-  });
-
-  it('adds a button that copies the promo code under the Connect button', async () => {
-    vi.stubEnv('TMA_APP_URL', 'https://tma.test');
-    const { command } = buildCommand({ promo: WELCOME_PROMO });
-    const ctx = buildCtx();
-
-    await command.handle(ctx);
-    vi.unstubAllEnvs();
-
-    const [, options] = (ctx.reply as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
-    expect(options.reply_markup.inline_keyboard).toEqual([
-      [
-        {
-          text: 'text',
-          web_app: { url: 'https://tma.test/?lifecycle=welcome&lifecycle_channel=bot' },
-        },
-      ],
-      [{ text: 'text', copy_text: { text: 'WELCOME_15' } }],
     ]);
   });
 });
@@ -430,11 +375,146 @@ describe('StartCommand.handle — welcome message tracking', () => {
     const { command, analyticsService } = buildCommand({ getUserByTgIdResult: null });
     const ctx = {
       ...buildCtx(),
-      reply: vi.fn().mockRejectedValue(new Error('Forbidden: bot was blocked by the user')),
+      replyWithRichMessage: vi
+        .fn()
+        .mockRejectedValue(new Error('Forbidden: bot was blocked by the user')),
     } as unknown as BotContext;
 
     await expect(command.handle(ctx)).rejects.toThrow('Forbidden');
 
     expect(analyticsService.trackLifecycleMessageSent).not.toHaveBeenCalled();
+  });
+});
+
+describe('StartCommand.handle — the /start text for a newcomer', () => {
+  const newcomerCtx = (telegramId: number, username = 'ann_smith') => {
+    const ctx = buildCtx();
+    Object.assign(ctx, { from: { id: telegramId, language_code: 'en', username } });
+    (ctx.t as ReturnType<typeof vi.fn>).mockImplementation((key: string) => key);
+    return ctx;
+  };
+
+  const welcomeFor = async ({
+    telegramId,
+    percent,
+    hasAccount = false,
+    promo = WELCOME_PROMO,
+    username,
+  }: {
+    telegramId: number;
+    percent: string | undefined;
+    hasAccount?: boolean;
+    promo?: WelcomePromo | null;
+    username?: string;
+  }) => {
+    if (percent !== undefined) vi.stubEnv('PUBLIC_PAY_FIRST_PERCENT', percent);
+    vi.stubEnv('TMA_APP_URL', 'https://tma.test');
+    const built = buildCommand({
+      getUserByTgIdResult: hasAccount ? { id: 1000 } : null,
+      promo,
+    });
+    const ctx = newcomerCtx(telegramId, username);
+
+    await built.command.handle(ctx);
+    vi.unstubAllEnvs();
+
+    const [message, options] =
+      (ctx.replyWithRichMessage as ReturnType<typeof vi.fn>).mock.calls[0] ?? [];
+    return { ...built, ctx, text: message?.html, keyboard: options?.reply_markup.inline_keyboard };
+  };
+
+  const CONNECT_ROW = [
+    {
+      text: 'connect-button-label',
+      web_app: { url: 'https://tma.test/?lifecycle=welcome&lifecycle_channel=bot' },
+    },
+  ];
+
+  it('greets a pay-first newcomer by name, with the promo and its copy pill in the text', async () => {
+    const { ctx, text, keyboard } = await welcomeFor({ telegramId: 777_049, percent: '50' });
+
+    expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'ann_smith' });
+    expect(ctx.t).toHaveBeenCalledWith('start-promo-text', {
+      kind: 'percentage',
+      value: 15,
+      code: 'WELCOME_15',
+    });
+    expect(text).toBe('start-textstart-promo-text');
+    expect(keyboard).toEqual([CONNECT_ROW]);
+  });
+
+  it('tells a pay-first newcomer when the promo stops working, if it has an end', async () => {
+    const { ctx, text } = await welcomeFor({
+      telegramId: 777_049,
+      percent: '50',
+      promo: { ...WELCOME_PROMO, endsAt: new Date('2026-12-31T09:00:00.000Z') },
+    });
+
+    expect(ctx.t).toHaveBeenCalledWith('promo-ends-line', {
+      endsAt: expect.stringContaining('31.12.2026'),
+    });
+    expect(text).toBe('start-textstart-promo-text<p>promo-ends-line</p>');
+  });
+
+  it('greets a pay-first newcomer with the start text alone when no promo is offered', async () => {
+    const { text, keyboard } = await welcomeFor({
+      telegramId: 777_049,
+      percent: '50',
+      promo: null,
+    });
+
+    expect(text).toBe('start-text');
+    expect(keyboard).toEqual([CONNECT_ROW]);
+  });
+
+  it.each([
+    ['outside the pay-first group', 777_050, '50'],
+    ['when the percent is unset', 777_000, undefined],
+    ['when the percent is invalid', 777_000, 'half'],
+    ['when the percent is above 100', 777_000, '150'],
+  ])('greets a trial newcomer %s with the same text, without the promo', async (_when, telegramId, percent) => {
+    const { ctx, text, keyboard, welcomePromoService } = await welcomeFor({
+      telegramId,
+      percent,
+    });
+
+    expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'ann_smith' });
+    expect(text).toBe('start-text');
+    expect(keyboard).toEqual([CONNECT_ROW]);
+    expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
+  });
+
+  it('sends the rich HTML without the line breaks of its translation, which only <br> and <p> make', async () => {
+    vi.stubEnv('PUBLIC_PAY_FIRST_PERCENT', '0');
+    const { command } = buildCommand();
+    const ctx = buildCtx();
+    (ctx.t as ReturnType<typeof vi.fn>).mockImplementation((key: string) =>
+      key === 'start-text' ? '<h1>Hi</h1>\n\n<p>one<br>\ntwo</p>\n' : key,
+    );
+
+    await command.handle(ctx);
+    vi.unstubAllEnvs();
+
+    expect(ctx.replyWithRichMessage).toHaveBeenCalledWith(
+      { html: '<h1>Hi</h1><p>one<br>two</p>' },
+      expect.anything(),
+    );
+  });
+
+  it('greets a newcomer with no usable Telegram username as a dear friend', async () => {
+    const { ctx } = await welcomeFor({ telegramId: 777_050, percent: '50', username: '' });
+
+    expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'dear-friend' });
+  });
+
+  it('shows an account holder the main menu, not a welcome, even in the pay-first group', async () => {
+    const { ctx, welcomePromoService } = await welcomeFor({
+      telegramId: 777_049,
+      percent: '100',
+      hasAccount: true,
+    });
+
+    expect(ctx.replyWithRichMessage).not.toHaveBeenCalled();
+    expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
   });
 });

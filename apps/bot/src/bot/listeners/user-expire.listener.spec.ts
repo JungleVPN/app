@@ -256,6 +256,172 @@ describe('UserExpireListener', () => {
     });
   });
 
+  describe('an account created already expired, which never had a trial', () => {
+    const HOUR = 60 * 60 * 1000;
+    const createdBefore = (ms: number) => new Date(new Date(EXPIRE_AT).getTime() - ms);
+    const createdExpired: Partial<UserDto> = {
+      createdAt: new Date(EXPIRE_AT),
+      email: 'payfirst@example.com',
+    };
+
+    const deliver = (listener: UserExpireListener, event: Payload) =>
+      event.event === 'user.expired'
+        ? listener.listenToUserExpiredEvent(event)
+        : listener.listenToUserExpirationEvent(event);
+
+    it.each([
+      ['when it expires', expired(createdExpired)],
+      ['three days after', expiration(72, createdExpired)],
+      [
+        'two days before, were the panel ever to send it',
+        expiration(-48, { ...createdExpired, ...connected }),
+      ],
+    ])('is sent nothing %s, by bot or email', async (_when, event) => {
+      const { listener, api, zohoEmailService, analyticsClient } = buildListener();
+
+      await deliver(listener, event);
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(lifecycleSends(analyticsClient)).toEqual([]);
+    });
+
+    it.each([
+      ['an hour after it was created', 1, 'pay-first-1h-text', 'pay_first_1h'],
+      ['a day after it was created', 24, 'pay-first-24h-text', 'pay_first_24h'],
+    ])('is reminded to pay %s, with the promo, by bot only', async (_when, hours, textKey, messageKey) => {
+      const { listener, api, zohoEmailService, analyticsClient } = buildListener();
+
+      await listener.listenToUserExpirationEvent(expiration(hours, createdExpired));
+
+      const { chatId, text, keyboard } = sentMessage(api);
+      expect(chatId).toBe(TELEGRAM_ID);
+      expect(text).toBe(`en:${textKey} ${deadline}\n\n${promoLine}`);
+      expect(keyboard).toEqual([payRow(messageKey), COPY_ROW]);
+      expect(zohoEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(lifecycleSends(analyticsClient)).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: messageKey,
+          channel: 'bot',
+        },
+      ]);
+    });
+
+    it.each([
+      ['two hours after it was created', 2],
+      ['two days after it was created', 48],
+    ])('is not reminded %s', async (_when, hours) => {
+      const { listener, api } = buildListener();
+
+      await listener.listenToUserExpirationEvent(expiration(hours, createdExpired));
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a trial user', {}, () => Promise.resolve(false)],
+      ['a pay-first account that has since paid', createdExpired, () => Promise.resolve(true)],
+    ])('sends no pay-first reminder an hour after expiry to %s', async (_who, data, hasEverPaid) => {
+      const { listener, api } = buildListener({ hasEverPaid });
+
+      await listener.listenToUserExpirationEvent(expiration(1, data));
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('records no subscription_expired, since it had no subscription to lose', async () => {
+      const { listener, analyticsClient } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired(createdExpired));
+
+      expect(analyticsClient.track).not.toHaveBeenCalled();
+    });
+
+    it('records the expiry of an account that expired an hour after it was created', async () => {
+      const { listener, analyticsClient } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired({ createdAt: createdBefore(HOUR) }));
+
+      expect(analyticsClient.track).toHaveBeenCalledWith({
+        event: 'subscription_expired',
+        userId: USER_ID,
+      });
+    });
+
+    it('is sent nothing when it expired just under an hour after it was created', async () => {
+      const { listener, api } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired({ createdAt: createdBefore(HOUR - 1) }));
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('is sent nothing when its expiry was set a moment before it was created', async () => {
+      const { listener, api } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired({ createdAt: createdBefore(-1000) }));
+
+      expect(api.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an hour', createdBefore(HOUR)],
+      ['three days', createdBefore(3 * 24 * HOUR)],
+    ])('is a trial, and told its trial ended, when it expired %s after it was created', async (_span, createdAt) => {
+      const { listener, api } = buildListener();
+
+      await listener.listenToUserExpiredEvent(expired({ createdAt }));
+
+      expect(sentMessage(api).text).toBe(`en:access-paused-text ${deadline}\n\n${promoLine}`);
+    });
+
+    it.each([
+      ['its creation date is missing', { createdAt: undefined }],
+      ['its creation date is null', { createdAt: null }],
+      ['its creation date cannot be read', { createdAt: 'not a date' }],
+    ])('keeps the trial messages when %s', async (_when, dates) => {
+      const { listener, api } = buildListener();
+
+      await listener.listenToUserExpirationEvent(
+        expiration(24, dates as unknown as Partial<UserDto>),
+      );
+
+      expect(sentMessage(api).text).toBe(`en:winback-1d-text ${deadline}\n\n${promoLine}`);
+    });
+
+    it.each([
+      ['its expiry date cannot be read', { expireAt: 'not a date' }],
+    ])('keeps the trial messages when %s', async (_when, dates) => {
+      const { listener, analyticsClient } = buildListener();
+
+      await listener.listenToUserExpirationEvent(
+        expiration(24, { createdAt: EXPIRE_AT, ...dates } as unknown as Partial<UserDto>),
+      );
+
+      expect(lifecycleSends(analyticsClient)).toEqual([
+        {
+          event: 'lifecycle_message_sent',
+          userId: USER_ID,
+          message_key: 'winback_1d',
+          channel: 'bot',
+        },
+      ]);
+    });
+
+    it.each([
+      ['when it ends', expired(createdExpired), 'expired-subscription-text'],
+      ['a day after', expiration(24, createdExpired), 'expired-24-hours-ago-subscription-text'],
+    ])('still gets the renewal reminder %s once it has paid, whatever its dates', async (_when, event, textKey) => {
+      const { listener, api } = buildListener({ hasEverPaid: () => Promise.resolve(true) });
+
+      await deliver(listener, event);
+
+      expect(sentMessage(api).text).toBe(`en:${textKey} ${deadline}`);
+    });
+  });
+
   describe('a user who has paid before', () => {
     it.each([
       ['when the subscription ends', expired(), 'expired-subscription-text', 'renewal_expired'],

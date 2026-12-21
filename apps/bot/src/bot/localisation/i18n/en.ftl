@@ -49,24 +49,29 @@ days-left-label = { $daysLeft ->
   }
 
 
-main-text =
-    🌴 Great to see you, <b>{ $username }</b>!
+start-text =
+    <h1>🌴 Welcome to JungleVPN, { $username }</h1>
+    <br/><br/>
+    <p><b><i>Everything just works:</i></b></p>
+    <blockquote>Banks and marketplaces <tg-emoji emoji-id="5434112216263576692">💳</tg-emoji><tg-emoji emoji-id="5231008469875706287">💳</tg-emoji><tg-emoji emoji-id="5281031958267176200">💳</tg-emoji><tg-emoji emoji-id="5244711640343017057">🛍️</tg-emoji><tg-emoji emoji-id="5460980277536919033">🛍️</tg-emoji><br>
+    Messengers <tg-emoji emoji-id="5281024850096301559">📷</tg-emoji><tg-emoji emoji-id="5280735970595971856">💬</tg-emoji><tg-emoji emoji-id="5285350148451344065">💬</tg-emoji><tg-emoji emoji-id="5278611117130653414">📺</tg-emoji><br>
+    AI chatbots <tg-emoji emoji-id="5454065032298009119">🤖</tg-emoji><tg-emoji emoji-id="5454292261837776725">🤖</tg-emoji><tg-emoji emoji-id="5456421831177175816">🤖</tg-emoji><tg-emoji emoji-id="5453898589430400486">🤖</tg-emoji><br>
+    Government services <tg-emoji emoji-id="5280502771051667560">🇷🇺</tg-emoji></blockquote>
+    <p>Plus</p>
+    <p>✨ Unlimited devices<br>
+    ✨ Unlimited traffic</p>
+    <br/>
+    <p>Connect — it takes less than a minute ✨</p>
 
-    Here is some info about your subscription:
+start-promo-text =
+    <br/>
+    <p>🎁 { $kind ->
+        [percentage] <b>{ $value }% off your first purchase</b>
+       *[bonus_months] <b>+{ $value } days</b> on your first purchase
+    }<br>
+    <sub>&nbsp;</sub><br>
+    <tg-button style="primary" type="copy_text" text="{ $code }">Copy { $code }</tg-button></p>
 
-    <blockquote>
-    { $isExpired ->
-    [true]🆘🆘🆘 <b>Your subscription has expired 🥲</b>
-    *[false]📅End date: <b>{ $expireAt } (MSK)</b>
-    }
-    </blockquote>
-
-
-setup-prompt-text =
-    🌴 Hi, <b>{ $username }</b>! Your 3 free days have started.
-
-    Unlimited traffic and as many devices as you like.
-    Tap <b>Connect</b> and pick your device — it takes a minute.
 
 
 donate-text =
@@ -134,6 +139,17 @@ subscription-text =
 
     <b><i>{ $subUrl }</i></b>
 
+
+pay-first-1h-text =
+    <b>Your VPN is almost ready 🌴</b>
+
+    One step left: tap <b>Pay</b> and choose a plan — you'll be connected in a couple of minutes.
+    Unlimited traffic and as many devices as you like.
+
+pay-first-24h-text =
+    <b>Instagram, YouTube and ChatGPT — without limits</b>
+
+    Your account is set up, all that's left is to pay. Tap <b>Pay</b>, choose a plan, and your VPN will be ready in a couple of minutes 🌴
 
 welcome-promo-line =
     { $kind ->
@@ -511,19 +527,3 @@ referral-not-active-text =
 
     Subscribe or renew to start earning bonus days.
 
-
-welcome-promo-text =
-
-
-    <b>{ $kind ->
-        [percentage] { $value }% off your first payment
-       *[bonus_months] +{ $value } days on your first payment
-    }</b>
-    <blockquote>Promo code: 🎁🎁🎁<code>{ $code }</code></blockquote>
-
-    <i>Tap the code to copy it, then paste it at checkout</i>
-
-    { $hasEnd ->
-        [true] Valid until { $endsAt }
-       *[false] { "" }
-    }

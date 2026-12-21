@@ -1,6 +1,6 @@
 import { BotContext } from '@bot/bot.types';
 import { Bot } from 'grammy';
-import type { Chat, Update, User, UserFromGetMe } from 'grammy/types';
+import type { BotFullInfo, Chat, Update, User } from 'grammy/types';
 
 export type NonChannelChat = Exclude<Chat, Chat.ChannelChat>;
 
@@ -20,18 +20,22 @@ export const otherSupergroupChat: Chat.SupergroupChat = {
 
 const botUser: User = { id: 1, is_bot: true, first_name: 'Bot' };
 
-export const offlineBotInfo: UserFromGetMe = {
+export const offlineBotInfo: BotFullInfo = {
   ...botUser,
   is_bot: true,
   username: 'test_bot',
   can_join_groups: true,
   can_read_all_group_messages: false,
+  supports_guest_queries: false,
   supports_inline_queries: false,
+  needs_inline_query_location: false,
   can_connect_to_business: false,
   has_main_web_app: false,
   has_topics_enabled: false,
   allows_users_to_create_topics: false,
+  has_topic_sidebar: false,
   can_manage_bots: false,
+  supports_join_request_queries: false,
 };
 
 export const buildOfflineBot = (): Bot<BotContext> =>
@@ -86,6 +90,7 @@ export const pollStateUpdate = (): Update => ({
     type: 'regular',
     allows_multiple_answers: false,
     allows_revoting: false,
+    members_only: false,
   },
 });
 

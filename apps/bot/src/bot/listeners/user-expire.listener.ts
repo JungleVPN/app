@@ -1,5 +1,6 @@
 import * as process from 'node:process';
 import { LifecycleAudience, LifecycleMessenger } from '@bot/lifecycle/lifecycle-messenger';
+import { neverHadTrial } from '@bot/lifecycle/never-had-trial';
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { WebHookEvent } from '@remna/remna.model';
@@ -53,21 +54,31 @@ const RENEWAL_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
   [24, { messageKey: 'renewal_expired_1d', textKey: 'expired-24-hours-ago-subscription-text' }],
 ]);
 
+const PAY_FIRST_TIMELINE: ReadonlyMap<ExpiryOffset, ExpiryMessage> = new Map<
+  ExpiryOffset,
+  ExpiryMessage
+>([
+  [1, { messageKey: 'pay_first_1h', textKey: 'pay-first-1h-text' }],
+  [24, { messageKey: 'pay_first_24h', textKey: 'pay-first-24h-text' }],
+]);
+
 const TIMELINES: Record<LifecycleAudience, ReadonlyMap<ExpiryOffset, ExpiryMessage>> = {
   trial: TRIAL_TIMELINE,
   payer: RENEWAL_TIMELINE,
 };
 
 /**
- * Turns Remnawave's expiry webhooks into the trial and renewal timelines, for the panel's
- * EXPIRATION_NOTIFICATIONS of [-48, -24, 24, 72]. Of the hours before expiry only -48 reaches
+ * Turns Remnawave's expiry webhooks into the trial, renewal and pay-first timelines, for the
+ * panel's EXPIRATION_NOTIFICATIONS of [-48, -24, 1, 24, 72]. Of the hours before expiry only -48 reaches
  * the bot, and only when payments finds no saved card; -24 comes through payments as
  * `notify.payment.no_active_method` and is answered by PaymentStatusListener.
  *
  * A trial user who never paid hears two days before (only once a device has connected: until
  * then the not-connected nudge speaks to them that day), at expiry, and a day and three days
  * after. A payer hears at expiry and a day after; their two-days-before reminder is the
- * payments email. An offset neither timeline lists sends nothing.
+ * payments email. An account created already expired (pay-first) never had a trial: until it
+ * pays it hears none of the trial timeline, only a reminder to pay, with the promo, an hour and
+ * a day after it was created. An offset its timeline does not list sends nothing.
  */
 @Injectable()
 export class UserExpireListener {
@@ -79,7 +90,7 @@ export class UserExpireListener {
 
   @OnEvent('user.expired')
   async listenToUserExpiredEvent(payload: ExpirationPayload) {
-    if (payload.data.id != null) {
+    if (payload.data.id != null && !neverHadTrial(payload.data)) {
       await this.analyticsClient.track({
         event: 'subscription_expired',
         userId: payload.data.id,
@@ -97,7 +108,10 @@ export class UserExpireListener {
 
   private async notify(user: UserDto, offset: ExpiryOffset): Promise<void> {
     const audience = await this.messenger.audienceOf(user.id ?? null);
-    const message = TIMELINES[audience].get(offset);
+    console.log(audience);
+    const timeline =
+      audience === 'trial' && neverHadTrial(user) ? PAY_FIRST_TIMELINE : TIMELINES[audience];
+    const message = timeline.get(offset);
     if (!message) return;
     if (message.needsConnection && neverConnected(user)) return;
 

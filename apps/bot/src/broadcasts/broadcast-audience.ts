@@ -20,19 +20,29 @@ export type AudienceContext = { paidUserIds: ReadonlySet<number> };
 type AudienceFilter = (user: UserDto, context: AudienceContext) => boolean;
 
 /**
- * A predicate per audience. `expired` is derived from the user's subscription
- * status reported by Remnawave. `trial` is an account that is still active and
- * has never paid: Remnawave reports a trial and a paid subscription alike as
- * ACTIVE, so payment history is what tells them apart.
+ * A predicate per audience. Remnawave reports only the subscription status, and
+ * a trial looks like a paid subscription, so payment history tells them apart.
+ * `expired` is an expired account that has paid before: an account that expired
+ * without ever paying (a lapsed trial, or a pay-first signup) is reachable only
+ * through `all`. `trial` is an account that is still active and has never paid.
  */
 const audienceFilters: Record<BroadcastAudience, AudienceFilter> = {
   all: () => true,
-  expired: (user) => user.status === 'EXPIRED',
+  expired: (user, { paidUserIds }) => user.status === 'EXPIRED' && paidUserIds.has(user.id),
   trial: (user, { paidUserIds }) => user.status === 'ACTIVE' && !paidUserIds.has(user.id),
 };
 
 export const audienceNeedsPaymentHistory = (audience: BroadcastAudience): boolean =>
-  audience === 'trial';
+  audience !== 'all';
+
+const audienceLabels: Record<BroadcastAudience, string> = {
+  all: 'all',
+  expired: 'expired paying',
+  trial: 'trial',
+};
+
+/** How an audience is named to the admin, e.g. "Starting broadcast to expired paying users". */
+export const audienceLabel = (audience: BroadcastAudience): string => audienceLabels[audience];
 
 export function isBroadcastAudience(value: string): value is BroadcastAudience {
   return value in audienceFilters;
