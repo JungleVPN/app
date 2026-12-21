@@ -1284,7 +1284,10 @@
       "churned_users": "Returning users only",
       "until": "Until {{date}}",
       "copy": "Copy promo code",
-      "copied": "Promo code copied"
+      "copied": "Promo code copied",
+      "apply": "Apply",
+      "applied": "Applied",
+      "apply_heading": "Your promo — apply it to your first payment"
     },
     "email_label": "Email",
     "step_email_title": "Account",

@@ -1283,7 +1283,10 @@
       "churned_users": "Yalnızca geri dönen kullanıcılar",
       "until": "{{date}} tarihine kadar",
       "copy": "Promosyon kodunu kopyala",
-      "copied": "Promosyon kodu kopyalandı"
+      "copied": "Promosyon kodu kopyalandı",
+      "apply": "Uygula",
+      "applied": "Uygulandı",
+      "apply_heading": "Promosyonunuz: ilk ödemenize uygulayın"
     },
     "email_label": "E-posta",
     "step_email_title": "Hesap",

@@ -139,6 +139,8 @@ export default function PlansPage() {
         error={starsError}
         activePeriod={selectedPeriod}
         showPriceOnButton={isFirstPurchase}
+        showPromoBadge={isFirstPurchase}
+        onPromoBadgeApply={paysFromPlansPage ? handlePromoApply : undefined}
         isPaying={isPaying || isStarsPaying}
         onPromoPress={paysFromPlansPage ? promoDrawer.open : undefined}
         appliedPromo={appliedPromo?.code}

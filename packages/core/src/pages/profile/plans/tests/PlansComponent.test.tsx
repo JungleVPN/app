@@ -22,6 +22,9 @@ vi.mock('../../../../components', () => ({
     </button>
   ),
 }));
+vi.mock('../../../checkout/getSubscription/components/CheckoutPromoCode', () => ({
+  CheckoutPromoCode: () => <aside data-testid='promo-badge' />,
+}));
 vi.mock('../../../../ui', () => ({
   Page: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   Block: ({ children }: { children: ReactNode }) => <section>{children}</section>,
@@ -74,6 +77,35 @@ const renderPlans = () =>
       handleSelectionChange={() => {}}
     />,
   );
+
+describe('PlansComponent promo badge', () => {
+  afterEach(cleanup);
+
+  const renderWith = (showPromoBadge?: boolean) => {
+    usePlansStore.setState({ status: 'loaded' });
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={30}
+        showPromoBadge={showPromoBadge}
+        onSubmit={() => {}}
+        handleSelectionChange={() => {}}
+      />,
+    );
+  };
+
+  it('shows the featured promo badge below the plans for a pay-first user', () => {
+    renderWith(true);
+    const badge = screen.getByTestId('promo-badge');
+    const plans = screen.getByRole('tablist');
+    expect(plans.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no promo badge for anyone else', () => {
+    renderWith(false);
+    expect(screen.queryByTestId('promo-badge')).toBeNull();
+  });
+});
 
 describe('PlansComponent', () => {
   afterEach(() => {
