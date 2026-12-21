@@ -1,5 +1,3 @@
-import { BotContext } from '@bot/bot.types';
-import { toDateString } from '@bot/utils/utils';
 import { Injectable, Logger } from '@nestjs/common';
 import { PaymentsService } from '@payments/payments.service';
 import type { PromoEffect } from '@workspace/types';
@@ -33,22 +31,6 @@ export class WelcomePromoService {
       );
       return null;
     }
-  }
-
-  async textFor(ctx: BotContext, userId?: number): Promise<string> {
-    return this.textOf(ctx, await this.promoFor(userId === undefined ? {} : { userId }));
-  }
-
-  textOf(ctx: BotContext, promo: WelcomePromo | null): string {
-    if (!promo) return '';
-
-    return ctx.t('welcome-promo-text', {
-      kind: promo.kind,
-      value: promo.value,
-      code: promo.code,
-      hasEnd: promo.endsAt ? 'true' : 'false',
-      endsAt: promo.endsAt ? toDateString(promo.endsAt) : '',
-    });
   }
 }
 

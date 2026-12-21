@@ -2,7 +2,7 @@ import { BotContext, initialSession } from '@bot/bot.types';
 import { MainMenu } from '@bot/navigation/features/main/main.menu';
 import { MainMenuService } from '@bot/navigation/features/main/main.service';
 import { WelcomePromoService } from '@bot/promo/welcome-promo.service';
-import { withCopyPromoButton } from '@bot/promo/welcome-promo-line';
+import { startPromoText, toRichHtml } from '@bot/promo/welcome-promo-line';
 import { isValidUsername, withReferral } from '@bot/utils/utils';
 import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
@@ -70,30 +70,28 @@ export class StartCommand {
         ? ctx.from?.username
         : ctx.t('dear-friend');
 
-      const promo = await this.welcomePromoService.promoFor();
-      const promoText = this.welcomePromoService.textOf(ctx, promo);
-      const welcomeKey = isPayFirst(
+      const payFirst = isPayFirst(
         telegramId,
         parsePayFirstPercent(process.env.PUBLIC_PAY_FIRST_PERCENT),
-      )
-        ? 'setup-prompt-pay-first-text'
-        : 'setup-prompt-text';
-      const welcomeText = ctx.t(welcomeKey, { username: username! });
+      );
+      const promo = payFirst ? await this.welcomePromoService.promoFor() : null;
+      const promoText = promo
+        ? startPromoText({ promo, translate: (key, vars) => ctx.t(key, vars) })
+        : '';
+      const welcomeText = ctx.t('start-text', { username: username! });
 
-      await ctx.reply([welcomeText, promoText].filter(Boolean).join('\n\n'), {
-        parse_mode: 'HTML',
-        reply_markup: withCopyPromoButton({
-          keyboard: new InlineKeyboard().webApp(
+      await ctx.replyWithRichMessage(
+        { html: toRichHtml([welcomeText, promoText]) },
+        {
+          reply_markup: new InlineKeyboard().webApp(
             ctx.t('connect-button-label'),
             withLifecycleClick(withReferral(ctx, tmaAppUrl), {
               messageKey: 'welcome',
               channel: 'bot',
             }),
           ),
-          promo,
-          label: ctx.t('copy-promo-button-label'),
-        }),
-      });
+        },
+      );
       this.analyticsService.trackLifecycleMessageSent({
         event: 'lifecycle_message_sent',
         telegramId,

@@ -43,44 +43,30 @@ period-1 = 1 месяц
 period-3 = 3 месяца
 period-6 = 6 месяцев
 
-main-text =
-    🌴 Рад тебя видеть, <b>{ $username }</b>!
+start-text =
+    <h6>🌴 Добро пожаловать в JungleVPN, { $username }</h6>
+    <br/><br/>
+    <p><b><i>У нас все работает без перебоев:</i></b></p>
+    <blockquote>Банки и маркетплейсы <tg-emoji emoji-id="5434112216263576692">💳</tg-emoji><tg-emoji emoji-id="5231008469875706287">💳</tg-emoji><tg-emoji emoji-id="5281031958267176200">💳</tg-emoji><tg-emoji emoji-id="5244711640343017057">🛍️</tg-emoji><tg-emoji emoji-id="5460980277536919033">🛍️</tg-emoji><br>
+    Мессенджеры <tg-emoji emoji-id="5281024850096301559">📷</tg-emoji><tg-emoji emoji-id="5280735970595971856">💬</tg-emoji><tg-emoji emoji-id="5285350148451344065">💬</tg-emoji><tg-emoji emoji-id="5278611117130653414">📺</tg-emoji><br>
+    Чат боты <tg-emoji emoji-id="5454065032298009119">🤖</tg-emoji><tg-emoji emoji-id="5454292261837776725">🤖</tg-emoji><tg-emoji emoji-id="5456421831177175816">🤖</tg-emoji><tg-emoji emoji-id="5453898589430400486">🤖</tg-emoji><br>
+    Гос сервисы <tg-emoji emoji-id="5280502771051667560">🇷🇺</tg-emoji></blockquote>
+    <p>А также</p>
+    <p>✨ Безлимитные устройства<br>
+    ✨ Безлимитный трафик</p>
+    <br/>
+    <p>Подключайся — это займет меньше минуты ✨</p>
 
-    Немного о подписке:
+start-promo-text =
+    <br>
+    <br>
+    <p>🎁 { $kind ->
+        [percentage] Скидка <b>{ $value }% на первую покупку</b>
+       *[bonus_months] <b>+{ $value } дней</b> к первой покупке
+    }<br>
+    <sub>&nbsp;</sub><br>
+    <tg-button style="primary" type="copy_text" text="{ $code }">Скопировать { $code }</tg-button></p>
 
-    <blockquote>
-    { $isExpired ->
-    [true]🆘🆘🆘 <b>У тебя закончилась подписка 🥲</b>
-    *[false]📅Дата окончания: <b>{ $expireAt } (MSK)</b>
-    }
-    </blockquote>
-
-
-main-never-paid-text =
-    🌴 Рад тебя видеть в JungleVPN, <b>{ $username }</b>!
-
-    🛡 Что входит в подписку:
-
-    ✨Высокая скорость без просадок
-    ✨Доступ ко всем сайтам и сервисам
-    ✨Стабильная работа банков и Госуслуг при включенном VPN
-    ✨Работает в России 🇷🇺
-
-    Выбери тариф — и VPN заработает за пару минут.
-
-
-setup-prompt-text =
-    🌴 Привет, <b>{ $username }</b>! Твои 3 дня бесплатно уже идут.
-
-    Безлимитный трафик и сколько угодно устройств.
-    Нажми <b>Подключиться</b> и выбери своё устройство — это займёт минуту.
-
-
-setup-prompt-pay-first-text =
-    🌴 Привет, <b>{ $username }</b>!
-
-    Безлимитный трафик и сколько угодно устройств.
-    Нажми <b>Подключиться</b>, выбери тариф в приложении — и VPN заработает за пару минут.
 
 
 donate-text =
@@ -550,20 +536,3 @@ referral-not-active-text =
 
     Оформи или продли подписку, чтобы получать бонусные дни.
 
-
-welcome-promo-text =
-
-
-    <b>{ $kind ->
-        [percentage] Скидка { $value }% на первый платёж
-       *[bonus_months] +{ $value } дней к первому платежу
-    }</b>
-
-    <blockquote>Промокод: 🎁🎁🎁<code>{ $code }</code></blockquote>
-
-    <i>Нажми на код, чтобы скопировать, и вставь его при оплате</i>
-
-    { $hasEnd ->
-        [true] Действует до { $endsAt }
-       *[false] { "" }
-    }
