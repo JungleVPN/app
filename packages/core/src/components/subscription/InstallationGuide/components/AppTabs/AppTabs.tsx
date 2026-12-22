@@ -2,7 +2,8 @@ import { Tabs } from '@heroui/react';
 import type { TSubscriptionPageAppConfig } from '@workspace/types';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { getIconFromLibrary, vibrate } from '../../../../../utils';
+import { getIconFromLibrary } from '../../../../../utils';
+import { hapticImpact } from '../../../../../utils/browser/haptics';
 import classes from '../../InstallationGuide.module.css';
 
 interface AppTabsProps {
@@ -39,7 +40,7 @@ export function AppTabs({
         if (key == null) return;
         const nextIndex = appIds.indexOf(String(key));
         if (nextIndex < 0) return;
-        vibrate('toggle');
+        hapticImpact('medium');
         onAppChange(nextIndex);
       }}
     >

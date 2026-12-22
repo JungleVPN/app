@@ -9,6 +9,7 @@ import IconPig from '../../../assets/icons/payment-tab-icon.svg?react';
 import { useNavigation } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
 import { useHasActiveBilling, useNavbarStore } from '../../../stores';
+import { hapticImpact } from '../../../utils/browser/haptics';
 import css from './Tabs.module.css';
 
 type TabValue = 'subscription' | 'payments' | 'devices' | 'menu';
@@ -296,6 +297,7 @@ export const Navbar = () => {
     pendingAnimationRef.current = nearest;
     animateIndicatorTo(nearest);
     if (nearest !== activeTabRef.current) {
+      hapticImpact('medium');
       navigate(tabPaths[nearest]);
     }
   }, [indicatorX, indicatorWidth, findNearestTab, navigate, tabPaths, animateIndicatorTo]);
@@ -306,6 +308,7 @@ export const Navbar = () => {
       if (Date.now() - lastPanEndTimeRef.current < 150) return;
       pendingAnimationRef.current = id;
       animateIndicatorTo(id);
+      if (id !== activeTabRef.current) hapticImpact('medium');
       navigate(tabPaths[id]);
     },
     [navigate, tabPaths, animateIndicatorTo],

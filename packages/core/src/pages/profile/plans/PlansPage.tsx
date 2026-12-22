@@ -11,6 +11,7 @@ import {
   useTermsStore,
 } from '../../../stores';
 import { currentScope, mapPlans, phCapture } from '../../../utils';
+import { hapticSuccess } from '../../../utils/browser/haptics';
 import { warmWhopCheckout } from '../../checkout/whopCheckout/utils/whopWarmUp';
 import { usePayment } from '../payment/hooks/usePayment';
 import { useSavedPayment } from '../payment/hooks/useSavedPayment';
@@ -97,6 +98,7 @@ export default function PlansPage() {
     const check = await checkPromo(promoCode);
     if (!check.valid) return;
     setAppliedPromo(promoCode ? { code: promoCode, effect: check.effect } : undefined);
+    if (promoCode) hapticSuccess();
     promoDrawer.close();
   };
 

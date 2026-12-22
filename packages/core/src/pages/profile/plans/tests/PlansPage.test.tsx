@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlansPageStore } from '../../../../stores';
 import PlansPage from '../PlansPage';
 
+const { hapticSuccess } = vi.hoisted(() => ({ hapticSuccess: vi.fn() }));
 const { phCapture, navigate, warmWhopCheckout, platform, payment, history } = vi.hoisted(() => ({
   history: { getMyTransactions: vi.fn() },
   phCapture: vi.fn(),
@@ -58,6 +59,7 @@ const renderPage = async () => {
   await screen.findByRole('button', { name: 'continue' });
 };
 
+vi.mock('../../../../utils/browser/haptics', () => ({ hapticSuccess, hapticImpact: vi.fn() }));
 vi.mock('../../../../components', () => ({
   Loading: () => null,
   StarsPaymentSuccessDrawer: () => null,
@@ -305,6 +307,16 @@ describe('PlansPage payment method (Telegram)', () => {
     expect(await screen.findByText('applied-promo:PROMO')).toBeTruthy();
   });
 
+  it('gives a success haptic once the promo is applied', async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await screen.findByText('applied-promo:PROMO');
+
+    expect(hapticSuccess).toHaveBeenCalledOnce();
+  });
+
   it('hands the applied promo effect to the plans, so the price can show the discount', async () => {
     payment.checkPromo.mockResolvedValue({
       valid: true,
@@ -364,6 +376,7 @@ describe('PlansPage payment method (Telegram)', () => {
     await waitFor(() =>
       expect(payment.handleYookassaPayment).toHaveBeenCalledWith(undefined, undefined),
     );
+    expect(hapticSuccess).not.toHaveBeenCalled();
   });
 
   it('pays with Stars and the applied promo when Stars is picked, then leaves for the subscription page', async () => {

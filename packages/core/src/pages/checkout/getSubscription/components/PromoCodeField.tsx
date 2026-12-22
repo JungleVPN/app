@@ -2,6 +2,7 @@ import { Button, Input, Label, TextField } from '@heroui/react';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paragraph } from '../../../../ui';
+import { hapticSuccess } from '../../../../utils/browser/haptics';
 import { checkoutErrorKey } from '../utils/checkoutErrors';
 import { AppliedPromoChip } from './AppliedPromoChip';
 
@@ -53,6 +54,7 @@ export function PromoCodeField<Promo extends { code: string }>({
     setError(null);
     try {
       onApplyChange(await check(promoCode));
+      hapticSuccess();
     } catch (caught) {
       setError(t(checkoutErrorKey(caught)));
     } finally {

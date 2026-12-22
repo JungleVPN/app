@@ -138,5 +138,6 @@ export {
   writeToltAttribution,
 } from './analytics/tolt';
 export { validateEmail } from './validators';
+export { hapticImpact, hapticSuccess } from './browser/haptics';
 export type { PresetName } from './browser/vibrate';
 export { canVibrate, VibrationPresets, vibrate, vibrateStop } from './browser/vibrate';

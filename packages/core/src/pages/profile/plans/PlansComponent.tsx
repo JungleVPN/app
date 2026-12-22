@@ -9,6 +9,7 @@ import { loadPlans } from '../../../hooks';
 import { usePlansStatus, usePlatformStore, useTermsStore } from '../../../stores';
 import { Block, Page, Paragraph } from '../../../ui';
 import { formatPlanAmounts, formatPlanPrice, planOffer } from '../../../utils';
+import { hapticImpact } from '../../../utils/browser/haptics';
 import { formatPeriod } from '../../../utils/payment/planPricing';
 import { AppliedPromoChip } from '../../checkout/getSubscription/components/AppliedPromoChip';
 import { CheckoutPromoCode } from '../../checkout/getSubscription/components/CheckoutPromoCode';
@@ -88,7 +89,10 @@ export const PlansComponent = (props: PlansComponentProps) => {
     <Tabs
       className='mb-2 w-full'
       selectedKey={paymentMethod}
-      onSelectionChange={(key) => onPaymentMethodChange(key as PlanPaymentMethod)}
+      onSelectionChange={(key) => {
+        hapticImpact('medium');
+        onPaymentMethodChange(key as PlanPaymentMethod);
+      }}
     >
       <Tabs.ListContainer>
         <Tabs.List aria-label={t('payment.selectMethodHeading')} className={`w-full`}>
@@ -116,7 +120,10 @@ export const PlansComponent = (props: PlansComponentProps) => {
       <Tabs
         orientation='vertical'
         selectedKey={activePeriod !== null ? String(activePeriod) : undefined}
-        onSelectionChange={handleSelectionChange}
+        onSelectionChange={(key) => {
+          hapticImpact(Number(key) === POPULAR_PLAN_DAYS ? 'medium' : 'soft');
+          handleSelectionChange(key);
+        }}
         className='w-full'
       >
         <Tabs.ListContainer className='w-full'>
