@@ -55,7 +55,7 @@ void (async () => {
     const { tgWebAppPlatform: platform } = launchParams;
     const debug =
       (launchParams.tgWebAppStartParam || '').includes('debug') ||
-      import.meta.env.NODE_ENV !== 'production';
+      import.meta.env.DEV;
 
     captureAttribution({
       platform: 'telegram',
