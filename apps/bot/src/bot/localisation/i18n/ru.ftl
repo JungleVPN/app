@@ -44,7 +44,7 @@ period-3 = 3 месяца
 period-6 = 6 месяцев
 
 start-text =
-    <h6>🌴 Добро пожаловать в JungleVPN, { $username }</h6>
+    <h5>🌴 Добро пожаловать в JungleVPN, { $username }</h5>
     <br/><br/>
     <p><b><i>У нас все работает без перебоев:</i></b></p>
     <blockquote>Банки и маркетплейсы <tg-emoji emoji-id="5434112216263576692">💳</tg-emoji><tg-emoji emoji-id="5231008469875706287">💳</tg-emoji><tg-emoji emoji-id="5281031958267176200">💳</tg-emoji><tg-emoji emoji-id="5244711640343017057">🛍️</tg-emoji><tg-emoji emoji-id="5460980277536919033">🛍️</tg-emoji><br>

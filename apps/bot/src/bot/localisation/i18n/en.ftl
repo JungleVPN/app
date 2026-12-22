@@ -50,7 +50,7 @@ days-left-label = { $daysLeft ->
 
 
 start-text =
-    <h1>🌴 Welcome to JungleVPN, { $username }</h1>
+    <h5>🌴 Welcome to JungleVPN, { $username }</h5>
     <br/><br/>
     <p><b><i>Everything just works:</i></b></p>
     <blockquote>Banks and marketplaces <tg-emoji emoji-id="5434112216263576692">💳</tg-emoji><tg-emoji emoji-id="5231008469875706287">💳</tg-emoji><tg-emoji emoji-id="5281031958267176200">💳</tg-emoji><tg-emoji emoji-id="5244711640343017057">🛍️</tg-emoji><tg-emoji emoji-id="5460980277536919033">🛍️</tg-emoji><br>
