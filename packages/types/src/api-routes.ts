@@ -36,6 +36,7 @@ export const apiRoutes = {
     whopResume: '/whop/resume',
     yookassaCreateSession: '/yookassa/create-session',
     yookassaPublicCreateSession: '/yookassa/public-create-session',
+    yookassaPublicPromoCode: '/yookassa/public-promo-code',
     yookassaWebhook: '/yookassa/webhook',
     yookassaPaymentStatus: (id: string) => `/yookassa/payment-status/${encodeURIComponent(id)}`,
     yookassaPublicPaymentStatus: (id: string) =>

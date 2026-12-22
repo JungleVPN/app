@@ -18,6 +18,7 @@ import { YooKassaProvider } from '@payments/providers/yookassa/yookassa.provider
 import { PaymentsUtils } from '@payments/utils/utils';
 import { SavedPaymentMethod, YookassaPayment } from '@workspace/database';
 import {
+  type CheckYookassaPromoCodeDto,
   type CreateYookassaSessionDto,
   type IGeneralPayMethod,
   type IPaymentMethod,
@@ -28,17 +29,19 @@ import {
   type PaymentSession,
   Payments,
   type PaymentWebhookNotification,
-  type PromoEffect,
+  PROMO_CODE_INVALID_CODE,
+  type PromoContext,
   type RefundWebhookNotification,
   WebhookEvent,
   WebhookEventEnum,
+  type YookassaPromoCodeDto,
   type YookassaWebhookNotification,
 } from '@workspace/types';
 import { Repository } from 'typeorm';
 import { PaymentStatusService } from '../../payment-status/payment-status.service';
-import { normalizePromoCode } from '../../promo/promo-code';
 import { discountedAmount } from '../../promo/promo.applier';
 import { PromoInvalidError, PromoService } from '../../promo/promo.service';
+import { normalizePromoCode } from '../../promo/promo-code';
 import { ToltService } from '../../tolt/tolt.service';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -169,8 +172,12 @@ export class YookassaService {
     // Validate any promo up front so the user gets immediate feedback. Only
     // subscription payments carry promos; the binding check is at fulfillment.
     const validatedPromo =
-      purpose !== 'extra_device' && promoCode && userId
-        ? await this.validatePromoOrThrow(promoCode, { userId, userStatus, selectedPeriod })
+      purpose !== 'extra_device' && promoCode
+        ? await this.validatePromoOrThrow(promoCode, {
+            userId: userId ?? (await this.findPayerByEmail(dto.email)),
+            userStatus,
+            selectedPeriod,
+          })
         : null;
     const validatedPromoCode = validatedPromo?.code ?? null;
 
@@ -233,17 +240,44 @@ export class YookassaService {
     return { id: payment.id, url: confirmationUrl };
   }
 
+  /** What `promoCode` does for this payer on this plan, or a 400 saying why it does nothing. */
+  async checkPublicPromoCode({
+    email,
+    planId,
+    promoCode,
+  }: CheckYookassaPromoCodeDto): Promise<YookassaPromoCodeDto> {
+    const plan = await this.planService.getForCheckout(
+      planId,
+      'yookassa',
+      providerCurrency('yookassa'),
+    );
+    return this.validatePromoOrThrow(promoCode, {
+      userId: await this.findPayerByEmail(email),
+      selectedPeriod: plan.billingPeriod,
+    });
+  }
+
+  /** The account behind a payer's email; undefined when there is none yet. */
+  private async findPayerByEmail(email: string | undefined): Promise<number | undefined> {
+    if (!email) return undefined;
+    return (await this.remnaUserResolver.findByEmail(email)) ?? undefined;
+  }
+
   /** Validate a promo code at checkout; returns the normalized code or throws 400. */
   private async validatePromoOrThrow(
     code: string,
-    ctx: { userId: number; userStatus?: string; selectedPeriod: number },
-  ): Promise<{ code: string; effect: PromoEffect }> {
+    ctx: PromoContext,
+  ): Promise<YookassaPromoCodeDto> {
     try {
       const effect = await this.promoService.resolve(code, ctx);
       return { code: normalizePromoCode(code), effect };
     } catch (err) {
       if (err instanceof PromoInvalidError) {
-        throw new BadRequestException(err.message);
+        throw new BadRequestException({
+          code: PROMO_CODE_INVALID_CODE,
+          message: err.message,
+          promoError: err.code,
+        });
       }
       throw err;
     }

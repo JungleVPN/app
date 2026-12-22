@@ -1,9 +1,11 @@
 import {
   ACTIVE_SUBSCRIPTION_CODE,
   PROMO_CODE_INVALID_CODE,
+  type PromoErrorCode,
   type WhopPromoRejectionReason,
 } from '@workspace/types';
 import { ApiClientError } from '../../../../api';
+import { PROMO_ERROR_KEYS } from './promoErrorKeys';
 
 /** Whether the backend refused the checkout because the caller was rate limited. */
 export function isThrottledError(error: unknown): boolean {
@@ -47,11 +49,25 @@ function isPromoRejectionReason(value: unknown): value is WhopPromoRejectionReas
   return typeof value === 'string' && PROMO_REJECTION_REASONS.has(value);
 }
 
-/** Why Whop refused the promo code for this payer, when the backend said. */
+const PROMO_ERROR_CODES: ReadonlySet<string> = new Set(Object.keys(PROMO_ERROR_KEYS));
+
+function isPromoErrorCode(value: unknown): value is PromoErrorCode {
+  return typeof value === 'string' && PROMO_ERROR_CODES.has(value);
+}
+
+/**
+ * Why the promo code was refused for this payer, when the backend said: Whop
+ * answers with a `reason`, our own checkout with a `promoError`.
+ */
 function promoRejectionKey(error: ApiClientError): string | null {
   const data = error.data;
-  if (typeof data !== 'object' || data === null || !('reason' in data)) return null;
-  return isPromoRejectionReason(data.reason) ? PROMO_REJECTION_KEYS[data.reason] : null;
+  if (typeof data !== 'object' || data === null) return null;
+  if ('promoError' in data && isPromoErrorCode(data.promoError)) {
+    return PROMO_ERROR_KEYS[data.promoError];
+  }
+  return 'reason' in data && isPromoRejectionReason(data.reason)
+    ? PROMO_REJECTION_KEYS[data.reason]
+    : null;
 }
 
 /**

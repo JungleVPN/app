@@ -2,10 +2,11 @@ import { Button, Chip } from '@heroui/react';
 import { IconCheck, IconCopy, IconTicket } from '@tabler/icons-react';
 import type { PublicPromoDto } from '@workspace/types';
 import type { TFunction } from 'i18next';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAsync, useClipboard } from '../../../../hooks';
+import { useClipboard } from '../../../../hooks';
 import { usePaymentsApi } from '../../../../runtime';
+import { usePlansPageStore } from '../../../../stores';
 import { Block, Paragraph } from '../../../../ui';
 
 /** What the promo gives: bonus days, or money off in percent or in its own currency. */
@@ -66,8 +67,6 @@ function discountLabel(promo: PublicPromoDto, t: TFunction, language: string): s
 interface CheckoutPromoCodeProps {
   /** Applies the code on the spot; without it the badge offers to copy the code instead. */
   onApply?: (code: string) => Promise<void> | void;
-  /** The code already applied, so the badge shows it as taken. */
-  appliedCode?: string;
 }
 
 /**
@@ -76,20 +75,23 @@ interface CheckoutPromoCodeProps {
  * where the page can (`onApply`). Shows nothing while it loads, when there is
  * none, or when it can't be fetched.
  */
-export function CheckoutPromoCode({ onApply, appliedCode }: CheckoutPromoCodeProps = {}) {
+export function CheckoutPromoCode({ onApply }: CheckoutPromoCodeProps = {}) {
   const { t, i18n } = useTranslation();
   const paymentsApi = usePaymentsApi();
   const { copy, copied } = useClipboard();
-  const loadPromos = useCallback(() => paymentsApi.getPromos({ featured: true }), [paymentsApi]);
-  const { data, error, execute } = useAsync(loadPromos);
+  const featuredPromos = usePlansPageStore((state) => state.featuredPromos);
   const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
-    void execute();
-  }, [execute]);
+    const { featuredPromos, actions } = usePlansPageStore.getState();
+    if (featuredPromos) return;
+    paymentsApi
+      .getPromos({ featured: true })
+      .then((response) => actions.setFeaturedPromos(response.promos))
+      .catch((error) => console.debug('[promo] featured promo unavailable:', error));
+  }, [paymentsApi]);
 
-  if (!data && !error) return null;
-  const promo = data?.promos[0];
+  const promo = featuredPromos?.[0];
   if (!promo) return null;
   const eligibility = eligibilityLabel(promo, t);
   const ends = endsLabel(promo, t, i18n.language);
@@ -146,16 +148,9 @@ export function CheckoutPromoCode({ onApply, appliedCode }: CheckoutPromoCodePro
           </div>
         </div>
         {onApply ? (
-          appliedCode === promo.code ? (
-            <Button isDisabled size='sm' variant='tertiary'>
-              <IconCheck size={18} />
-              {t('getSubscription.promo.applied')}
-            </Button>
-          ) : (
-            <Button size='sm' isPending={isApplying} onPress={() => void applyPromo()}>
-              {t('getSubscription.promo.apply')}
-            </Button>
-          )
+          <Button size='sm' isPending={isApplying} onPress={() => void applyPromo()}>
+            {t('getSubscription.promo.apply')}
+          </Button>
         ) : (
           <Button
             aria-label={t(copied ? 'getSubscription.promo.copied' : 'getSubscription.promo.copy')}

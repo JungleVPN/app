@@ -7,6 +7,7 @@ import { useAppRoutes, usePaymentsApi } from '../../../../runtime';
 import {
   useAuthStoreActions,
   useAuthStoreInfo,
+  usePlansPageStore,
   usePlatformStore,
   useSavedMethodsStoreActions,
 } from '../../../../stores';
@@ -91,6 +92,7 @@ export function useYookassaPayment(plan: SubscriptionPlanDto | undefined) {
     });
 
     trackCheckoutStarted({ paymentProvider: 'yookassa', days: plan.days });
+    usePlansPageStore.getState().actions.forgetPaymentHistory();
     if (isNativeApp) {
       openLink(session.url);
     } else {

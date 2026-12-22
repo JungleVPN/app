@@ -1,6 +1,7 @@
 import { NO_PROVIDER_SUBSCRIPTION } from '@workspace/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAuthStore } from '../auth';
+import { usePlansPageStore } from '../plans-page';
 import { useSavedMethodsStore } from '../saved-methods';
 import { useSubscriptionConfigStore } from '../subscription-config';
 import { useSubscriptionInfoStore } from '../subscription-info';
@@ -46,6 +47,18 @@ describe('auth store: switching the signed-in web user', () => {
     useSubscriptionInfoStore.getState().actions.resetState();
     useSubscriptionConfigStore.getState().actions.resetState();
     useSavedMethodsStore.getState().actions.resetState();
+  });
+
+  it("forgets the previous account's applied promo and payment history on sign-out", () => {
+    signInWithCachedProfile(alice);
+    const { actions } = usePlansPageStore.getState();
+    actions.setAppliedPromo({ code: 'ALICE10' });
+    actions.setFirstPurchase(false);
+
+    useAuthStore.getState().actions.setAuthUser(null);
+
+    expect(usePlansPageStore.getState().appliedPromo).toBeUndefined();
+    expect(usePlansPageStore.getState().firstPurchase).toBeUndefined();
   });
 
   it("forgets the previous account's profile, subscription and billing on sign-out", () => {

@@ -7,7 +7,12 @@ import { coreEnv, getTelegramStickerUrl } from '../../../env';
 import { useNavigation } from '../../../hooks';
 import { fetchBillingState } from '../../../hooks/payment/useSavedMethodsData';
 import { useAppRoutes, usePaymentsApi } from '../../../runtime';
-import { type IAuthState, useAuthStore, useSubscriptionInfoStore } from '../../../stores';
+import {
+  type IAuthState,
+  useAuthStore,
+  usePlansPageStore,
+  useSubscriptionInfoStore,
+} from '../../../stores';
 import { Heading, Paragraph, TgsSticker } from '../../../ui';
 import {
   type PurchaseConversion,
@@ -26,6 +31,7 @@ type PaymentsApi = ReturnType<typeof usePaymentsApi>;
 // so poll briefly until the expiry moves, then refetch billing.
 async function refreshProfile(remnawaveApi: RemnawaveApi, paymentsApi: PaymentsApi) {
   if (!(await isSignedIn())) return;
+  usePlansPageStore.getState().actions.forgetPaymentHistory();
   await pollProfile(remnawaveApi);
   await fetchBillingState(paymentsApi);
 }

@@ -1242,7 +1242,6 @@
     "payAmount": "Pagar {{price}}",
     "havePromo": "¿Tienes un código promocional?",
     "applyPromo": "Aplicar",
-    "promoApplied": "Código {{code}} aplicado",
     "popular": "Popular",
     "save": "ahorra {{amount}}",
     "year_one": "{{count}} año",
@@ -1285,7 +1284,6 @@
       "copy": "Copiar código promocional",
       "copied": "Código promocional copiado",
       "apply": "Aplicar",
-      "applied": "Aplicado",
       "apply_heading": "Tu promo: aplícala a tu primer pago"
     },
     "email_label": "Correo electrónico",

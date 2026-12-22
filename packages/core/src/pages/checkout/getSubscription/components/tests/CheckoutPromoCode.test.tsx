@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { PublicPromoDto } from '@workspace/types';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { usePlansPageStore } from '../../../../../stores';
 import { CheckoutPromoCode } from '../CheckoutPromoCode';
 
 const { paymentsApi, copy } = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../../../../../runtime', () => ({ usePaymentsApi: () => paymentsApi }));
+vi.mock('../../../../../stores', () => import('../../../../../stores/plans-page'));
 vi.mock('../../../../../ui', () => ({
   Block: ({ children }: { children: ReactNode }) => <section>{children}</section>,
   Paragraph: ({ children }: { children: ReactNode }) => <p>{children}</p>,
@@ -47,6 +49,7 @@ describe('CheckoutPromoCode', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    usePlansPageStore.getState().actions.resetState();
   });
 
   it('offers to copy the code when nothing can apply it', async () => {
@@ -63,9 +66,13 @@ describe('CheckoutPromoCode', () => {
     expect(screen.queryByRole('button', { name: 'getSubscription.promo.copy' })).toBeNull();
   });
 
-  it('shows the code as applied once it is', async () => {
-    await renderBadge({ onApply: vi.fn(), appliedCode: 'WELCOME' });
-    const applied = screen.getByRole('button', { name: 'getSubscription.promo.applied' });
-    expect(applied.hasAttribute('disabled')).toBe(true);
+  it('shows the badge again without asking for the promo a second time', async () => {
+    await renderBadge();
+    cleanup();
+
+    render(<CheckoutPromoCode />);
+
+    expect(screen.getByText('WELCOME')).toBeTruthy();
+    expect(paymentsApi.getPromos).toHaveBeenCalledTimes(1);
   });
 });

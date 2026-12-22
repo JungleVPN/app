@@ -10,6 +10,7 @@ import { usePlansStatus, usePlatformStore, useTermsStore } from '../../../stores
 import { Block, Page, Paragraph } from '../../../ui';
 import { formatPlanAmounts, formatPlanPrice, planOffer } from '../../../utils';
 import { formatPeriod } from '../../../utils/payment/planPricing';
+import { AppliedPromoChip } from '../../checkout/getSubscription/components/AppliedPromoChip';
 import { CheckoutPromoCode } from '../../checkout/getSubscription/components/CheckoutPromoCode';
 import { promoTotal } from './utils/promoTotal';
 
@@ -28,8 +29,9 @@ interface PlansComponentProps {
   showTerms?: boolean;
   /** Shows a "Have a promo?" button above the pay button that calls this. */
   onPromoPress?: () => void;
-  /** The promo code applied in the promo drawer, named on the promo button. */
+  /** The applied promo code, shown in place of the promo offers until discarded. */
   appliedPromo?: string;
+  onPromoRemove?: () => void;
   /** What the applied promo does; a discount is taken off the price on the pay button. */
   promoEffect?: PromoEffect;
   /** Spins the pay button while the checkout is being started. */
@@ -59,6 +61,7 @@ export const PlansComponent = (props: PlansComponentProps) => {
     onPromoBadgeApply,
     onPromoPress,
     appliedPromo,
+    onPromoRemove,
     promoEffect,
     isPaying,
     error,
@@ -178,10 +181,16 @@ export const PlansComponent = (props: PlansComponentProps) => {
 
   const payButton = (
     <>
-      {onPromoPress && (
-        <Button fullWidth size='lg' variant={'outline'} className='mt-4' onPress={onPromoPress}>
-          {appliedPromo ? t('plans.promoApplied', { code: appliedPromo }) : t('plans.havePromo')}
-        </Button>
+      {appliedPromo && onPromoRemove ? (
+        <div className='mt-4 flex justify-center'>
+          <AppliedPromoChip code={appliedPromo} onRemove={onPromoRemove} />
+        </div>
+      ) : (
+        onPromoPress && (
+          <Button fullWidth size='lg' variant={'outline'} className='mt-4' onPress={onPromoPress}>
+            {t('plans.havePromo')}
+          </Button>
+        )
       )}
       <Button
         fullWidth
@@ -209,8 +218,8 @@ export const PlansComponent = (props: PlansComponentProps) => {
     </Paragraph>
   );
 
-  const promoBadge = showPromoBadge && (
-    <CheckoutPromoCode onApply={onPromoBadgeApply} appliedCode={appliedPromo} />
+  const promoBadge = showPromoBadge && !appliedPromo && (
+    <CheckoutPromoCode onApply={onPromoBadgeApply} />
   );
 
   const errorMessage = error && <Paragraph>{error}</Paragraph>;

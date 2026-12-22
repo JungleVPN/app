@@ -1,9 +1,10 @@
 /**
  * PlansPage (profile) — picking a plan before paying. Plan lengths are in days.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AdminPaymentDto, SubscriptionPlanDto } from '@workspace/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePlansPageStore } from '../../../../stores';
 import PlansPage from '../PlansPage';
 
 const { phCapture, navigate, warmWhopCheckout, platform, payment, history } = vi.hoisted(() => ({
@@ -95,7 +96,8 @@ const { setNavbarVisible, terms } = vi.hoisted(() => ({
   terms: { isOpen: false },
 }));
 
-vi.mock('../../../../stores', () => ({
+vi.mock('../../../../stores', async () => ({
+  ...(await import('../../../../stores/plans-page')),
   useTermsStore: () => ({ isOpen: terms.isOpen }),
   usePlatformStore: () => ({ platformType: platform.type }),
   useNavbarStore: () => ({ setNavbarVisible }),
@@ -124,11 +126,13 @@ vi.mock('../PlansComponent', () => ({
     showPriceOnButton,
     handleSelectionChange,
     onPromoPress,
+    onPromoRemove,
     appliedPromo,
     promoEffect,
   }: {
     onSubmit: () => void;
     onPromoPress?: () => void;
+    onPromoRemove?: () => void;
     appliedPromo?: string;
     promoEffect?: { type: string };
     onPaymentMethodChange?: (method: 'yookassa' | 'stars') => void;
@@ -156,12 +160,19 @@ vi.mock('../PlansComponent', () => ({
           have-promo
         </button>
       )}
+      <button type='button' onClick={onPromoRemove}>
+        remove-promo
+      </button>
       <button type='button' onClick={onSubmit}>
         continue
       </button>
     </>
   ),
 }));
+
+beforeEach(() => {
+  usePlansPageStore.getState().actions.resetState();
+});
 
 describe('PlansPage', () => {
   beforeEach(() => {
@@ -306,6 +317,39 @@ describe('PlansPage payment method (Telegram)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
 
     expect(await screen.findByText('promo-effect:percentage')).toBeTruthy();
+  });
+
+  it('keeps the applied promo and its discount after leaving the page and coming back', async () => {
+    payment.checkPromo.mockResolvedValue({
+      valid: true,
+      effect: { type: 'percentage', percent: 15 },
+    });
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await screen.findByText('applied-promo:PROMO');
+
+    cleanup();
+    render(<PlansPage />);
+
+    expect(screen.getByText('applied-promo:PROMO')).toBeTruthy();
+    expect(screen.getByText('promo-effect:percentage')).toBeTruthy();
+    expect(history.getMyTransactions).toHaveBeenCalledTimes(1);
+  });
+
+  it('pays without the promo once it is discarded', async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'have-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'promo-continue' }));
+    await screen.findByText('applied-promo:PROMO');
+
+    fireEvent.click(screen.getByRole('button', { name: 'remove-promo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }));
+
+    expect(screen.getByText('applied-promo:none')).toBeTruthy();
+    await waitFor(() =>
+      expect(payment.handleYookassaPayment).toHaveBeenCalledWith(undefined, undefined),
+    );
   });
 
   it('does not apply a promo code that fails validation', async () => {

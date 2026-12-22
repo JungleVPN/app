@@ -6,7 +6,12 @@ import { usePlans } from '../../../../hooks';
 import { useAuthStore, usePlanById, usePlansStatus } from '../../../../stores';
 import { phIdentifyGuestCheckout, scrollToTop, validateEmail } from '../../../../utils';
 import { getCheckoutEmail } from '../../../../utils/payment/checkoutEmail';
-import { isActiveSubscriptionError, isThrottledError } from '../utils/checkoutErrors';
+import {
+  checkoutErrorKey,
+  isActiveSubscriptionError,
+  isPromoCodeInvalidError,
+  isThrottledError,
+} from '../utils/checkoutErrors';
 
 const EMPTY_EMAIL_ERROR = 'getSubscription.email_required_error';
 const INVALID_EMAIL_ERROR = 'getSubscription.email_invalid_error';
@@ -35,6 +40,8 @@ export interface Checkout {
   /** True once the plans could not be fetched — there is no plan to pay for until a retry. */
   loadFailed: boolean;
   email: string;
+  /** The email the payment is made under: the signed-in account's, else the typed one. */
+  payerEmail: string;
   emailError: string;
   checkoutError: string | null;
   isPending: boolean;
@@ -121,6 +128,10 @@ export function useCheckout(startCheckout: (request: CheckoutRequest) => Promise
         setActiveSubscriptionEmail(payerEmail);
         return false;
       }
+      if (isPromoCodeInvalidError(error)) {
+        setCheckoutError(t(checkoutErrorKey(error)));
+        return false;
+      }
       setCheckoutError(t(isThrottledError(error) ? THROTTLED_ERROR : CHECKOUT_ERROR));
       return false;
     } finally {
@@ -135,6 +146,7 @@ export function useCheckout(startCheckout: (request: CheckoutRequest) => Promise
     isLoading: status === 'idle' || status === 'loading',
     loadFailed: status === 'error',
     email,
+    payerEmail,
     emailError,
     checkoutError,
     isPending,

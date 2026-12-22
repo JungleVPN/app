@@ -7,7 +7,12 @@ import { useRemnawaveApi } from '../../../../api';
 import { coreEnv } from '../../../../env';
 import { useCreateTelegramStarsInvoice } from '../../../../hooks';
 import { usePaymentsApi } from '../../../../runtime';
-import { useAuthStoreInfo, usePlatformStore, useSubscriptionInfoStore } from '../../../../stores';
+import {
+  useAuthStoreInfo,
+  usePlansPageStore,
+  usePlatformStore,
+  useSubscriptionInfoStore,
+} from '../../../../stores';
 import { trackCheckoutStarted } from '../../../../utils';
 
 export function useTelegramStarsPayment(plan: SubscriptionPlanDto | undefined) {
@@ -52,6 +57,7 @@ export function useTelegramStarsPayment(plan: SubscriptionPlanDto | undefined) {
       const status = await invoice.openUrl(result.invoiceLink);
       if (status === 'paid') {
         successState.open();
+        usePlansPageStore.getState().actions.recordSubscriptionPayment();
         const originalExpireAt = useSubscriptionInfoStore.getState().subscription?.user.expiresAt;
         // Poll until the backend webhook updates the expiry, up to ~5s total.
         for (let attempt = 0; attempt < 5; attempt++) {

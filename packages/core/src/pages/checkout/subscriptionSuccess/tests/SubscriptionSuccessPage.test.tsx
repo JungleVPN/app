@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ExtendedSubscription,
   useAuthStore,
+  usePlansPageStore,
   useSavedMethodsStore,
   useSubscriptionInfoStore,
 } from '../../../../stores';
@@ -97,6 +98,14 @@ describe('SubscriptionSuccessPage', () => {
     paymentsApi.getStripeSubscription.mockResolvedValue(NO_BILLING);
     paymentsApi.getPaddleSubscription.mockResolvedValue(NO_BILLING);
     paymentsApi.getWhopSubscription.mockResolvedValue(NO_BILLING);
+  });
+
+  it('has the payment history read again for a signed-in payer', async () => {
+    usePlansPageStore.getState().actions.setFirstPurchase(true);
+
+    render(<SubscriptionSuccessPage />);
+
+    await waitFor(() => expect(usePlansPageStore.getState().firstPurchase).toBeUndefined());
   });
 
   it('refetches the profile so the new expiry shows without a page reload', async () => {

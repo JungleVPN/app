@@ -100,16 +100,17 @@ export function CheckoutOrderSummary({
 
             {/*{taxNote && <Paragraph className='text-muted'>{taxNote}</Paragraph>}*/}
 
-            {havePromo ? (
-              promoCodeSlot
-            ) : (
-              <Paragraph
-                onClick={() => setHavePromo(true)}
-                className={'hover:underline cursor-pointer text-sm lg:text-sm'}
-              >
-                {t('getSubscription.have_promo')}
-              </Paragraph>
-            )}
+            {promoCodeSlot &&
+              (havePromo ? (
+                promoCodeSlot
+              ) : (
+                <Paragraph
+                  onClick={() => setHavePromo(true)}
+                  className={'hover:underline cursor-pointer text-sm lg:text-sm'}
+                >
+                  {t('getSubscription.have_promo')}
+                </Paragraph>
+              ))}
           </div>
         ) : (
           <div className='flex flex-col gap-2'>

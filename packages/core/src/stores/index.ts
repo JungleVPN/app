@@ -16,6 +16,8 @@ export {
   useStarsPlansStatus,
   useStarsPlansStoreInfo,
 } from './plans';
+export type { AppliedPromo, IPlansPageActions, IPlansPageState } from './plans-page';
+export { usePlansPageStore } from './plans-page';
 // app-config is referenced here for backward compatibility but the file no longer exists.
 // If AppConfig types are needed in future, add the file back.
 export type {

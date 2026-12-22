@@ -1,8 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { SubscriptionPlanDto } from '@workspace/types';
+import { PROMO_CODE_INVALID_CODE } from '@workspace/types';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiClientError } from '../../../../../api';
 import { type PlansStatus, useAuthStore, usePlansStore } from '../../../../../stores';
 import { saveCheckoutEmail } from '../../../../../utils/payment/checkoutEmail';
 import { type CheckoutRequest, useCheckout } from '../useCheckout';
@@ -144,5 +146,31 @@ describe('useCheckout: tying a guest checkout to the buyer', () => {
     const steps = await submitCheckout('   ');
 
     expect(steps).toEqual([]);
+  });
+});
+
+describe('useCheckout: a refused promo code', () => {
+  afterEach(() => {
+    usePlansStore.setState(usePlansStore.getState().actions.getInitialState());
+  });
+
+  it('says why, rather than asking the payer to try again', async () => {
+    usePlansStore.setState({ status: 'loaded', plans: [plan30] });
+    const startCheckout = async () => {
+      throw new ApiClientError({
+        status: 400,
+        message: 'no',
+        data: { code: PROMO_CODE_INVALID_CODE, promoError: 'already_used' },
+      });
+    };
+    const { result } = renderHook(() => useCheckout(startCheckout), { wrapper });
+    act(() => result.current.handleEmailChange('payer@test.com'));
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(result.current.checkoutError).toBe('payment.promo.alert.alreadyUsed');
+    expect(result.current.payerEmail).toBe('payer@test.com');
   });
 });

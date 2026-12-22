@@ -1243,7 +1243,6 @@
     "payAmount": "Pay {{price}}",
     "havePromo": "Have a promo?",
     "applyPromo": "Apply",
-    "promoApplied": "Promo {{code}} applied",
     "popular": "Popular",
     "save": "save {{amount}}",
     "year_one": "{{count}} year",
@@ -1286,7 +1285,6 @@
       "copy": "Copy promo code",
       "copied": "Promo code copied",
       "apply": "Apply",
-      "applied": "Applied",
       "apply_heading": "Your promo — apply it to your first payment"
     },
     "email_label": "Email",

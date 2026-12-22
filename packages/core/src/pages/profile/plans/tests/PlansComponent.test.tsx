@@ -78,6 +78,48 @@ const renderPlans = () =>
     />,
   );
 
+describe('PlansComponent applied promo', () => {
+  afterEach(cleanup);
+
+  const renderWith = (appliedPromo?: string) => {
+    const onPromoRemove = vi.fn();
+    usePlansStore.setState({ status: 'loaded' });
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={30}
+        showPromoBadge
+        appliedPromo={appliedPromo}
+        onPromoPress={() => {}}
+        onPromoRemove={onPromoRemove}
+        onSubmit={() => {}}
+        handleSelectionChange={() => {}}
+      />,
+    );
+    return { onPromoRemove };
+  };
+
+  it('offers to add a promo, and shows the featured one, while none is applied', () => {
+    renderWith();
+
+    expect(screen.getByRole('button', { name: 'plans.havePromo' })).toBeTruthy();
+    expect(screen.getByTestId('promo-badge')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'whopCheckout.promo_remove' })).toBeNull();
+  });
+
+  it('swaps both promo offers for the applied code, which can be discarded', () => {
+    const { onPromoRemove } = renderWith('SAVE15');
+
+    expect(screen.getByText('SAVE15')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'plans.havePromo' })).toBeNull();
+    expect(screen.queryByTestId('promo-badge')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'whopCheckout.promo_remove' }));
+
+    expect(onPromoRemove).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('PlansComponent promo badge', () => {
   afterEach(cleanup);
 

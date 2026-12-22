@@ -15,9 +15,11 @@ import { YookassaService } from '@payments/providers/yookassa/yookassa.service';
 import type { YookassaPublicPaymentStatusDto, YookassaWebhookNotification } from '@workspace/types';
 import {
   ACTIVE_SUBSCRIPTION_CODE,
+  type CheckYookassaPromoCodeDto,
   type CreatePublicYookassaSessionDto,
   type CreateYookassaSessionDto,
   type PaymentSession,
+  type YookassaPromoCodeDto,
 } from '@workspace/types';
 import { AdminService } from '../../admin/admin.service';
 import { AuthenticatedUserId } from '../../auth/authenticated-user.decorator';
@@ -25,6 +27,7 @@ import { ClientUserGuard } from '../../auth/client-user.guard';
 import { RemnaUserResolverService } from '../../auth/remna-user-resolver.service';
 import { InterServiceGuard } from '../../guards/inter-service.guard';
 import { PublicCheckoutRateLimitGuard } from '../../guards/public-checkout-rate-limit.guard';
+import { PublicPromoCodeRateLimitGuard } from '../../guards/public-promo-code-rate-limit.guard';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -139,14 +142,14 @@ export class YookassaController {
    * the subscription behind it — the page asks them to log in instead.
    */
   @Post('public-create-session')
-  @UseGuards(PublicCheckoutRateLimitGuard)
+  @UseGuards(PublicCheckoutRateLimitGuard, PublicPromoCodeRateLimitGuard)
   async createPublicPaymentSession(
     @Body()
     dto: CreatePublicYookassaSessionDto,
   ): Promise<PaymentSession> {
-    const email = dto.email?.trim().toLocaleLowerCase() ?? '';
-    if (!EMAIL_PATTERN.test(email)) {
-      throw new BadRequestException('A valid email is required');
+    const email = this.requireEmail(dto.email);
+    if (dto.promoCode !== undefined && typeof dto.promoCode !== 'string') {
+      throw new BadRequestException('A promo code must be text');
     }
 
     await this.refuseIfAlreadySubscribed(email);
@@ -158,7 +161,34 @@ export class YookassaController {
       confirmation: { type: 'redirect', return_url: dto.returnUrl },
       email,
       adClicks: dto.adClicks,
+      promoCode: dto.promoCode,
     });
+  }
+
+  /**
+   * Whether a promo code works for the payer and plan, so the checkout page can
+   * confirm it before they pay. Guesses are capped like the other public code checks.
+   */
+  @Post('public-promo-code')
+  @HttpCode(200)
+  @UseGuards(PublicPromoCodeRateLimitGuard)
+  async checkPublicPromoCode(
+    @Body() dto: CheckYookassaPromoCodeDto,
+  ): Promise<YookassaPromoCodeDto> {
+    const email = this.requireEmail(dto.email);
+    const promoCode = typeof dto.promoCode === 'string' ? dto.promoCode.trim() : '';
+    if (!promoCode) {
+      throw new BadRequestException('A promo code is required');
+    }
+    return this.yookassaService.checkPublicPromoCode({ email, planId: dto.planId, promoCode });
+  }
+
+  private requireEmail(value: string | undefined): string {
+    const email = value?.trim().toLocaleLowerCase() ?? '';
+    if (!EMAIL_PATTERN.test(email)) {
+      throw new BadRequestException('A valid email is required');
+    }
+    return email;
   }
 
   /**
