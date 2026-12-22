@@ -387,33 +387,31 @@ describe('StartCommand.handle — welcome message tracking', () => {
 });
 
 describe('StartCommand.handle — the /start text for a newcomer', () => {
-  const newcomerCtx = (telegramId: number, username = 'ann_smith') => {
+  const newcomerCtx = (username = 'ann_smith') => {
     const ctx = buildCtx();
-    Object.assign(ctx, { from: { id: telegramId, language_code: 'en', username } });
+    Object.assign(ctx, { from: { id: 777_000, language_code: 'en', username } });
     (ctx.t as ReturnType<typeof vi.fn>).mockImplementation((key: string) => key);
     return ctx;
   };
 
   const welcomeFor = async ({
-    telegramId,
     percent,
     hasAccount = false,
     promo = WELCOME_PROMO,
     username,
   }: {
-    telegramId: number;
-    percent: string | undefined;
+    percent?: string;
     hasAccount?: boolean;
     promo?: WelcomePromo | null;
     username?: string;
-  }) => {
+  } = {}) => {
     if (percent !== undefined) vi.stubEnv('PUBLIC_PAY_FIRST_PERCENT', percent);
     vi.stubEnv('TMA_APP_URL', 'https://tma.test');
     const built = buildCommand({
       getUserByTgIdResult: hasAccount ? { id: 1000 } : null,
       promo,
     });
-    const ctx = newcomerCtx(telegramId, username);
+    const ctx = newcomerCtx(username);
 
     await built.command.handle(ctx);
     vi.unstubAllEnvs();
@@ -430,8 +428,8 @@ describe('StartCommand.handle — the /start text for a newcomer', () => {
     },
   ];
 
-  it('greets a pay-first newcomer by name, with the promo and its copy pill in the text', async () => {
-    const { ctx, text, keyboard } = await welcomeFor({ telegramId: 777_049, percent: '50' });
+  it('greets a newcomer by name, with the promo and its copy pill in the text', async () => {
+    const { ctx, text, keyboard } = await welcomeFor();
 
     expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'ann_smith' });
     expect(ctx.t).toHaveBeenCalledWith('start-promo-text', {
@@ -443,10 +441,8 @@ describe('StartCommand.handle — the /start text for a newcomer', () => {
     expect(keyboard).toEqual([CONNECT_ROW]);
   });
 
-  it('tells a pay-first newcomer when the promo stops working, if it has an end', async () => {
+  it('tells a newcomer when the promo stops working, if it has an end', async () => {
     const { ctx, text } = await welcomeFor({
-      telegramId: 777_049,
-      percent: '50',
       promo: { ...WELCOME_PROMO, endsAt: new Date('2026-12-31T09:00:00.000Z') },
     });
 
@@ -456,36 +452,24 @@ describe('StartCommand.handle — the /start text for a newcomer', () => {
     expect(text).toBe('start-textstart-promo-text<p>promo-ends-line</p>');
   });
 
-  it('greets a pay-first newcomer with the start text alone when no promo is offered', async () => {
-    const { text, keyboard } = await welcomeFor({
-      telegramId: 777_049,
-      percent: '50',
-      promo: null,
-    });
+  it('greets a newcomer with the start text alone when no promo is offered', async () => {
+    const { text, keyboard } = await welcomeFor({ promo: null });
 
     expect(text).toBe('start-text');
     expect(keyboard).toEqual([CONNECT_ROW]);
   });
 
   it.each([
-    ['outside the pay-first group', 777_050, '50'],
-    ['when the percent is unset', 777_000, undefined],
-    ['when the percent is invalid', 777_000, 'half'],
-    ['when the percent is above 100', 777_000, '150'],
-  ])('greets a trial newcomer %s with the same text, without the promo', async (_when, telegramId, percent) => {
-    const { ctx, text, keyboard, welcomePromoService } = await welcomeFor({
-      telegramId,
-      percent,
-    });
+    ['the pay-first group is everyone', '100'],
+    ['the pay-first group is nobody', '0'],
+    ['the pay-first percent is unset', undefined],
+  ])('offers a newcomer the promo when %s', async (_when, percent) => {
+    const { text } = await welcomeFor({ percent });
 
-    expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'ann_smith' });
-    expect(text).toBe('start-text');
-    expect(keyboard).toEqual([CONNECT_ROW]);
-    expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
+    expect(text).toBe('start-textstart-promo-text');
   });
 
   it('sends the rich HTML without the line breaks of its translation, which only <br> and <p> make', async () => {
-    vi.stubEnv('PUBLIC_PAY_FIRST_PERCENT', '0');
     const { command } = buildCommand();
     const ctx = buildCtx();
     (ctx.t as ReturnType<typeof vi.fn>).mockImplementation((key: string) =>
@@ -493,7 +477,6 @@ describe('StartCommand.handle — the /start text for a newcomer', () => {
     );
 
     await command.handle(ctx);
-    vi.unstubAllEnvs();
 
     expect(ctx.replyWithRichMessage).toHaveBeenCalledWith(
       { html: '<h1>Hi</h1><p>one<br>two</p>' },
@@ -502,17 +485,13 @@ describe('StartCommand.handle — the /start text for a newcomer', () => {
   });
 
   it('greets a newcomer with no usable Telegram username as a dear friend', async () => {
-    const { ctx } = await welcomeFor({ telegramId: 777_050, percent: '50', username: '' });
+    const { ctx } = await welcomeFor({ username: '' });
 
     expect(ctx.t).toHaveBeenCalledWith('start-text', { username: 'dear-friend' });
   });
 
-  it('shows an account holder the main menu, not a welcome, even in the pay-first group', async () => {
-    const { ctx, welcomePromoService } = await welcomeFor({
-      telegramId: 777_049,
-      percent: '100',
-      hasAccount: true,
-    });
+  it('shows an account holder the main menu, not a welcome', async () => {
+    const { ctx, welcomePromoService } = await welcomeFor({ hasAccount: true });
 
     expect(ctx.replyWithRichMessage).not.toHaveBeenCalled();
     expect(welcomePromoService.promoFor).not.toHaveBeenCalled();
