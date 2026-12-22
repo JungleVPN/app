@@ -8,7 +8,7 @@ import { Injectable } from '@nestjs/common';
 import { RemnaService } from '@remna/remna.service';
 import { errorReason, redactBotToken } from '@utils/redact';
 import { decodeStartPayload } from '@utils/url';
-import { isPayFirst, parsePayFirstPercent, withLifecycleClick } from '@workspace/types';
+import { withLifecycleClick } from '@workspace/types';
 import { Bot, InlineKeyboard } from 'grammy';
 import { AnalyticsService } from '../../analytics/analytics.service';
 
@@ -70,11 +70,8 @@ export class StartCommand {
         ? ctx.from?.username
         : ctx.t('dear-friend');
 
-      const payFirst = isPayFirst(
-        telegramId,
-        parsePayFirstPercent(process.env.PUBLIC_PAY_FIRST_PERCENT),
-      );
-      const promo = payFirst ? await this.welcomePromoService.promoFor() : null;
+      const promo = await this.welcomePromoService.promoFor();
+      console.log(promo);
       const promoText = promo
         ? startPromoText({ promo, translate: (key, vars) => ctx.t(key, vars) })
         : '';
