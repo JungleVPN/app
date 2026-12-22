@@ -1269,7 +1269,6 @@
     "payAmount": "Оплатить {{price}}",
     "havePromo": "Есть промокод?",
     "applyPromo": "Применить",
-    "promoApplied": "Промокод {{code}} применён",
     "popular": "Популярный",
     "save": "выгода {{amount}}",
     "year_one": "{{count}} год",
@@ -1318,7 +1317,6 @@
       "copy": "Скопировать промокод",
       "copied": "Промокод скопирован",
       "apply": "Применить",
-      "applied": "Применён",
       "apply_heading": "Ваш промокод — примените его к первой оплате"
     },
     "email_label": "Email",

@@ -11,7 +11,7 @@ import {
 } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SubscriptionLoad } from '../../hooks';
-import { useAuthStore, usePlatformStore } from '../../stores';
+import { useAuthStore, usePlansPageStore, usePlatformStore } from '../../stores';
 import { ProfileLayout } from '../ProfileLayout';
 
 const {
@@ -153,6 +153,7 @@ function renderProfileLayout() {
 
 describe('ProfileLayout', () => {
   beforeEach(() => {
+    usePlansPageStore.getState().actions.resetState();
     currentScope.mockReturnValue('ru');
     usePlatformStore.setState({ platformType: 'web' });
     remnawaveApi.getMyMetadata.mockResolvedValue(null);

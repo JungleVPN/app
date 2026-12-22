@@ -8,11 +8,14 @@ import type { SubscriptionPlanDto } from '@workspace/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTelegramStarsPayment } from '../useTelegramStarsPayment';
 
-const { createInvoice, openInvoice, trackCheckoutStarted } = vi.hoisted(() => ({
-  createInvoice: vi.fn(),
-  openInvoice: vi.fn(),
-  trackCheckoutStarted: vi.fn(),
-}));
+const { createInvoice, openInvoice, trackCheckoutStarted, recordSubscriptionPayment } = vi.hoisted(
+  () => ({
+    recordSubscriptionPayment: vi.fn(),
+    createInvoice: vi.fn(),
+    openInvoice: vi.fn(),
+    trackCheckoutStarted: vi.fn(),
+  }),
+);
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@heroui/react', () => ({ useOverlayState: () => ({ open: vi.fn() }) }));
@@ -28,6 +31,7 @@ vi.mock('../../../../../hooks', () => ({
 }));
 vi.mock('../../../../../runtime', () => ({ usePaymentsApi: () => ({}) }));
 vi.mock('../../../../../stores', () => ({
+  usePlansPageStore: { getState: () => ({ actions: { recordSubscriptionPayment } }) },
   useAuthStoreInfo: () => ({
     rmnUser: { id: 42, telegramId: 777, shortUuid: 'short-1', status: 'ACTIVE' },
   }),
@@ -64,6 +68,29 @@ describe('useTelegramStarsPayment', () => {
     expect(createInvoice).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 42, planId: 'stars-90', promoCode: 'PROMO' }),
     );
+  });
+
+  it('records the payment once paid, so the promo and first-purchase offer are dropped', async () => {
+    openInvoice.mockResolvedValue('paid');
+    const { result } = renderHook(() => useTelegramStarsPayment(plan90));
+
+    vi.useFakeTimers();
+    await act(async () => {
+      const payment = result.current.handleStarsPayment('PROMO');
+      await vi.advanceTimersByTimeAsync(1000);
+      await payment;
+    });
+    vi.useRealTimers();
+
+    expect(recordSubscriptionPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('records nothing when the invoice is dismissed', async () => {
+    const { result } = renderHook(() => useTelegramStarsPayment(plan90));
+
+    await act(() => result.current.handleStarsPayment('PROMO'));
+
+    expect(recordSubscriptionPayment).not.toHaveBeenCalled();
   });
 
   it('tells the caller the invoice was paid, so it can leave the page', async () => {

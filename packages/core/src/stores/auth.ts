@@ -1,6 +1,7 @@
 import type { GetUserByIdResponseDto, UserScope } from '@workspace/types';
 import { create } from 'zustand';
 import { AuthSource, User } from '../types/tma';
+import { usePlansPageStore } from './plans-page';
 import { useSavedMethodsStore } from './saved-methods';
 import { useSubscriptionConfigStore } from './subscription-config';
 import { useSubscriptionInfoStore } from './subscription-info';
@@ -74,6 +75,7 @@ function forgetAccountData(): void {
   useSubscriptionInfoStore.getState().actions.resetState();
   useSubscriptionConfigStore.getState().actions.resetState();
   useSavedMethodsStore.getState().actions.resetState();
+  usePlansPageStore.getState().actions.resetState();
 }
 
 export const useAuthStore = create<IAuthActions & IAuthState>()((set, get) => ({

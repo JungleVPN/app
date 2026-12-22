@@ -15,6 +15,7 @@ const {
   rememberPendingYookassaPayment,
   rememberPendingPurchase,
   trackCheckoutStarted,
+  forgetPaymentHistory,
   platform,
   auth,
 } = vi.hoisted(() => ({
@@ -23,6 +24,7 @@ const {
   rememberPendingYookassaPayment: vi.fn(),
   rememberPendingPurchase: vi.fn(),
   trackCheckoutStarted: vi.fn(),
+  forgetPaymentHistory: vi.fn(),
   platform: { platformType: 'web', clientPlatform: 'web' },
   auth: {
     rmnUser: { id: 42, email: 'account@test.com' as string | null, status: 'ACTIVE' },
@@ -47,6 +49,7 @@ vi.mock('../../../../../runtime', () => ({
   }),
 }));
 vi.mock('../../../../../stores', () => ({
+  usePlansPageStore: { getState: () => ({ actions: { forgetPaymentHistory } }) },
   useAuthStoreInfo: () => auth,
   useAuthStoreActions: () => ({ setRmnUser: vi.fn() }),
   usePlatformStore: () => platform,
@@ -88,6 +91,14 @@ describe('useYookassaPayment', () => {
       value: { origin: 'https://ru.jungle.test', href: '' },
     });
     createSession.mockResolvedValue({ id: 'pay-1', url: 'https://yookassa/pay-1' });
+  });
+
+  it('has the payment history read again, since the payer may pay without returning here', async () => {
+    const { result } = renderHook(() => useYookassaPayment(plan));
+
+    await act(() => result.current.handleYookassaPayment());
+
+    expect(forgetPaymentHistory).toHaveBeenCalledTimes(1);
   });
 
   it('returns a web payer to the success page, which checks whether they paid', async () => {

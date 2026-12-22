@@ -1,9 +1,9 @@
-import { Button, Chip, Input, Label, TextField } from '@heroui/react';
-import { IconTag, IconX } from '@tabler/icons-react';
+import { Button, Input, Label, TextField } from '@heroui/react';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paragraph } from '../../../../ui';
 import { checkoutErrorKey } from '../utils/checkoutErrors';
+import { AppliedPromoChip } from './AppliedPromoChip';
 
 interface PromoCodeFieldProps<Promo extends { code: string }> {
   /** Asks the provider's backend what the code does; rejects when it can't be used. */
@@ -67,28 +67,7 @@ export function PromoCodeField<Promo extends { code: string }>({
     void apply();
   };
 
-  if (applied) {
-    return (
-      <Chip
-        className='w-fit gap-1.5 border border-accent/30 py-0 ps-3 pe-1.5'
-        color='default'
-        variant='soft'
-      >
-        <IconTag aria-hidden size={18} stroke={2} />
-        <Chip.Label className='font-semibold'>{applied.code}</Chip.Label>
-        <Button
-          isIconOnly
-          aria-label={t('whopCheckout.promo_remove')}
-          className='size-6 min-w-0 bg-transparent p-0 text-current'
-          size='sm'
-          variant='ghost'
-          onPress={remove}
-        >
-          <IconX aria-hidden size={16} stroke={2} />
-        </Button>
-      </Chip>
-    );
-  }
+  if (applied) return <AppliedPromoChip code={applied.code} onRemove={remove} />;
 
   return (
     <div className='flex flex-col gap-2'>

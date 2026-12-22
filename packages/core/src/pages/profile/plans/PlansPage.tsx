@@ -1,11 +1,15 @@
 import { useOverlayState } from '@heroui/react';
-import type { PromoEffect } from '@workspace/types';
 import { Key, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loading, PromoDrawer, StarsPaymentSuccessDrawer } from '../../../components';
 import { useNavigation, usePlans, useStarsPlans } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
-import { useNavbarStore, usePlatformStore, useTermsStore } from '../../../stores';
+import {
+  useNavbarStore,
+  usePlansPageStore,
+  usePlatformStore,
+  useTermsStore,
+} from '../../../stores';
 import { currentScope, mapPlans, phCapture } from '../../../utils';
 import { warmWhopCheckout } from '../../checkout/whopCheckout/utils/whopWarmUp';
 import { usePayment } from '../payment/hooks/usePayment';
@@ -30,9 +34,8 @@ export default function PlansPage() {
   const isFirstPurchase = firstPurchase === true;
   const defaultPeriod = isFirstPurchase ? FIRST_PURCHASE_DEFAULT_DAYS : RETURNING_DEFAULT_DAYS;
   const [pickedPeriod, setPickedPeriod] = useState<number | null>(null);
-  const [appliedPromo, setAppliedPromo] = useState<
-    { code: string; effect?: PromoEffect } | undefined
-  >(undefined);
+  const appliedPromo = usePlansPageStore((state) => state.appliedPromo);
+  const { setAppliedPromo } = usePlansPageStore((state) => state.actions);
   const selectedPeriod = pickedPeriod ?? defaultPeriod;
 
   const { hasActiveMethod, isLoading } = useSavedPayment();
@@ -145,6 +148,7 @@ export default function PlansPage() {
         onPromoPress={paysFromPlansPage ? promoDrawer.open : undefined}
         appliedPromo={appliedPromo?.code}
         promoEffect={appliedPromo?.effect}
+        onPromoRemove={() => setAppliedPromo(undefined)}
         paymentMethod={canPayWithStars ? paymentMethod : undefined}
         onPaymentMethodChange={canPayWithStars ? handlePaymentMethodChange : undefined}
         onSubmit={handleSubmit}
