@@ -7,13 +7,17 @@
  * has to leave behind first — `/payment/success` sees the same return URL
  * whether the payer paid or cancelled, and that id is all that tells them apart.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { PROMO_CODE_INVALID_CODE } from '@workspace/types';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiClientError } from '../../../../api';
 import type { CheckoutRequest } from '../../getSubscription/hooks/useCheckout';
 import RuStartCheckoutPage from '../RuStartCheckoutPage';
 
 const {
   createPublicYookassaSession,
+  checkPublicYookassaPromoCode,
   rememberPendingYookassaPayment,
   rememberPendingPurchase,
   trackCheckoutStarted,
@@ -22,6 +26,7 @@ const {
 } = vi.hoisted(() => ({
   loadPlans: vi.fn(),
   createPublicYookassaSession: vi.fn(),
+  checkPublicYookassaPromoCode: vi.fn(),
   rememberPendingYookassaPayment: vi.fn(),
   rememberPendingPurchase: vi.fn(),
   trackCheckoutStarted: vi.fn(),
@@ -29,7 +34,7 @@ const {
 }));
 
 vi.mock('../../../../runtime', () => ({
-  usePaymentsApi: () => ({ createPublicYookassaSession }),
+  usePaymentsApi: () => ({ createPublicYookassaSession, checkPublicYookassaPromoCode }),
   useAppRoutes: () => ({ paymentReturnPath: '/payment/success' }),
 }));
 vi.mock('../../../../utils', () => ({
@@ -48,7 +53,33 @@ vi.mock('../../../../components', () => ({
   ),
 }));
 vi.mock('../../../../hooks', () => ({ loadPlans }));
-vi.mock('../../getSubscription/components/CheckoutForm', () => ({ CheckoutForm: () => null }));
+vi.mock('../../../../ui', () => ({
+  Paragraph: ({ children }: { children?: ReactNode }) => <p>{children}</p>,
+}));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: Record<string, unknown>) =>
+      values ? `${key} ${Object.values(values).join(' ')}` : key,
+  }),
+}));
+vi.mock('../../getSubscription/components/CheckoutForm', () => ({
+  CheckoutForm: ({
+    promoCodeSlot,
+    promoDiscount,
+  }: {
+    promoCodeSlot?: ReactNode;
+    promoDiscount?: { total?: string; label: string };
+  }) => (
+    <>
+      {promoCodeSlot}
+      {promoDiscount && (
+        <p data-testid='promo-discount'>
+          {promoDiscount.total ?? 'unchanged'} · {promoDiscount.label}
+        </p>
+      )}
+    </>
+  ),
+}));
 vi.mock('../../getSubscription/components/ActiveSubscriptionDialog', () => ({
   ActiveSubscriptionDialog: () => null,
 }));
@@ -66,7 +97,12 @@ function renderPage(
   let startCheckout: ((request: CheckoutRequest) => Promise<void>) | undefined;
   useCheckout.mockImplementation((start: (request: CheckoutRequest) => Promise<void>) => {
     startCheckout = start;
-    return { isLoading: false, plan: shownPlan ?? undefined, activeSubscriptionEmail: null };
+    return {
+      isLoading: false,
+      plan: shownPlan ?? undefined,
+      payerEmail: 'payer@test.com',
+      activeSubscriptionEmail: null,
+    };
   });
 
   render(<RuStartCheckoutPage />);
@@ -170,5 +206,101 @@ describe('RuStartCheckoutPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'retry' }));
 
     expect(loadPlans).toHaveBeenCalledTimes(1);
+  });
+
+  describe('promo code', () => {
+    const applyPromo = async (code: string) => {
+      fireEvent.change(screen.getByLabelText('whopCheckout.promo_code'), {
+        target: { value: code },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'whopCheckout.promo_apply' }));
+      });
+    };
+
+    const pay = (start: (request: CheckoutRequest) => Promise<void>) =>
+      start({ email: 'payer@test.com', planId: 'ru-3', selectedPeriod: 3 });
+
+    /** The `startCheckout` of the latest render, which knows the applied code. */
+    const latestStart = (): ((request: CheckoutRequest) => Promise<void>) =>
+      useCheckout.mock.lastCall?.[0];
+
+    it('checks the code for the payer and the plan', async () => {
+      checkPublicYookassaPromoCode.mockResolvedValue({
+        code: 'BONUS',
+        effect: { type: 'bonus_months', days: 30 },
+      });
+      renderPage();
+
+      await applyPromo('bonus');
+
+      expect(checkPublicYookassaPromoCode).toHaveBeenCalledWith({
+        email: 'payer@test.com',
+        planId: 'ru-3',
+        promoCode: 'bonus',
+      });
+      expect(screen.getByTestId('promo-discount').textContent).toBe(
+        'unchanged · getSubscription.promo.bonus_days 30',
+      );
+    });
+
+    it('takes a percentage off the order, the payment and the reported purchase', async () => {
+      checkPublicYookassaPromoCode.mockResolvedValue({
+        code: 'SAVE10',
+        effect: { type: 'percentage', percent: 10 },
+      });
+      renderPage(plan('1490', 'RUB'));
+
+      await applyPromo('save10');
+      await pay(latestStart());
+
+      expect(screen.getByTestId('promo-discount').textContent).toBe(
+        '1341 · getSubscription.promo_discount 10',
+      );
+      expect(createPublicYookassaSession).toHaveBeenCalledWith(
+        expect.objectContaining({ promoCode: 'SAVE10' }),
+      );
+      expect(rememberPendingPurchase).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 1341 }),
+      );
+    });
+
+    it('drops a code the payment refuses, and lets the refusal reach useCheckout', async () => {
+      checkPublicYookassaPromoCode.mockResolvedValue({
+        code: 'NEW',
+        effect: { type: 'bonus_months', days: 30 },
+      });
+      const refusal = new ApiClientError({
+        status: 400,
+        message: 'no',
+        data: { code: PROMO_CODE_INVALID_CODE },
+      });
+      createPublicYookassaSession.mockRejectedValue(refusal);
+      renderPage();
+      await applyPromo('new');
+
+      await act(async () => {
+        await expect(pay(latestStart())).rejects.toBe(refusal);
+      });
+
+      expect(screen.queryByTestId('promo-discount')).toBeNull();
+      expect(screen.getByLabelText<HTMLInputElement>('whopCheckout.promo_code').value).toBe('');
+    });
+
+    it('keeps the applied code when the payment fails for another reason', async () => {
+      checkPublicYookassaPromoCode.mockResolvedValue({
+        code: 'NEW',
+        effect: { type: 'bonus_months', days: 30 },
+      });
+      createPublicYookassaSession.mockRejectedValue(new Error('down'));
+      renderPage();
+      await applyPromo('new');
+
+      await act(async () => {
+        await expect(pay(latestStart())).rejects.toThrow('down');
+      });
+
+      expect(screen.getByTestId('promo-discount')).toBeTruthy();
+    });
   });
 });

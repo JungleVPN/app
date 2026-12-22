@@ -4,6 +4,7 @@ import {
   apiRoutes,
   type CaptureToltReferralDto,
   type CheckWhopPromoCodeDto,
+  type CheckYookassaPromoCodeDto,
   type CreatePromoDto,
   type CreatePublicStripeSessionDto,
   type CreatePublicWhopCheckoutDto,
@@ -31,6 +32,7 @@ import {
   type WhopPaymentStatusDto,
   type WhopPromoCodeDto,
   type WhopResumeDto,
+  type YookassaPromoCodeDto,
   type YookassaPublicPaymentStatusDto,
 } from '@workspace/types';
 import type { ApiClient } from '../client';
@@ -52,6 +54,13 @@ export function createPaymentsApi(client: ApiClient) {
       dto: CreatePublicYookassaSessionDto,
     ): Promise<PaymentSession> {
       return client.post<PaymentSession>(apiRoutes.payments.yookassaPublicCreateSession, dto);
+    },
+
+    /** Whether a promo code works for this payer and plan on the anonymous RU checkout. */
+    async checkPublicYookassaPromoCode(
+      dto: CheckYookassaPromoCodeDto,
+    ): Promise<YookassaPromoCodeDto> {
+      return client.post<YookassaPromoCodeDto>(apiRoutes.payments.yookassaPublicPromoCode, dto);
     },
 
     async createStripeSession(dto: CreateStripeSessionDto): Promise<PaymentSession> {

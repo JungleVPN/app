@@ -43,6 +43,7 @@ describe('YookassaController', () => {
       getPaymentById: vi.fn(),
       getPublicPaymentStatus: vi.fn(),
       createPaymentSession: vi.fn(),
+      checkPublicPromoCode: vi.fn(),
     } as unknown as YookassaService;
 
     remnaUserResolver = {
@@ -263,6 +264,54 @@ describe('YookassaController', () => {
       await controller.createPublicPaymentSession(publicDto());
 
       expect(yookassaService.getActiveSavedMethods).not.toHaveBeenCalled();
+    });
+
+    it('forwards the promo code the payer applied', async () => {
+      await controller.createPublicPaymentSession(publicDto({ promoCode: 'WELCOME' }));
+
+      expect(yookassaService.createPaymentSession).toHaveBeenCalledWith(
+        expect.objectContaining({ promoCode: 'WELCOME' }),
+      );
+    });
+
+    it('refuses a promo code that is not text', async () => {
+      await expect(
+        controller.createPublicPaymentSession(publicDto({ promoCode: 7 as unknown as string })),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(yookassaService.createPaymentSession).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checkPublicPromoCode', () => {
+    const dto = { email: ' Payer@Test.com ', planId: 'ru-90', promoCode: 'welcome' };
+
+    it('checks the code for the payer’s email and plan', async () => {
+      const applied = { code: 'WELCOME', effect: { type: 'bonus_months', days: 30 } };
+      (yookassaService.checkPublicPromoCode as any).mockResolvedValue(applied);
+
+      const result = await controller.checkPublicPromoCode(dto);
+
+      expect(yookassaService.checkPublicPromoCode).toHaveBeenCalledWith({
+        email: 'payer@test.com',
+        planId: 'ru-90',
+        promoCode: 'welcome',
+      });
+      expect(result).toBe(applied);
+    });
+
+    it.each([
+      { email: 'not-an-email' },
+      { email: undefined },
+      { promoCode: '   ' },
+      { promoCode: undefined },
+      { promoCode: 7 },
+    ])('rejects %o without checking anything', async (override) => {
+      await expect(
+        controller.checkPublicPromoCode({ ...dto, ...override } as typeof dto),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(yookassaService.checkPublicPromoCode).not.toHaveBeenCalled();
     });
   });
 });

@@ -35,7 +35,8 @@ export type PromoDuration = 'forever' | 'first_payment' | 'multiple_months';
 
 /** Context resolution needs to decide whether a code is currently usable. */
 export interface PromoContext {
-  userId: RemnaUserId;
+  /** Absent for a payer who has no account yet, so has neither paid nor redeemed. */
+  userId?: RemnaUserId;
   /** Subscription status from remnawave, when known (for `expired_only`). */
   userStatus?: string;
   /** Days the user is paying for, when known (for min-period style rules). */
@@ -78,7 +79,7 @@ export interface ValidatePromoResponse {
 }
 
 /** Free-form facts about a promo that code reads but never shows; `type: 'welcome'` marks the one advertised to new users. */
-export type PromoMetadata = Record<string, string | number | null |  undefined>
+export type PromoMetadata = Record<string, string | number | null | undefined>;
 
 /** A promo a storefront offers publicly, with what a badge needs to show its conditions. */
 export interface PublicPromoDto {

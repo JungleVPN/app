@@ -121,7 +121,8 @@ export class PromoService {
       );
     }
 
-    if (promo.eligibility === 'new' && (await this.hasEverPaid(ctx.userId))) {
+    const { userId } = ctx;
+    if (promo.eligibility === 'new' && userId !== undefined && (await this.hasEverPaid(userId))) {
       throw new PromoInvalidError('This promo code is only for new users.', 'not_new_user');
     }
 
@@ -132,10 +133,10 @@ export class PromoService {
       }
     }
 
-    const usedByUser = await this.redemptionRepo.countBy({
-      promoCode: normalized,
-      userId: ctx.userId,
-    });
+    const usedByUser =
+      userId === undefined
+        ? 0
+        : await this.redemptionRepo.countBy({ promoCode: normalized, userId });
     if (usedByUser >= promo.perUserLimit) {
       throw new PromoInvalidError('You have already used this promo code.', 'already_used');
     }

@@ -119,3 +119,24 @@ describe('checkoutErrorKey', () => {
     expect(checkoutErrorKey(new Error('network down'))).toBe('getSubscription.checkout_error');
   });
 });
+
+describe('checkoutErrorKey for a promo code refused by our own checkout', () => {
+  const refusal = (promoError: unknown) =>
+    new ApiClientError({
+      status: 400,
+      message: 'no',
+      data: { code: PROMO_CODE_INVALID_CODE, promoError },
+    });
+
+  it.each([
+    ['not_new_user', 'payment.promo.alert.notNewUser'],
+    ['not_for_plan', 'payment.promo.alert.notForPlan'],
+    ['expired', 'payment.promo.alert.expired'],
+  ])('says why for %s', (promoError, key) => {
+    expect(checkoutErrorKey(refusal(promoError))).toBe(key);
+  });
+
+  it.each(['something_new', 'toString', 7])('falls back for the unknown reason %s', (reason) => {
+    expect(checkoutErrorKey(refusal(reason))).toBe('whopCheckout.errors.promo_invalid');
+  });
+});

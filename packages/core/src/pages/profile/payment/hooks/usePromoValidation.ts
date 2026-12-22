@@ -1,20 +1,8 @@
-import type { PromoEffect, PromoErrorCode } from '@workspace/types';
+import type { PromoEffect } from '@workspace/types';
 import { useCallback } from 'react';
 import { usePaymentsApi } from '../../../../runtime';
 import { useAlertStore, useAuthStoreInfo } from '../../../../stores';
-
-/** Maps a server promo error code to a localized alert message key. */
-const PROMO_ALERT_KEYS: Record<PromoErrorCode, string> = {
-  invalid: 'payment.promo.alert.invalid',
-  not_active_yet: 'payment.promo.alert.notActiveYet',
-  expired: 'payment.promo.alert.expired',
-  not_eligible: 'payment.promo.alert.notEligible',
-  not_new_user: 'payment.promo.alert.notNewUser',
-  limit_reached: 'payment.promo.alert.limitReached',
-  already_used: 'payment.promo.alert.alreadyUsed',
-  not_for_plan: 'payment.promo.alert.notForPlan',
-  unsupported_effect: 'payment.promo.alert.unsupportedEffect',
-};
+import { PROMO_ERROR_KEYS } from '../../../checkout/getSubscription/utils/promoErrorKeys';
 
 const FALLBACK_KEY = 'payment.promo.alert.invalid';
 
@@ -58,7 +46,7 @@ export function usePromoValidation() {
         }
 
         console.debug('[promo] validate response:', result);
-        showAlert(result.code ? PROMO_ALERT_KEYS[result.code] : FALLBACK_KEY);
+        showAlert(result.code ? PROMO_ERROR_KEYS[result.code] : FALLBACK_KEY);
         return INVALID;
       } catch (err) {
         console.debug('[promo] validate threw:', err);

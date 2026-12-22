@@ -1,18 +1,16 @@
 import { Button, Chip, Input, Label, TextField } from '@heroui/react';
 import { IconTag, IconX } from '@tabler/icons-react';
-import type { WhopPromoCodeDto } from '@workspace/types';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePaymentsApi } from '../../../../runtime';
 import { Paragraph } from '../../../../ui';
-import { checkoutErrorKey } from '../../getSubscription/utils/checkoutErrors';
+import { checkoutErrorKey } from '../utils/checkoutErrors';
 
-interface WhopPromoCodeProps {
-  /** Our plan id, which the backend checks the code against. */
-  planId: string;
-  applied: WhopPromoCodeDto | null;
+interface PromoCodeFieldProps<Promo extends { code: string }> {
+  /** Asks the provider's backend what the code does; rejects when it can't be used. */
+  check: (promoCode: string) => Promise<Promo>;
+  applied: Promo | null;
   promoRejected: boolean;
-  onApplyChange: (promo: WhopPromoCodeDto | null) => void;
+  onApplyChange: (promo: Promo | null) => void;
 }
 
 /**
@@ -21,14 +19,13 @@ interface WhopPromoCodeProps {
  * applied, the code shows as a chip the payer can remove, and the order
  * summary shows what it does.
  */
-export function WhopPromoCode({
-  planId,
+export function PromoCodeField<Promo extends { code: string }>({
+  check,
   applied,
   promoRejected,
   onApplyChange,
-}: WhopPromoCodeProps) {
+}: PromoCodeFieldProps<Promo>) {
   const { t } = useTranslation();
-  const paymentsApi = usePaymentsApi();
   const [value, setValue] = useState('');
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +52,7 @@ export function WhopPromoCode({
     setIsPending(true);
     setError(null);
     try {
-      onApplyChange(await paymentsApi.checkPublicWhopPromoCode({ planId, promoCode }));
+      onApplyChange(await check(promoCode));
     } catch (caught) {
       setError(t(checkoutErrorKey(caught)));
     } finally {

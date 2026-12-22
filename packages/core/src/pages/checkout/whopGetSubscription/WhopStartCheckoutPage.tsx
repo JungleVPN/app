@@ -6,16 +6,16 @@ import { useTranslation } from 'react-i18next';
 import { LoadError, Loading } from '../../../components';
 import { loadPlans } from '../../../hooks';
 import { i18n } from '../../../i18n';
-import { useAppRoutes } from '../../../runtime';
+import { useAppRoutes, usePaymentsApi } from '../../../runtime';
 import { ActiveSubscriptionDialog } from '../getSubscription/components/ActiveSubscriptionDialog';
 import { CheckoutForm } from '../getSubscription/components/CheckoutForm';
+import { PromoCodeField } from '../getSubscription/components/PromoCodeField';
 import { WhopPaymentProcessingDrawer } from '../whopCheckout/components/WhopPaymentProcessingDrawer';
 import { failureFor, useWhopPay } from '../whopCheckout/hooks/useWhopPay';
 import { getWhopEnvironment, toWhopLocale } from '../whopCheckout/utils/whopEnv';
 import type { WhopCheckoutState } from '../whopCheckout/whopCheckoutState';
 import { WhopCardPanel } from './components/WhopCardPanel';
 import { WhopPaymentTabs } from './components/WhopPaymentTabs';
-import { WhopPromoCode } from './components/WhopPromoCode';
 import { WhopWalletSubmit } from './components/WhopWalletSubmit';
 import { NOT_PREPARED, usePreparedCheckout } from './hooks/usePreparedCheckout';
 import { useWhopPaymentMethod } from './hooks/useWhopPaymentMethod';
@@ -32,6 +32,7 @@ import { promoPrice } from './utils/promoPrice';
 function WhopStartCheckout() {
   const { t } = useTranslation();
   const { paymentReturnPath } = useAppRoutes();
+  const paymentsApi = usePaymentsApi();
   const [promo, setPromo] = useState<WhopPromoCodeDto | null>(null);
   const [promoRejected, setPromoRejected] = useState(false);
   const { checkout, prepared, retryPrepare } = usePreparedCheckout();
@@ -70,9 +71,12 @@ function WhopStartCheckout() {
   const canSubmit = checkout.plan !== undefined && paymentMethod.canPay;
   const isPaying = checkout.isPending || payment.pendingVia !== null;
 
-  const promoCodeSlot = checkout.plan && (
-    <WhopPromoCode
-      planId={checkout.plan.planId}
+  const selectedPlan = checkout.plan;
+  const promoCodeSlot = selectedPlan && (
+    <PromoCodeField
+      check={(promoCode) =>
+        paymentsApi.checkPublicWhopPromoCode({ planId: selectedPlan.planId, promoCode })
+      }
       applied={promo}
       promoRejected={promoRejected}
       onApplyChange={setPromo}

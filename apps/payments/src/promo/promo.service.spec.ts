@@ -103,6 +103,17 @@ function makePayment(overrides: Partial<AdminPaymentDto> = {}): AdminPaymentDto 
 
 describe('PromoService', () => {
   describe('PromoService.resolve', () => {
+    // The anonymous checkout may be paying for an account that does not exist yet.
+    it('treats a payer with no account as new and never redeemed', async () => {
+      const { service, adminService } = setup({
+        promo: makePromo({ eligibility: 'new' }),
+        userRedemptions: 1,
+      });
+
+      await expect(service.resolve('FREE2', {})).resolves.toEqual(BONUS);
+      expect(adminService.search).not.toHaveBeenCalled();
+    });
+
     it('returns the effect for a valid promo', async () => {
       const { service } = setup({ promo: makePromo() });
       await expect(service.resolve('free2', { userId: 1000 })).resolves.toEqual(BONUS);

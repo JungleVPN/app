@@ -1,6 +1,7 @@
 import type { AdClickAttribution } from '../../attribution';
 import type { RemnaUserId } from '../../remnawave';
 import { PaymentPurpose } from '../common';
+import type { PromoEffect } from '../promo';
 import type { Payments } from './payment';
 
 /**
@@ -56,7 +57,7 @@ export interface CreateYookassaSessionDto
  * Body for POST /payments/yookassa/public-create-session — the anonymous RU
  * checkout. The payer has no credential, so the account is resolved from the
  * email server-side and everything else the authenticated route accepts
- * (userId, telegramId, promo, saved-method opt-out) is deliberately absent.
+ * (userId, telegramId, saved-method opt-out) is deliberately absent.
  */
 export interface CreatePublicYookassaSessionDto extends AdClickAttribution {
   /** Payer's email. The account is found-or-created from it server-side. */
@@ -69,4 +70,22 @@ export interface CreatePublicYookassaSessionDto extends AdClickAttribution {
   toltReferralId?: string | null;
   /** Referring user id captured from a `?ref=` link, when present. */
   inviterId?: number;
+  /** Promo code the payer applied; validated server-side. */
+  promoCode?: string;
+}
+
+/**
+ * Body for POST /payments/yookassa/public-promo-code: whether `promoCode` works
+ * for this payer and plan, before they pay.
+ */
+export interface CheckYookassaPromoCodeDto {
+  email: string;
+  planId: string;
+  promoCode: string;
+}
+
+/** A promo code that works on the plan being bought, and what it does. */
+export interface YookassaPromoCodeDto {
+  code: string;
+  effect: PromoEffect;
 }

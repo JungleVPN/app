@@ -13,7 +13,11 @@ import { YookassaService } from '@payments/providers/yookassa/yookassa.service';
 import type { ToltService } from '@payments/tolt/tolt.service';
 import type { PaymentsUtils } from '@payments/utils/utils';
 import type { Plan, SavedPaymentMethod, YookassaPayment } from '@workspace/database';
-import { PaymentWebhookNotification, WebhookEventEnum } from '@workspace/types';
+import {
+  PaymentWebhookNotification,
+  PROMO_CODE_INVALID_CODE,
+  WebhookEventEnum,
+} from '@workspace/types';
 import type { Repository } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -114,6 +118,7 @@ describe('YookassaService', () => {
   let mockHandleUserUpdates: any;
   let mockResolveOrCreate: any;
   let mockGetExpiry: ReturnType<typeof vi.fn>;
+  let mockFindByEmail: ReturnType<typeof vi.fn>;
   let mockGetPayment: any;
   let mockEmit: any;
   let analyticsClient: AnalyticsClientService;
@@ -227,7 +232,9 @@ describe('YookassaService', () => {
     mockResolveOrCreate = vi.fn().mockResolvedValue(null);
     // Early renewals and promo days push the expiry past paidAt + period.
     mockGetExpiry = vi.fn().mockResolvedValue(new Date('2026-02-05T00:00:00.000Z'));
+    mockFindByEmail = vi.fn().mockResolvedValue(null);
     remnaUserResolver = {
+      findByEmail: mockFindByEmail,
       resolveOrCreate: mockResolveOrCreate,
       getExpiry: mockGetExpiry,
     } as unknown as RemnaUserResolverService;
@@ -1401,6 +1408,81 @@ describe('YookassaService', () => {
           service.createPaymentSession(baseDto({ promoCode: 'WELCOME' })),
         ).rejects.toThrow('promo db down');
         expect(mockProviderCreate).not.toHaveBeenCalled();
+      });
+    });
+
+    // The anonymous RU checkout knows its payer by email alone.
+    describe('promo codes on the anonymous checkout', () => {
+      const publicDto = () =>
+        baseDto({
+          userId: null,
+          telegramId: undefined,
+          email: 'payer@test.com',
+          promoCode: 'welcome',
+          userStatus: undefined,
+        });
+
+      it('validates the code against the account behind the email and records it', async () => {
+        mockFindByEmail.mockResolvedValue(500);
+        mockPromoResolve.mockResolvedValue({ type: 'percentage', percent: 10 });
+
+        await service.createPaymentSession(publicDto());
+
+        expect(mockFindByEmail).toHaveBeenCalledWith('payer@test.com');
+        expect(mockPromoResolve).toHaveBeenCalledWith('welcome', {
+          userId: 500,
+          selectedPeriod: 30,
+        });
+        expect(mockYkCreate).toHaveBeenCalledWith(
+          expect.objectContaining({ promoCode: 'WELCOME', amount: '539.10', userId: null }),
+        );
+      });
+
+      it('validates the code for a payer who has no account yet', async () => {
+        await service.createPaymentSession(publicDto());
+
+        expect(mockPromoResolve).toHaveBeenCalledWith('welcome', {
+          userId: undefined,
+          selectedPeriod: 30,
+        });
+        expect(mockYkCreate).toHaveBeenCalledWith(
+          expect.objectContaining({ promoCode: 'WELCOME' }),
+        );
+      });
+
+      it('says what a code does for the chosen plan, without creating a payment', async () => {
+        mockFindByEmail.mockResolvedValue(500);
+        mockPromoResolve.mockResolvedValue({ type: 'bonus_months', days: 30 });
+
+        const result = await service.checkPublicPromoCode({
+          email: 'payer@test.com',
+          planId: 'ru-180',
+          promoCode: '  welcome ',
+        });
+
+        expect(result).toEqual({ code: 'WELCOME', effect: { type: 'bonus_months', days: 30 } });
+        expect(mockPromoResolve).toHaveBeenCalledWith('  welcome ', {
+          userId: 500,
+          selectedPeriod: 180,
+        });
+        expect(mockProviderCreate).not.toHaveBeenCalled();
+      });
+
+      it('names why a code was refused, so the checkout can say it in the payer’s language', async () => {
+        mockPromoResolve.mockRejectedValue(
+          new PromoInvalidError('Only for new users', 'not_new_user'),
+        );
+
+        const err = await service
+          .checkPublicPromoCode({ email: 'payer@test.com', planId: 'ru-30', promoCode: 'NEW' })
+          .catch((e) => e);
+
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.getResponse()).toEqual({
+          code: PROMO_CODE_INVALID_CODE,
+          message: 'Only for new users',
+          promoError: 'not_new_user',
+        });
       });
     });
 

@@ -12,6 +12,7 @@ import { PaymentsUtils } from '@payments/utils/utils';
 import { SavedPaymentMethod, YookassaPayment } from '@workspace/database';
 import { AdminModule } from '../../admin/admin.module';
 import { PublicCheckoutRateLimitGuard } from '../../guards/public-checkout-rate-limit.guard';
+import { PublicPromoCodeRateLimitGuard } from '../../guards/public-promo-code-rate-limit.guard';
 import { PaymentStatusModule } from '../../payment-status/payment-status.module';
 import { PromoModule } from '../../promo/promo.module';
 import { ToltModule } from '../../tolt/tolt.module';
@@ -36,6 +37,7 @@ import { ToltModule } from '../../tolt/tolt.module';
     YookassaService,
     PaymentsUtils,
     PublicCheckoutRateLimitGuard,
+    PublicPromoCodeRateLimitGuard,
   ],
 })
 export class YookassaModule {}
