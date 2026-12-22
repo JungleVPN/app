@@ -178,10 +178,10 @@ describe('LocalisationService', () => {
     );
   });
 
-  it.each(LOCALES)('titles the %s /start message with a heading naming the user', (locale) => {
+  it.each(LOCALES)('opens the %s /start message with a normal-text line naming the user', (locale) => {
     const { i18n } = new LocalisationService({} as RemnaService);
 
-    expect(i18n.t(locale, 'start-text', { username: 'Ann' })).toMatch(/^<h1>[^<]*Ann<\/h1>/);
+    expect(i18n.t(locale, 'start-text', { username: 'Ann' })).toMatch(/^<p>[^<]*Ann<\/p>/);
   });
 
   it.each(
