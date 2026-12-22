@@ -5,14 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePlansStore } from '../../../../stores';
 import { PlansComponent } from '../PlansComponent';
 
-const { loadPlans } = vi.hoisted(() => ({ loadPlans: vi.fn() }));
+const { loadPlans, hapticImpact } = vi.hoisted(() => ({
+  loadPlans: vi.fn(),
+  hapticImpact: vi.fn(),
+}));
 
+vi.mock('../../../../assets/icons/telegram-star-icon.svg?react', () => ({ default: () => null }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
       options ? [key, ...Object.values(options)].join(' ') : key,
   }),
 }));
+vi.mock('../../../../utils/browser/haptics', () => ({ hapticImpact }));
 vi.mock('../../../../hooks', () => ({ loadPlans }));
 vi.mock('../../../../components', () => ({
   FeaturesCard: () => null,
@@ -278,5 +283,51 @@ describe('PlansComponent pay button', () => {
     renderPlanList({ activePeriod: 30 });
 
     expect(screen.getByRole('button', { name: 'plans.continueButton' })).toBeTruthy();
+  });
+});
+
+describe('PlansComponent haptics', () => {
+  afterEach(cleanup);
+
+  it.each([
+    { period: '6 month', total: /882/, days: '180', style: 'medium' },
+    { period: '3 month', total: /501/, days: '90', style: 'soft' },
+    { period: '1 month', total: /200/, days: '30', style: 'soft' },
+  ])('gives a $style haptic when the $period price is picked', ({ total, days, style }) => {
+    const handleSelectionChange = vi.fn();
+    usePlansStore.setState({ status: 'loaded' });
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={365}
+        onSubmit={() => {}}
+        handleSelectionChange={handleSelectionChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: total }));
+
+    expect(hapticImpact).toHaveBeenCalledExactlyOnceWith(style);
+    expect(handleSelectionChange).toHaveBeenCalledWith(days);
+  });
+
+  it('gives a haptic when the payment method is switched', () => {
+    const onPaymentMethodChange = vi.fn();
+    usePlansStore.setState({ status: 'loaded' });
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={365}
+        paymentMethod='yookassa'
+        onPaymentMethodChange={onPaymentMethodChange}
+        onSubmit={() => {}}
+        handleSelectionChange={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /methodStars/ }));
+
+    expect(hapticImpact).toHaveBeenCalledExactlyOnceWith('medium');
+    expect(onPaymentMethodChange).toHaveBeenCalledWith('stars');
   });
 });

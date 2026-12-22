@@ -1,6 +1,7 @@
 import { Tabs } from '@heroui/react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { hapticImpact } from '../../../utils/browser/haptics';
 import { Grid } from '../../../ui/Grid/Grid';
 import { GridItem } from '../../../ui/Grid/GridItem';
 import { ContentCard } from '../../common/ContentCard';
@@ -35,10 +36,20 @@ const CARD_VARIANTS: Variants = {
 
 export function FeaturesTabs({ tabs, ariaLabel, className }: FeaturesTabsProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [selectedKey, setSelectedKey] = useState(tabs[0]?.id);
+
+  const selectTab = (key: string | number) => {
+    hapticImpact('medium');
+    setSelectedKey(String(key));
+  };
 
   return (
     <section className={className}>
-      <Tabs className='w-full items-center'>
+      <Tabs
+        className='w-full items-center'
+        selectedKey={selectedKey}
+        onSelectionChange={selectTab}
+      >
         <Tabs.ListContainer className='max-w-full overflow-x-auto'>
           <Tabs.List aria-label={ariaLabel}>
             {tabs.map(({ id, label }) => (
