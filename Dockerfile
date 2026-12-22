@@ -102,7 +102,7 @@ RUN --mount=type=secret,id=env,target=/app/.env \
     --mount=type=secret,id=env_public,target=/app/.env.public \
     --mount=type=secret,id=env_payments,target=/app/.env.payments \
     --mount=type=secret,id=env_secrets,target=/app/.env.secrets \
-    WEB_BUILD_SOURCEMAP=false pnpm --filter @jungle/tma run build:docker
+    NODE_ENV=production WEB_BUILD_SOURCEMAP=false pnpm --filter @jungle/tma run build:docker
 RUN mkdir -p /out/apps/tma && cp -r apps/tma/dist /out/apps/tma/dist
 
 FROM manifests AS prod-deps-tma
