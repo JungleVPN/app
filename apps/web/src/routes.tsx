@@ -103,6 +103,10 @@ export function createRoutes(
           Component: ProfileLayout,
           children: [
             {
+              path: 'home',
+              lazy: () => pages().then((m) => ({ Component: m.ProtectedHomePage })),
+            },
+            {
               path: 'subscription',
               lazy: () => pages().then((m) => ({ Component: m.ProtectedProfileSubscriptionPage })),
             },

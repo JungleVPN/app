@@ -10,6 +10,7 @@ import {
 } from '@workspace/core';
 import {
   ProtectedDevicesPage,
+  ProtectedHomePage,
   ProtectedMenuPage,
   ProtectedPlansPage,
   ProtectedPromoRedemptionsPage,
@@ -29,6 +30,7 @@ import { TmaRootLayout } from '@/layouts/TmaRootLayout';
  * exactly so both platforms share the same AppRoutes config:
  *
  *   /connectEmail          — onboarding for new Telegram users (no ProfileLayout)
+ *   /profile/home             — welcome screen, for an account that never paid
  *   /profile/subscription     — subscription tab
  *   /profile/payments         — payments tab
  *   /profile/devices          — devices tab
@@ -68,6 +70,10 @@ export const router = createMemoryRouter(
           path: 'profile',
           Component: ProfileLayout,
           children: [
+            {
+              path: 'home',
+              Component: ProtectedHomePage,
+            },
             {
               path: 'subscription',
               Component: ProtectedProfileSubscriptionPage,

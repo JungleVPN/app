@@ -31,6 +31,11 @@ describe('createRoutes', () => {
     expect(pageAt('/ar')).toBe(Landing);
   });
 
+  it('has a welcome screen under the profile', () => {
+    const routes = createRoutes(Landing, Pricing, Referrals, Locations, WhatIsVpn, MyIp);
+    expect(matchRoutes(routes, '/profile/home')?.at(-1)?.route).toMatchObject({ path: 'home' });
+  });
+
   it('does not prefix app pages', () => {
     expect(pageAt('/ar/login')).toBeUndefined();
   });

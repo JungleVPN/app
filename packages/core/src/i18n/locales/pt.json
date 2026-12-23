@@ -83,8 +83,19 @@
     "nativeEs": "Español",
     "nativeUr": "اردو"
   },
+  "home": {
+    "features": {
+      "apps": "Bancos, mensageiros e chatbots de IA funcionam o tempo todo",
+      "devices": "Você pode conectar dispositivos ilimitados à sua assinatura",
+      "traffic": "Use quanto tráfego quiser",
+      "guarantee": "Cancele quando quiser, com garantia de reembolso de 30 dias"
+    },
+    "title": "Boas-vindas ao JungleVPN",
+    "subtitle": "Uma VPN rápida e privada, pronta em menos de um minuto"
+  },
   "profileTabs": {
     "ariaLabel": "Seções do perfil",
+    "home": "Início",
     "subscription": "Assinatura",
     "payment": "Pagamento",
     "devices": "Dispositivos",

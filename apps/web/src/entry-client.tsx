@@ -34,6 +34,7 @@ const appRoutes = {
   authGateRedirectPath: '/login',
   affiliatesPath: '/affiliates',
   publicPlansPath: '/plans',
+  profileHomePath: '/profile/home',
   profileSubscriptionPath: '/profile/subscription',
   profilePaymentPath: '/profile/payments',
   profilePlansPath: '/profile/plans',

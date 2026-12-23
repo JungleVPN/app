@@ -83,8 +83,19 @@
     "nativeEs": "Español",
     "nativeUr": "اردو"
   },
+  "home": {
+    "features": {
+      "apps": "Bankalar, mesajlaşma uygulamaları ve yapay zekâ sohbet botları her zaman çalışır",
+      "devices": "Aboneliğinize sınırsız sayıda cihaz bağlayabilirsiniz",
+      "traffic": "Dilediğiniz kadar trafik kullanın",
+      "guarantee": "İstediğiniz zaman iptal edin, 30 gün para iade garantisi"
+    },
+    "title": "JungleVPN'e hoş geldiniz",
+    "subtitle": "Hızlı ve gizli VPN, bir dakikadan kısa sürede hazır"
+  },
   "profileTabs": {
     "ariaLabel": "Profil bölümleri",
+    "home": "Ana Sayfa",
     "subscription": "Abonelik",
     "payment": "Ödeme",
     "devices": "Cihazlar",

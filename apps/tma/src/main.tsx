@@ -31,6 +31,7 @@ const appRoutes = {
   authGateRedirectPath: '/connectEmail',
   affiliatesPath: '/affiliates',
   publicPlansPath: '/plans',
+  profileHomePath: '/profile/home',
   profileSubscriptionPath: '/profile/subscription',
   profilePaymentPath: '/profile/payments',
   profilePlansPath: '/profile/plans',
@@ -53,9 +54,7 @@ void (async () => {
   try {
     const launchParams = ensureTelegramLaunchParams();
     const { tgWebAppPlatform: platform } = launchParams;
-    const debug =
-      (launchParams.tgWebAppStartParam || '').includes('debug') ||
-      import.meta.env.DEV;
+    const debug = (launchParams.tgWebAppStartParam || '').includes('debug') || import.meta.env.DEV;
 
     captureAttribution({
       platform: 'telegram',

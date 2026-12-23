@@ -83,8 +83,19 @@
     "nativeEs": "Español",
     "nativeUr": "اردو"
   },
+  "home": {
+    "features": {
+      "apps": "Bank, aplikasi pesan, dan chatbot AI selalu berfungsi",
+      "devices": "Anda dapat menghubungkan perangkat tanpa batas ke langganan Anda",
+      "traffic": "Gunakan trafik sebanyak yang Anda mau",
+      "guarantee": "Batalkan kapan saja, dengan garansi uang kembali 30 hari"
+    },
+    "title": "Selamat datang di JungleVPN",
+    "subtitle": "VPN cepat dan privat, siap kurang dari satu menit"
+  },
   "profileTabs": {
     "ariaLabel": "Bagian profil",
+    "home": "Beranda",
     "subscription": "Berlangganan",
     "payment": "Pembayaran",
     "devices": "Perangkat",
