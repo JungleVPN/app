@@ -16,6 +16,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('../../../../hooks', () => ({ useNavigation: () => navigate }));
 vi.mock('../../../../runtime', () => ({
   useAppRoutes: () => ({
+    profileHomePath: '/home',
     profileSubscriptionPath: '/subscription',
     profilePaymentPath: '/payment',
     profilePlansPath: '/plans',
@@ -96,5 +97,53 @@ describe('Navbar haptics', () => {
     fireEvent.dragEnd(screen.getByRole('tablist'));
 
     expect(hapticImpact).not.toHaveBeenCalled();
+  });
+});
+
+describe('Navbar for a pay-first user', () => {
+  afterEach(cleanup);
+
+  const renderPayFirstAt = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Navbar variant='payFirst' />
+      </MemoryRouter>,
+    );
+
+  const selected = (name: string) => tab(name).getAttribute('aria-selected');
+
+  it('offers only Home and Payment', () => {
+    renderPayFirstAt('/home');
+
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'profileTabs.home',
+      'profileTabs.payment',
+    ]);
+  });
+
+  it.each([
+    ['/home', 'true', 'false'],
+    ['/plans', 'false', 'true'],
+    ['/payment/plan-30', 'false', 'true'],
+  ])('at %s marks the tab being shown', (path, home, payment) => {
+    renderPayFirstAt(path);
+
+    expect([selected('home'), selected('payment')]).toEqual([home, payment]);
+  });
+
+  it('opens plans from Payment', () => {
+    renderPayFirstAt('/home');
+
+    fireEvent.click(tab('payment'));
+
+    expect(navigate).toHaveBeenCalledWith('/plans');
+  });
+
+  it('returns to the welcome screen from Home', () => {
+    renderPayFirstAt('/plans');
+
+    fireEvent.click(tab('home'));
+
+    expect(navigate).toHaveBeenCalledWith('/home');
   });
 });

@@ -58,6 +58,7 @@ vi.mock('../../runtime', () => ({
   useAppRoutes: () => ({
     getConnectEmailPath: '/connectEmail',
     publicPlansPath: '/plans',
+    profileHomePath: '/profile/home',
     profilePlansPath: '/profile/plans',
     paymentReturnPath: '/payment/success',
   }),
@@ -91,7 +92,7 @@ vi.mock('../../ui', () => ({
   Container: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 vi.mock('../../components', () => ({
-  Navbar: () => <nav>tabs</nav>,
+  Navbar: ({ variant }: { variant?: string }) => <nav data-variant={variant ?? 'full'}>tabs</nav>,
   Loading: () => <p>loading</p>,
   LoadError: ({ reason, onRetry }: { reason: string; onRetry: () => void }) => (
     <button type='button' data-reason={reason} onClick={onRetry}>
@@ -296,17 +297,17 @@ describe('ProfileLayout', () => {
     });
   });
   // "Expired and never paid" is the pay-first state, and also a trial that
-  // lapsed unpaid: until they pay, all they can do is pick a plan.
+  // lapsed unpaid: until they pay, all they have is the welcome screen and plans.
   describe('an expired account', () => {
-    const plansRedirects = () => navigate.mock.calls.filter(([to]) => to === '/profile/plans');
+    const homeRedirects = () => navigate.mock.calls.filter(([to]) => to === '/profile/home');
 
-    it('that has never paid is sent to the plans page without tabs', async () => {
+    it('that has never paid is sent to the welcome screen', async () => {
       getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
       paymentsApi.getMyTransactions.mockResolvedValue([fakePayment({ paidAt: null })]);
 
       renderProfileLayout();
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/home'));
       expect(screen.queryByText('tabs')).toBeNull();
     });
 
@@ -319,8 +320,8 @@ describe('ProfileLayout', () => {
       await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
       await settle();
       expect(screen.getByText('profile page')).toBeTruthy();
-      expect(screen.getByText('tabs')).toBeTruthy();
-      expect(plansRedirects()).toHaveLength(0);
+      expect(screen.getByText('tabs').dataset.variant).toBe('full');
+      expect(homeRedirects()).toHaveLength(0);
     });
 
     // Showing the page while the history loads flashed the expired
@@ -334,10 +335,10 @@ describe('ProfileLayout', () => {
       expect(await screen.findByText('loading')).toBeTruthy();
       expect(screen.queryByText('profile page')).toBeNull();
       expect(screen.queryByText('tabs')).toBeNull();
-      expect(plansRedirects()).toHaveLength(0);
+      expect(homeRedirects()).toHaveLength(0);
     });
 
-    it('that has never paid never shows the page it opened on before going to plans', async () => {
+    it('that has never paid never shows the page it opened on before going to the welcome screen', async () => {
       getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
       const shownBeforeRedirect: string[] = [];
       navigate.mockImplementation(() => {
@@ -347,7 +348,7 @@ describe('ProfileLayout', () => {
 
       renderProfileLayout();
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/home'));
       expect(shownBeforeRedirect).toEqual([]);
     });
 
@@ -360,17 +361,17 @@ describe('ProfileLayout', () => {
       await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
       await settle();
       expect(screen.getByText('profile page')).toBeTruthy();
-      expect(screen.getByText('tabs')).toBeTruthy();
-      expect(plansRedirects()).toHaveLength(0);
+      expect(screen.getByText('tabs').dataset.variant).toBe('full');
+      expect(homeRedirects()).toHaveLength(0);
     });
 
     // The payment page lives under this layout too: sending the user back to
     // plans on every route change would make paying impossible.
-    it('is sent to plans once, and may then move on to pay', async () => {
+    it('is sent to the welcome screen once, and may then move on to pay', async () => {
       navigation.perRender = true;
       getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
       const { rerender } = renderProfileLayout();
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/home'));
 
       rerender(
         <MemoryRouter initialEntries={['/profile']}>
@@ -383,11 +384,11 @@ describe('ProfileLayout', () => {
       );
       await settle();
 
-      expect(plansRedirects()).toHaveLength(1);
+      expect(homeRedirects()).toHaveLength(1);
     });
 
     // A YooKassa payer can come back before the webhook has extended the
-    // account; the return page waits for it instead of offering plans again.
+    // account; the return page waits for it instead of welcoming them again.
     it('that has never paid but just left for YooKassa goes to the payment return page', async () => {
       getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
       hasPendingYookassaPayment.mockReturnValue(true);
@@ -395,7 +396,7 @@ describe('ProfileLayout', () => {
       renderProfileLayout();
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith('/payment/success'));
-      expect(plansRedirects()).toHaveLength(0);
+      expect(homeRedirects()).toHaveLength(0);
     });
   });
 
@@ -417,6 +418,7 @@ describe('ProfileLayout', () => {
             path: '/profile',
             element: <ProfileLayout />,
             children: [
+              { path: 'home', element: <p>home page</p> },
               { path: 'subscription', element: <SubscriptionPage /> },
               { path: 'plans', element: <p>plans page</p> },
               { path: 'payments', element: <p>payments page</p> },
@@ -434,28 +436,45 @@ describe('ProfileLayout', () => {
       getMe.mockResolvedValue(fakeUser({ status: 'EXPIRED' }));
     });
 
-    it('sees only the loader, then plans, never the page it opened on', async () => {
+    it('sees only the loader, then the welcome screen, never the page it opened on', async () => {
       const { shownWhileExpired } = renderOnAppRouter('/profile/subscription');
 
-      expect(await screen.findByText('plans page')).toBeTruthy();
+      expect(await screen.findByText('home page')).toBeTruthy();
       expect(shownWhileExpired).toEqual([]);
-      expect(screen.queryByText('tabs')).toBeNull();
+      expect(screen.getByText('tabs').dataset.variant).toBe('payFirst');
     });
 
-    it('opened on plans itself, lands on plans', async () => {
+    it('opened on the welcome screen itself, lands on it', async () => {
+      renderOnAppRouter('/profile/home');
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/home'));
+      await settle();
+      expect(screen.getByText('home page')).toBeTruthy();
+      expect(screen.queryByText('loading')).toBeNull();
+    });
+
+    // The fail page's retry opens the Mini App on plans. The payment that just
+    // failed is still remembered, and must not send them to the return page.
+    it.each([
+      false,
+      true,
+    ])('opened on plans stays there, with a YooKassa payment pending: %s', async (pending) => {
+      hasPendingYookassaPayment.mockReturnValue(pending);
+
       renderOnAppRouter('/profile/plans');
 
-      await waitFor(() => expect(navigate).toHaveBeenCalledWith('/profile/plans'));
+      expect(await screen.findByText('plans page')).toBeTruthy();
       await settle();
-      expect(screen.getByText('plans page')).toBeTruthy();
-      expect(screen.queryByText('loading')).toBeNull();
-      expect(screen.queryByText('tabs')).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(screen.getByText('tabs').dataset.variant).toBe('payFirst');
     });
 
-    it('may move on to pay once on plans, without being sent back', async () => {
+    it('may move on to plans and pay, without being sent back', async () => {
       const { router } = renderOnAppRouter('/profile/subscription');
-      await screen.findByText('plans page');
+      await screen.findByText('home page');
 
+      await router.navigate('/profile/plans');
+      expect(await screen.findByText('plans page')).toBeTruthy();
       await router.navigate('/profile/payments');
 
       expect(await screen.findByText('payments page')).toBeTruthy();

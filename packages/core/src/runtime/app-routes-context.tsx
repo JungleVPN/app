@@ -10,6 +10,7 @@ export interface AppRoutes {
   authGateRedirectPath: string;
   affiliatesPath: string;
   publicPlansPath: string;
+  profileHomePath: string;
   profileSubscriptionPath: string;
   profilePaymentPath: string;
   profilePlansPath: string;

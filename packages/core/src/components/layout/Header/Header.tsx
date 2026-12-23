@@ -84,13 +84,13 @@ export function Header() {
   const logoNode =
     platformType === 'telegram' && photoUrl ? (
       <Avatar size='sm' className='size-13'>
-        <Avatar.Image alt={tgUser?.first_name ?? 'User'} src={photoUrl} />
+        <Avatar.Image alt={tgUser?.first_name ?? 'User'} width={52} height={52} src={photoUrl} />
         <Avatar.Fallback>{tgUser?.first_name?.[0] ?? 'U'}</Avatar.Fallback>
       </Avatar>
     ) : theme === 'dark' || platformType === 'telegram' ? (
-      <LogoDark aria-label={t('header.logoAlt')} width={56} height={56} />
+      <LogoDark aria-label={t('header.logoAlt')} className={'rounded-4xl'} width={52} height={52} />
     ) : (
-      <Logo aria-label={t('header.logoAlt')} width={36} height={36} />
+      <Logo aria-label={t('header.logoAlt')} className={'rounded-4xl'} width={52} height={52} />
     );
 
   const inner = (

@@ -22,3 +22,18 @@ describe('subscription page translations', () => {
     expect(leafKeys(locale.subscriptionPage).sort()).toEqual(leafKeys(en.subscriptionPage).sort());
   });
 });
+
+describe('welcome screen translations', () => {
+  it.each(Object.entries(locales))('%s names the Home tab and the welcome screen', (_, locale) => {
+    expect([locale.profileTabs.home, locale.home.title, locale.home.subtitle]).not.toContain('');
+    expect(leafKeys(locale.home).sort()).toEqual([
+      'features.apps',
+      'features.devices',
+      'features.guarantee',
+      'features.traffic',
+      'subtitle',
+      'title',
+    ]);
+    expect(Object.values(locale.home.features)).not.toContain('');
+  });
+});

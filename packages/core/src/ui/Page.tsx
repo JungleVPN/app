@@ -43,7 +43,7 @@ export function Page(props: PageProps) {
       </div>
       {chip && <Chip color={chipColor}>{chip}</Chip>}
       {title && <Heading className={'text-2xl lg:text-2xl'}>{title}</Heading>}
-      {subtitle && <Paragraph>{subtitle}</Paragraph>}
+      {subtitle && <Paragraph className={'text-center'}>{subtitle}</Paragraph>}
       {description && <Paragraph>{description}</Paragraph>}
       <div className={'mt-5 flex w-full flex-col py-2'}>{children}</div>
     </Surface>

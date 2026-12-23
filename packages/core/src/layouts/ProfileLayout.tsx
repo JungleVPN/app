@@ -188,8 +188,10 @@ export function ProfileLayout() {
 
 /**
  * An expired account that has never paid — a pay-first newcomer or a trial
- * that lapsed unpaid — can only pick a plan, so it is sent to the plans page
- * once and gets no tabs until a payment reactivates it. Mounted for expired
+ * that lapsed unpaid — has nothing to manage, so it is sent to the welcome
+ * screen once and gets only the Home and Payment tabs until a payment
+ * reactivates it. One opened on plans itself, as the fail page's retry does,
+ * is left there. Mounted for expired
  * accounts alone, so no one else's payment history is read.
  *
  * Nothing of the page is shown until the payment history answers: showing it
@@ -204,7 +206,7 @@ export function ProfileLayout() {
  *
  * Sent once, not on every route change: paying happens under this layout too.
  * A payer just back from YooKassa goes to the return page instead, which waits
- * for the webhook to reactivate the account rather than offering plans again.
+ * for the webhook to reactivate the account rather than welcoming them again.
  */
 function ExpiredAccountView({
   frame,
@@ -214,26 +216,29 @@ function ExpiredAccountView({
   page: ReactNode;
 }) {
   const navigate = useNavigation();
-  const { profilePlansPath, paymentReturnPath } = useAppRoutes();
+  const { profileHomePath, profilePlansPath, paymentReturnPath } = useAppRoutes();
   const firstPurchase = useFirstPurchase();
   const neverPaid = firstPurchase === true;
-  const { key: locationKey } = useLocation();
+  const { key: locationKey, pathname } = useLocation();
+  // Plans is where the welcome screen leads, so a visit that starts there stays.
+  const [openedOnPlans] = useState(() => pathname === profilePlansPath);
+  const welcomes = neverPaid && !openedOnPlans;
   // The location the redirect left from; null until it has been sent.
   const [sentFrom, setSentFrom] = useState<string | null>(null);
   const arrived = sentFrom !== null && locationKey !== sentFrom;
 
   useEffect(() => {
-    if (!neverPaid || sentFrom !== null) return;
+    if (!welcomes || sentFrom !== null) return;
     setSentFrom(locationKey);
-    navigate(hasPendingYookassaPayment() ? paymentReturnPath : profilePlansPath);
-  }, [neverPaid, sentFrom, locationKey, navigate, profilePlansPath, paymentReturnPath]);
+    navigate(hasPendingYookassaPayment() ? paymentReturnPath : profileHomePath);
+  }, [welcomes, sentFrom, locationKey, navigate, profileHomePath, paymentReturnPath]);
 
-  if (firstPurchase === undefined || (neverPaid && !arrived)) return frame(<Loading />);
+  if (firstPurchase === undefined || (welcomes && !arrived)) return frame(<Loading />);
 
   return (
     <>
       {frame(page)}
-      {!neverPaid && <Navbar />}
+      <Navbar variant={neverPaid ? 'payFirst' : undefined} />
     </>
   );
 }
