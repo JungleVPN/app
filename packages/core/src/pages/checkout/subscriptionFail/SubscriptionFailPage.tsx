@@ -1,8 +1,8 @@
-import { Button } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
 import { coreEnv, getTelegramStickerUrl } from '../../../env';
 import { useNavigation } from '../../../hooks';
 import { Heading, Paragraph, TgsSticker } from '../../../ui';
+import { FloatingButton } from '../../../ui/FloatingButton';
 import { PRICING_PATH } from '../../../utils';
 
 export default function SubscriptionFailPage() {
@@ -24,14 +24,9 @@ export default function SubscriptionFailPage() {
           </div>
         </div>
 
-        <Button
-          fullWidth
-          className='mt-12 sm:mt-10'
-          size='lg'
-          onPress={() => navigate(PRICING_PATH, { replace: true })}
-        >
+        <FloatingButton onPress={() => navigate(PRICING_PATH, { replace: true })}>
           {t('subscriptionFail.retry')}
-        </Button>
+        </FloatingButton>
       </div>
     </main>
   );

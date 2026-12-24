@@ -84,6 +84,7 @@
     "nativeUr": "اردو"
   },
   "home": {
+    "connect": "Hubungkan",
     "features": {
       "apps": "Bank, aplikasi pesan, dan chatbot AI selalu berfungsi",
       "devices": "Anda dapat menghubungkan perangkat tanpa batas ke langganan Anda",
@@ -95,7 +96,6 @@
   },
   "profileTabs": {
     "ariaLabel": "Bagian profil",
-    "home": "Beranda",
     "subscription": "Berlangganan",
     "payment": "Pembayaran",
     "devices": "Perangkat",

@@ -1,4 +1,4 @@
-import { Button, Card, Surface } from '@heroui/react';
+import { Card, Surface } from '@heroui/react';
 import type { TSubscriptionPagePlatformKey } from '@workspace/types';
 import { useTranslation } from 'react-i18next';
 import { type SubscriptionDataError, type SubscriptionLoad, useNavigation } from '../../../hooks';
@@ -8,10 +8,11 @@ import {
   useSubscriptionInfoStore,
 } from '../../../stores';
 import '../../../utils/initDayjs';
+import { FloatingButton } from '../../../ui/FloatingButton';
 import { detectOs } from '../../../utils';
-import { InstallationGuideConnector } from '../InstallationGuide';
 import { LoadError, type LoadErrorReason } from '../../feedback/LoadError/LoadError';
 import { Loading } from '../../feedback/Loading/Loading';
+import { InstallationGuideConnector } from '../InstallationGuide';
 import { SubscriptionInfoSection } from './components/SubscriptionInfoSection';
 
 const LOAD_ERROR_REASONS: Record<SubscriptionDataError, LoadErrorReason> = {
@@ -93,9 +94,9 @@ export function SubscriptionView({
           platform={OS_TO_PLATFORM[detectOs()]}
         />
       ) : (
-        <Button fullWidth onClick={() => navigate('/profile/plans')}>
+        <FloatingButton onPress={() => navigate('/profile/plans')}>
           {t('payment.extendButton')}
-        </Button>
+        </FloatingButton>
       )}
     </Surface>
   );

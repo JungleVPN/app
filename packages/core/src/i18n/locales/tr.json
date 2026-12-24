@@ -84,6 +84,7 @@
     "nativeUr": "اردو"
   },
   "home": {
+    "connect": "Bağlan",
     "features": {
       "apps": "Bankalar, mesajlaşma uygulamaları ve yapay zekâ sohbet botları her zaman çalışır",
       "devices": "Aboneliğinize sınırsız sayıda cihaz bağlayabilirsiniz",
@@ -95,7 +96,6 @@
   },
   "profileTabs": {
     "ariaLabel": "Profil bölümleri",
-    "home": "Ana Sayfa",
     "subscription": "Abonelik",
     "payment": "Ödeme",
     "devices": "Cihazlar",

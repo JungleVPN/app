@@ -84,6 +84,7 @@
     "nativeUr": "اردو"
   },
   "home": {
+    "connect": "Conectarse",
     "features": {
       "apps": "Bancos, mensajería y chatbots de IA funcionan en todo momento",
       "devices": "Puedes conectar dispositivos ilimitados a tu suscripción",
@@ -95,7 +96,6 @@
   },
   "profileTabs": {
     "ariaLabel": "Secciones del perfil",
-    "home": "Inicio",
     "subscription": "Suscripción",
     "payment": "Pago",
     "devices": "Dispositivos",

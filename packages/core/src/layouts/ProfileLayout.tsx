@@ -189,10 +189,9 @@ export function ProfileLayout() {
 /**
  * An expired account that has never paid — a pay-first newcomer or a trial
  * that lapsed unpaid — has nothing to manage, so it is sent to the welcome
- * screen once and gets only the Home and Payment tabs until a payment
- * reactivates it. One opened on plans itself, as the fail page's retry does,
- * is left there. Mounted for expired
- * accounts alone, so no one else's payment history is read.
+ * screen once and gets no tabs until a payment reactivates it. One opened on
+ * plans itself, as the fail page's retry does, is left there. Mounted for
+ * expired accounts alone, so no one else's payment history is read.
  *
  * Nothing of the page is shown until the payment history answers: showing it
  * meanwhile flashed the expired subscription page, tabs included, before the
@@ -238,7 +237,7 @@ function ExpiredAccountView({
   return (
     <>
       {frame(page)}
-      <Navbar variant={neverPaid ? 'payFirst' : undefined} />
+      {!neverPaid && <Navbar />}
     </>
   );
 }

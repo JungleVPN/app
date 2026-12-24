@@ -92,7 +92,7 @@ vi.mock('../../ui', () => ({
   Container: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 vi.mock('../../components', () => ({
-  Navbar: ({ variant }: { variant?: string }) => <nav data-variant={variant ?? 'full'}>tabs</nav>,
+  Navbar: () => <nav>tabs</nav>,
   Loading: () => <p>loading</p>,
   LoadError: ({ reason, onRetry }: { reason: string; onRetry: () => void }) => (
     <button type='button' data-reason={reason} onClick={onRetry}>
@@ -320,7 +320,7 @@ describe('ProfileLayout', () => {
       await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
       await settle();
       expect(screen.getByText('profile page')).toBeTruthy();
-      expect(screen.getByText('tabs').dataset.variant).toBe('full');
+      expect(screen.getByText('tabs')).toBeTruthy();
       expect(homeRedirects()).toHaveLength(0);
     });
 
@@ -361,7 +361,7 @@ describe('ProfileLayout', () => {
       await waitFor(() => expect(paymentsApi.getMyTransactions).toHaveBeenCalled());
       await settle();
       expect(screen.getByText('profile page')).toBeTruthy();
-      expect(screen.getByText('tabs').dataset.variant).toBe('full');
+      expect(screen.getByText('tabs')).toBeTruthy();
       expect(homeRedirects()).toHaveLength(0);
     });
 
@@ -441,7 +441,7 @@ describe('ProfileLayout', () => {
 
       expect(await screen.findByText('home page')).toBeTruthy();
       expect(shownWhileExpired).toEqual([]);
-      expect(screen.getByText('tabs').dataset.variant).toBe('payFirst');
+      expect(screen.queryByText('tabs')).toBeNull();
     });
 
     it('opened on the welcome screen itself, lands on it', async () => {
@@ -466,7 +466,7 @@ describe('ProfileLayout', () => {
       expect(await screen.findByText('plans page')).toBeTruthy();
       await settle();
       expect(navigate).not.toHaveBeenCalled();
-      expect(screen.getByText('tabs').dataset.variant).toBe('payFirst');
+      expect(screen.queryByText('tabs')).toBeNull();
     });
 
     it('may move on to plans and pay, without being sent back', async () => {

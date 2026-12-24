@@ -1,7 +1,7 @@
-import { Button } from '@heroui/react';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useSubscriptionLinkDialogStore } from '../../../../stores';
+import { FloatingButton } from '../../../../ui/FloatingButton';
 
 export function ExtraDeviceBlock() {
   const { t } = useTranslation();
@@ -16,11 +16,9 @@ export function ExtraDeviceBlock() {
   };
 
   return (
-    <div className='mb-6'>
-      <Button fullWidth size='lg' onPress={openDialog}>
-        {t('devices.extraDevice.openButton')}
-        <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
-      </Button>
-    </div>
+    <FloatingButton onPress={openDialog}>
+      {t('devices.extraDevice.openButton')}
+      <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
+    </FloatingButton>
   );
 }

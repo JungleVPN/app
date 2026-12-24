@@ -1,4 +1,3 @@
-import { Button } from '@heroui/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRemnawaveApi } from '../../../api';
@@ -14,6 +13,7 @@ import {
   useSubscriptionInfoStore,
 } from '../../../stores';
 import { Heading, Paragraph, TgsSticker } from '../../../ui';
+import { FloatingButton } from '../../../ui/FloatingButton';
 import {
   type PurchaseConversion,
   takePendingPurchase,
@@ -186,14 +186,9 @@ export default function SubscriptionSuccessPage() {
           </div>
         </div>
 
-        <Button
-          fullWidth
-          className='mt-12 sm:mt-10'
-          size='lg'
-          onPress={() => navigate(profileSubscriptionPath, { replace: true })}
-        >
+        <FloatingButton onPress={() => navigate(profileSubscriptionPath, { replace: true })}>
           {t('subscriptionSuccess.connect')}
-        </Button>
+        </FloatingButton>
       </div>
     </main>
   );

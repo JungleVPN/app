@@ -7,7 +7,10 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { coreEnv, getTelegramStickerUrl } from '../../../env';
+import { useNavigation } from '../../../hooks';
+import { useAppRoutes } from '../../../runtime';
 import { Block, Page, TgsSticker } from '../../../ui';
+import { FloatingButton } from '../../../ui/FloatingButton';
 
 const FEATURES = [
   { key: 'home.features.apps', Icon: IconBuildingBank },
@@ -21,6 +24,8 @@ const FEATURES = [
 export default function HomePage() {
   const { t } = useTranslation();
   const stickerFileId = coreEnv.welcomeStickerFileId || coreEnv.menuStickerFileId;
+  const navigate = useNavigation();
+  const { profilePlansPath } = useAppRoutes();
 
   return (
     <Page
@@ -45,6 +50,9 @@ export default function HomePage() {
           ))}
         </ul>
       </Block>
+      <FloatingButton onPress={() => navigate(profilePlansPath)}>
+        {t('home.connect')}
+      </FloatingButton>
     </Page>
   );
 }

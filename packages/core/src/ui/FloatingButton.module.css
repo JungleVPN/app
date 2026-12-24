@@ -1,0 +1,19 @@
+.spacer {
+  flex-shrink: 0;
+  height: 4rem;
+}
+
+.root {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 20px;
+  width: 90%;
+  max-width: 425px;
+  margin-inline: auto;
+  z-index: 10;
+}
+
+/* The tab bar takes the bottom of the screen while it is shown. */
+body:has([data-navbar="shown"]) .root {
+  bottom: 96px;
+}

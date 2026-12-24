@@ -8,6 +8,7 @@ import { FeaturesCard, LoadError } from '../../../components';
 import { loadPlans } from '../../../hooks';
 import { usePlansStatus, usePlatformStore, useTermsStore } from '../../../stores';
 import { Block, Page, Paragraph } from '../../../ui';
+import { FloatingButton } from '../../../ui/FloatingButton';
 import { formatPlanAmounts, formatPlanPrice, planOffer } from '../../../utils';
 import { hapticImpact } from '../../../utils/browser/haptics';
 import { formatPeriod } from '../../../utils/payment/planPricing';
@@ -186,30 +187,23 @@ export const PlansComponent = (props: PlansComponentProps) => {
       </Tabs>
     );
 
+  const promoControl =
+    appliedPromo && onPromoRemove ? (
+      <div className='mt-4 flex justify-center'>
+        <AppliedPromoChip code={appliedPromo} onRemove={onPromoRemove} />
+      </div>
+    ) : (
+      onPromoPress && (
+        <Button fullWidth size='lg' variant={'outline'} className='mt-4' onPress={onPromoPress}>
+          {t('plans.havePromo')}
+        </Button>
+      )
+    );
+
   const payButton = (
-    <>
-      {appliedPromo && onPromoRemove ? (
-        <div className='mt-4 flex justify-center'>
-          <AppliedPromoChip code={appliedPromo} onRemove={onPromoRemove} />
-        </div>
-      ) : (
-        onPromoPress && (
-          <Button fullWidth size='lg' variant={'outline'} className='mt-4' onPress={onPromoPress}>
-            {t('plans.havePromo')}
-          </Button>
-        )
-      )}
-      <Button
-        fullWidth
-        size='lg'
-        className={onPromoPress ? 'mt-2' : 'mt-4'}
-        onPress={onSubmit}
-        isPending={isPaying}
-        isDisabled={data.length === 0}
-      >
-        {payLabel}
-      </Button>
-    </>
+    <FloatingButton onPress={onSubmit} isPending={isPaying} isDisabled={data.length === 0}>
+      {payLabel}
+    </FloatingButton>
   );
 
   const termsConsent = showTerms && (
@@ -241,9 +235,10 @@ export const PlansComponent = (props: PlansComponentProps) => {
           </Card.Content>
         </Card>
         {promoBadge}
-        {payButton}
+        {promoControl}
         {termsConsent}
         {errorMessage}
+        {payButton}
       </Page>
     );
 
@@ -253,13 +248,14 @@ export const PlansComponent = (props: PlansComponentProps) => {
         {methodTabs}
         {planList}
         {promoBadge}
-        {payButton}
+        {promoControl}
         {termsConsent}
         {errorMessage}
       </Block>
       <div className={'mt-4'}>
         <FeaturesCard title={t('common.features.title')} />
       </div>
+      {payButton}
     </Page>
   );
 };

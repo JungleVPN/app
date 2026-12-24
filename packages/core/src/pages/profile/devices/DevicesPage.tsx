@@ -23,7 +23,6 @@ export default function DevicesPage() {
       title={t('devices.pageTitle')}
       subtitle={t('devices.pageSubtitle')}
     >
-      <ExtraDeviceBlock />
       <DevicesList
         devices={devices}
         isFetching={isFetching}
@@ -33,6 +32,7 @@ export default function DevicesPage() {
         onDeleteRequest={handleDeleteRequest}
         onConfirmDelete={handleConfirmDelete}
       />
+      <ExtraDeviceBlock />
     </Page>
   );
 }

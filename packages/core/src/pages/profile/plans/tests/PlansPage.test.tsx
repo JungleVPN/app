@@ -3,7 +3,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AdminPaymentDto, SubscriptionPlanDto } from '@workspace/types';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlansPageStore } from '../../../../stores';
 import PlansPage from '../PlansPage';
 
@@ -90,11 +90,14 @@ vi.mock('../../payment/hooks/usePayment', () => ({
 }));
 vi.mock('../../../../hooks', () => ({
   useNavigation: () => navigate,
+  useBackButton,
   usePlans: () => [plan(30), plan(365)],
   useStarsPlans: () => [plan(30, 'stars'), plan(365, 'stars')],
 }));
-const { setNavbarVisible, terms } = vi.hoisted(() => ({
+const { setNavbarVisible, terms, useBackButton, account } = vi.hoisted(() => ({
   setNavbarVisible: vi.fn(),
+  useBackButton: vi.fn(),
+  account: { status: 'ACTIVE' as 'ACTIVE' | 'EXPIRED' },
   terms: { isOpen: false },
 }));
 
@@ -103,10 +106,12 @@ vi.mock('../../../../stores', async () => ({
   useTermsStore: () => ({ isOpen: terms.isOpen }),
   usePlatformStore: () => ({ platformType: platform.type }),
   useNavbarStore: () => ({ setNavbarVisible }),
+  useAuthStoreInfo: () => ({ rmnUser: { status: account.status } }),
 }));
 vi.mock('../../../../runtime', () => ({
   usePaymentsApi: () => history,
   useAppRoutes: () => ({
+    profileHomePath: '/profile/home',
     profilePaymentPath: '/profile/payments',
     profileSubscriptionPath: '/profile/subscription',
   }),
@@ -548,5 +553,40 @@ describe('PlansPage for a first purchase', () => {
     fireEvent.click(screen.getByRole('button', { name: 'pick-30' }));
 
     expect(screen.getByText('selected:30')).toBeTruthy();
+  });
+});
+
+describe('PlansPage, the way back to the welcome screen', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    history.getMyTransactions.mockResolvedValue([]);
+    account.status = 'EXPIRED';
+  });
+  afterEach(cleanup);
+
+  it('leads an expired account that never paid back to it', async () => {
+    await renderPage();
+
+    const [goBack] = useBackButton.mock.lastCall ?? [];
+    goBack();
+
+    expect(navigate).toHaveBeenCalledWith('/profile/home');
+  });
+
+  it('is not offered to a trial still running, which has tabs', async () => {
+    account.status = 'ACTIVE';
+
+    await renderPage();
+    await waitFor(() => expect(history.getMyTransactions).toHaveBeenCalled());
+
+    expect(useBackButton).not.toHaveBeenCalled();
+  });
+
+  it('is not offered to an expired account that has paid before', async () => {
+    paidBefore();
+
+    await renderPage();
+
+    expect(useBackButton).not.toHaveBeenCalled();
   });
 });

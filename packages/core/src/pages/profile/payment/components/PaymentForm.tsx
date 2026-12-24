@@ -1,19 +1,12 @@
-import {
-  Button,
-  Description,
-  FieldError,
-  Form,
-  Input,
-  TextField,
-  useOverlayState,
-} from '@heroui/react';
+import { Description, FieldError, Form, Input, TextField, useOverlayState } from '@heroui/react';
 import { IconArrowRight, IconMail } from '@tabler/icons-react';
 import { PromoDrawer } from '@workspace/core/components';
 import type { PaymentMethod } from '@workspace/types';
-import { ReactNode, SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { ReactNode, SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlatformType, useNavbarStore, useTermsStore } from '../../../../stores';
 import { Block, Paragraph } from '../../../../ui';
+import { FloatingButton } from '../../../../ui/FloatingButton';
 import { validateEmail } from '../../../../utils';
 
 interface PaymentFormProps {
@@ -55,6 +48,7 @@ export function PaymentForm({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const showEmailInput = needsEmailInput;
   const promoDrawer = useOverlayState();
+  const formId = useId();
 
   useEffect(() => {
     if (!enablePromo) return;
@@ -110,7 +104,7 @@ export function PaymentForm({
   };
 
   return (
-    <Form className='flex w-full flex-col gap-7' onSubmit={handleSubmit}>
+    <Form id={formId} className='flex w-full flex-col gap-7' onSubmit={handleSubmit}>
       {showEmailInput && (
         <Block className={'p-4'}>
           <TextField
@@ -152,10 +146,6 @@ export function PaymentForm({
       )}
 
       <div>
-        <Button fullWidth isPending={isPending} size='lg' type='submit' ref={buttonRef}>
-          {buttonLabel}
-          <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
-        </Button>
         <Paragraph>
           {t('terms.paymentConsentLead')}
           <button
@@ -169,6 +159,10 @@ export function PaymentForm({
       </div>
       {(starsError || paymentError) && <Paragraph>{starsError ?? paymentError}</Paragraph>}
       {children}
+      <FloatingButton isPending={isPending} type='submit' form={formId} ref={buttonRef}>
+        {buttonLabel}
+        <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
+      </FloatingButton>
 
       {enablePromo && (
         <PromoDrawer

@@ -2,9 +2,10 @@ import { useOverlayState } from '@heroui/react';
 import { Key, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loading, PromoDrawer, StarsPaymentSuccessDrawer } from '../../../components';
-import { useNavigation, usePlans, useStarsPlans } from '../../../hooks';
+import { useBackButton, useNavigation, usePlans, useStarsPlans } from '../../../hooks';
 import { useAppRoutes } from '../../../runtime';
 import {
+  useAuthStoreInfo,
   useNavbarStore,
   usePlansPageStore,
   usePlatformStore,
@@ -21,6 +22,14 @@ import { type PlanPaymentMethod, PlansComponent } from './PlansComponent';
 const FIRST_PURCHASE_DEFAULT_DAYS = 30;
 const RETURNING_DEFAULT_DAYS = 365;
 
+/** An account that never paid has no tabs, so plans leads back to its welcome screen. */
+function BackToWelcome() {
+  const navigate = useNavigation();
+  const { profileHomePath } = useAppRoutes();
+  useBackButton(() => navigate(profileHomePath));
+  return null;
+}
+
 export default function PlansPage() {
   const { t } = useTranslation();
   const navigate = useNavigation();
@@ -33,6 +42,8 @@ export default function PlansPage() {
   const plans = canPayWithStars && paymentMethod === 'stars' ? starsPlans : regularPlans;
   const firstPurchase = useFirstPurchase();
   const isFirstPurchase = firstPurchase === true;
+  const { rmnUser } = useAuthStoreInfo();
+  const cameFromWelcome = isFirstPurchase && rmnUser?.status === 'EXPIRED';
   const defaultPeriod = isFirstPurchase ? FIRST_PURCHASE_DEFAULT_DAYS : RETURNING_DEFAULT_DAYS;
   const [pickedPeriod, setPickedPeriod] = useState<number | null>(null);
   const appliedPromo = usePlansPageStore((state) => state.appliedPromo);
@@ -138,6 +149,7 @@ export default function PlansPage() {
 
   return (
     <>
+      {cameFromWelcome && <BackToWelcome />}
       <PlansComponent
         data={sortedPlans}
         showTerms={paysFromPlansPage}

@@ -331,3 +331,49 @@ describe('PlansComponent haptics', () => {
     expect(onPaymentMethodChange).toHaveBeenCalledWith('stars');
   });
 });
+
+describe('PlansComponent terms consent', () => {
+  afterEach(cleanup);
+
+  const comesBefore = (first: Node, second: Node) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('sits under the promo button and above the pay button', () => {
+    usePlansStore.setState({ status: 'loaded' });
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={30}
+        showTerms
+        onPromoPress={() => {}}
+        onSubmit={() => {}}
+        handleSelectionChange={() => {}}
+      />,
+    );
+
+    const promo = screen.getByRole('button', { name: 'plans.havePromo' });
+    const terms = screen.getByText(/terms.paymentConsentLead/);
+    const pay = screen.getByRole('button', { name: 'plans.continueButton' });
+
+    expect(comesBefore(promo, terms)).toBe(true);
+    expect(comesBefore(terms, pay)).toBe(true);
+  });
+
+  it('gives a haptic tap on paying', () => {
+    usePlansStore.setState({ status: 'loaded' });
+    const onSubmit = vi.fn();
+    render(
+      <PlansComponent
+        data={roublePlans()}
+        activePeriod={30}
+        onSubmit={onSubmit}
+        handleSelectionChange={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'plans.continueButton' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(hapticImpact).toHaveBeenCalledWith('medium');
+  });
+});

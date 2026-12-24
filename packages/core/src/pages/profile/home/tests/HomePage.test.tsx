@@ -1,12 +1,27 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '../HomePage';
 
-const { coreEnv } = vi.hoisted(() => ({
+const { coreEnv, navigate, hapticImpact } = vi.hoisted(() => ({
+  hapticImpact: vi.fn(),
   coreEnv: { welcomeStickerFileId: '', menuStickerFileId: '' },
+  navigate: vi.fn(),
 }));
 
+vi.mock('../../../../runtime', () => ({
+  useAppRoutes: () => ({ profilePlansPath: '/profile/plans' }),
+}));
+vi.mock('../../../../hooks', () => ({ useNavigation: () => navigate }));
+vi.mock('@heroui/react', () => ({
+  Button: ({ children, onPress }: { children: ReactNode; onPress: () => void }) => (
+    <button type='button' onClick={onPress}>
+      {children}
+    </button>
+  ),
+}));
+
+vi.mock('../../../../utils/browser/haptics', () => ({ hapticImpact }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../../env', () => ({
   coreEnv,
@@ -85,5 +100,18 @@ describe('HomePage, the welcome screen for a pay-first user', () => {
     renderHome();
 
     expect(sticker()).toBeNull();
+  });
+});
+
+describe('HomePage, connecting', () => {
+  afterEach(cleanup);
+
+  it('opens plans from a button on the page, in Telegram as on the web', () => {
+    renderHome();
+
+    fireEvent.click(screen.getByRole('button', { name: 'home.connect' }));
+
+    expect(navigate).toHaveBeenCalledWith('/profile/plans');
+    expect(hapticImpact).toHaveBeenCalledWith('medium');
   });
 });

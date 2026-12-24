@@ -24,9 +24,10 @@ describe('subscription page translations', () => {
 });
 
 describe('welcome screen translations', () => {
-  it.each(Object.entries(locales))('%s names the Home tab and the welcome screen', (_, locale) => {
-    expect([locale.profileTabs.home, locale.home.title, locale.home.subtitle]).not.toContain('');
+  it.each(Object.entries(locales))('%s names the welcome screen', (_, locale) => {
+    expect([locale.home.connect, locale.home.title, locale.home.subtitle]).not.toContain('');
     expect(leafKeys(locale.home).sort()).toEqual([
+      'connect',
       'features.apps',
       'features.devices',
       'features.guarantee',

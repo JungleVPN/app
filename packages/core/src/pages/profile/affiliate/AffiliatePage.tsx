@@ -1,4 +1,4 @@
-import { Button, Separator } from '@heroui/react';
+import { Separator } from '@heroui/react';
 import {
   IconArrowRight,
   IconLockOpen,
@@ -13,6 +13,7 @@ import { coreEnv, getTelegramStickerUrl } from '../../../env';
 import { useBackButton, useNavigation } from '../../../hooks';
 import { useNavbarStore } from '../../../stores';
 import { Block, Page, TgsSticker } from '../../../ui';
+import { FloatingButton } from '../../../ui/FloatingButton';
 import { Paragraph } from '../../../ui/Paragraph';
 
 export default function AffiliatePage() {
@@ -70,15 +71,6 @@ export default function AffiliatePage() {
       title={t('affiliate.heroTitle')}
       subtitle={t('affiliate.heroSubtitle', { rate: firstPaymentRate })}
     >
-      <Button
-        fullWidth
-        size='lg'
-        className={'mb-3'}
-        onPress={() => navigate(coreEnv.affiliatePortalUrl, { target: 'blank' })}
-      >
-        {t('affiliate.actionLabel')}
-        <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
-      </Button>
       <Block title={t('affiliate.benefitsTitle')}>
         {benefits.map((benefit, index) => (
           <div key={benefit.id}>
@@ -98,6 +90,10 @@ export default function AffiliatePage() {
           </div>
         ))}
       </Block>
+      <FloatingButton onPress={() => navigate(coreEnv.affiliatePortalUrl, { target: 'blank' })}>
+        {t('affiliate.actionLabel')}
+        <IconArrowRight size={20} stroke={2} className='rtl:-scale-x-100' />
+      </FloatingButton>
     </Page>
   );
 }
