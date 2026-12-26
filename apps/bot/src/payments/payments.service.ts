@@ -56,7 +56,7 @@ export class PaymentsService {
     return res.data.promo;
   }
 
-  /** Ids of every user with a settled subscription payment, for the trial broadcast audience. */
+  /** Ids of every user with a settled subscription payment, for the broadcast audiences. */
   async getPaidUserIds(): Promise<number[]> {
     const res = await this.backend.get<{ result: number[] }>(apiRoutes.payments.paidUserIds);
     if (res.status >= 400) {

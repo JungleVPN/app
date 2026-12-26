@@ -47,7 +47,14 @@ export class BroadcastMessageCommand extends BroadcastBase {
     const textToSend = parsed.html;
     const buttons = parsed.buttons.mode === 'set' ? parsed.buttons.buttons : [];
 
-    const audience = this.parseAudience(rawText);
+    const target = this.parseAudience(rawText);
+
+    if (!target.ok) {
+      await ctx.reply(target.error);
+      return;
+    }
+
+    const { audience } = target;
     const validUsers = await this.getValidUsers(audience);
 
     const broadcast = await this.broadcastsService.create(

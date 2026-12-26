@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   audienceLabel,
   audienceNeedsPaymentHistory,
-  DEFAULT_AUDIENCE,
   filterUsersByAudience,
   isBroadcastAudience,
   parseAudience,
@@ -27,6 +26,7 @@ describe('isBroadcastAudience', () => {
     expect(isBroadcastAudience('all')).toBe(true);
     expect(isBroadcastAudience('expired')).toBe(true);
     expect(isBroadcastAudience('trial')).toBe(true);
+    expect(isBroadcastAudience('payfirst')).toBe(true);
   });
 
   it('rejects unknown segments', () => {
@@ -36,20 +36,26 @@ describe('isBroadcastAudience', () => {
 });
 
 describe('parseAudience', () => {
-  it('returns the segment when valid', () => {
-    expect(parseAudience('expired')).toBe('expired');
-    expect(parseAudience('all')).toBe('all');
-    expect(parseAudience('trial')).toBe('trial');
+  it.each(['all', 'expired', 'trial', 'payfirst'])('accepts "%s"', (word) => {
+    expect(parseAudience(word)).toEqual({ ok: true, audience: word });
   });
 
-  it('falls back to the default for missing or unknown tokens', () => {
-    expect(parseAudience(undefined)).toBe(DEFAULT_AUDIENCE);
-    expect(parseAudience('')).toBe(DEFAULT_AUDIENCE);
-    expect(parseAudience('nonsense')).toBe(DEFAULT_AUDIENCE);
+  it('means everyone when no word is given', () => {
+    expect(parseAudience('')).toEqual({ ok: true, audience: 'all' });
   });
 
-  it('uses "all" as the default audience', () => {
-    expect(DEFAULT_AUDIENCE).toBe('all');
+  it.each([
+    'nonsense',
+    'pay first',
+    'Expired',
+    'trial expired',
+    'constructor',
+    'toString',
+  ])('refuses "%s" rather than sending to everyone', (words) => {
+    expect(parseAudience(words)).toEqual({
+      ok: false,
+      error: `Unknown audience "${words}". Use all, expired, trial, payfirst, or no word for everyone. Nothing was sent.`,
+    });
   });
 });
 
@@ -140,10 +146,27 @@ describe('filterUsersByAudience', () => {
   });
 });
 
+describe('filterUsersByAudience "payfirst"', () => {
+  const paidUserIds = new Set([paying.id, lapsedPayer.id]);
+
+  it('keeps expired users who have never paid', () => {
+    expect(filterUsersByAudience([lapsedTrial, lapsedPayer], 'payfirst', { paidUserIds })).toEqual([
+      lapsedTrial,
+    ]);
+  });
+
+  it('leaves out users who have not paid but are not expired', () => {
+    expect(
+      filterUsersByAudience([trialing, limited, lapsedTrial], 'payfirst', { paidUserIds }),
+    ).toEqual([lapsedTrial]);
+  });
+});
+
 describe('audienceNeedsPaymentHistory', () => {
   it('is needed for audiences that tell payers from non-payers', () => {
     expect(audienceNeedsPaymentHistory('trial')).toBe(true);
     expect(audienceNeedsPaymentHistory('expired')).toBe(true);
+    expect(audienceNeedsPaymentHistory('payfirst')).toBe(true);
   });
 
   it('is not needed for everyone', () => {
@@ -154,6 +177,10 @@ describe('audienceNeedsPaymentHistory', () => {
 describe('audienceLabel', () => {
   it('tells the admin that "expired" means expired paying users', () => {
     expect(audienceLabel('expired')).toBe('expired paying');
+  });
+
+  it('tells the admin who "payfirst" reaches', () => {
+    expect(audienceLabel('payfirst')).toBe('expired never-paid');
   });
 
   it('names the other audiences as typed', () => {

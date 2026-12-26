@@ -6,6 +6,7 @@ import {
   BroadcastAudience,
   DEFAULT_AUDIENCE,
   filterUsersByAudience,
+  ParsedAudience,
   parseAudience,
 } from '@broadcasts/broadcast-audience';
 import { ButtonsDirective, parseBroadcastButtons } from '@broadcasts/broadcast-buttons';
@@ -117,14 +118,11 @@ export abstract class BroadcastBase {
     return filterUsersByAudience(eligible, audience, { paidUserIds });
   }
 
-  /**
-   * Extract the target audience from a broadcast command, e.g. `/message expired`.
-   * Defaults to "all" when no segment is provided.
-   */
-  protected parseAudience(message: string | undefined): BroadcastAudience {
-    const token = message?.split('\n')[0].trim().split(/\s+/)[1];
+  /** Read the audience from the words after the command on its first line. */
+  protected parseAudience(message: string | undefined): ParsedAudience {
+    const words = message?.split('\n')[0].trim().split(/\s+/).slice(1) ?? [];
 
-    return parseAudience(token);
+    return parseAudience(words.join(' '));
   }
 
   protected mapErrorMessages(errorMessages?: string[]): string | null {
