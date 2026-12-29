@@ -282,6 +282,13 @@
     "retry": "Попробовать снова",
     "support": "Написать в поддержку"
   },
+  "channelGate": {
+    "title": "Подпишитесь на канал",
+    "description": "Чтобы получить бесплатный пробный период, подпишитесь на наш Telegram-канал.",
+    "join": "Подписаться",
+    "check": "Проверить подписку",
+    "notSubscribed": "Подписка пока не найдена. Подпишитесь на канал и проверьте ещё раз."
+  },
   "connectEmailPage": {
     "enter_email": "Введите email для вашего аккаунта JungleVPN",
     "email_placeholder": "example@gmail.com",

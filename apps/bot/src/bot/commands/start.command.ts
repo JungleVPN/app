@@ -71,7 +71,6 @@ export class StartCommand {
         : ctx.t('dear-friend');
 
       const promo = await this.welcomePromoService.promoFor();
-      console.log(promo);
       const promoText = promo
         ? startPromoText({ promo, translate: (key, vars) => ctx.t(key, vars) })
         : '';

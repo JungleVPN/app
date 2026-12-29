@@ -7,12 +7,18 @@ import { describe, expect, it } from 'vitest';
 import { AnyCredentialGuard, type AnyCredentialRequest } from '../auth/any-credential.guard';
 import { type AuthenticatedRequest, ClientUserGuard } from '../auth/client-user.guard';
 import type { HwidService } from '../hwid/hwid.service';
+import type { ChannelGateService } from './channel-gate.service';
 import { ConnectController } from './connect.controller';
 import { MeController } from './me.controller';
 import type { UserService } from './user.service';
 
 type Account = { id: number; email: string | null; telegramId: number | null };
 type AccountPatch = Partial<Account> & { id: number };
+
+/** A channel gate that lets everyone through; it has its own spec. */
+const openGate = {
+  requirementFor: async () => ({ required: false }),
+} as unknown as ChannelGateService;
 
 const BOT_TOKEN = '123456:test-bot-token-for-email-linking';
 const supabaseKeys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -125,7 +131,7 @@ const connectEmail = (
   outcomeOf(async () => {
     const req: AnyCredentialRequest = { headers: headersFor({ telegramId, loginToken }) };
     new AnyCredentialGuard(config).canActivate(new ExecutionContextHost([req]));
-    return new ConnectController(panel.userService).connectEmail(req, { email });
+    return new ConnectController(panel.userService, openGate).connectEmail(req, { email });
   });
 
 const linkEmail = (

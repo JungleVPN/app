@@ -6,9 +6,15 @@ import type { AnalyticsClientService } from '../analytics/analytics-client.servi
 import type { AnyCredentialRequest } from '../auth/any-credential.guard';
 import type { RemnaPanelClient } from '../common/remna-panel.client';
 import type { HwidService } from '../hwid/hwid.service';
+import type { ChannelGateService } from './channel-gate.service';
 import { ConnectController } from './connect.controller';
 import { MeController } from './me.controller';
 import { UserService } from './user.service';
+
+/** A channel gate that lets everyone through; it has its own spec. */
+const openGate = {
+  requirementFor: async () => ({ required: false }),
+} as unknown as ChannelGateService;
 
 const referralPosts = vi.hoisted(() => [] as Array<{ url: string; body: unknown }>);
 
@@ -36,7 +42,7 @@ const createUserService = (env: Record<string, string>) => {
 
 const createController = (env: Record<string, string> = { REFERRAL_CODE_SECRET: SECRET }) => {
   referralPosts.length = 0;
-  return new ConnectController(createUserService(env));
+  return new ConnectController(createUserService(env), openGate);
 };
 
 const createMeController = (env: Record<string, string> = { REFERRAL_CODE_SECRET: SECRET }) =>

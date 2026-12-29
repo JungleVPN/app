@@ -4,6 +4,7 @@ import type { BotContext } from '@bot/bot.types';
 import { USER_RATE_LIMIT } from '@bot/middleware/rate-limit-per-user';
 import {
   botMembershipUpdate,
+  botPromotedInChannelUpdate,
   type NonChannelChat,
   offlineBotInfo,
   privateChat,
@@ -139,6 +140,33 @@ describe('BotService update pipeline', () => {
     await expect(sendMessage(1, supergroupChat)).resolves.toBeUndefined();
     expect(handled).toEqual([]);
     expect(apiCalls).toEqual(['leaveChat']);
+  });
+
+  it('stays in the channel that trial users have to join', async () => {
+    vi.stubEnv('TELEGRAM_CHANNEL_URL', 'https://t.me/in_the_jungle');
+    const { service, apiCalls } = await setup();
+
+    await service.bot.handleUpdate(botPromotedInChannelUpdate('In_The_Jungle'));
+
+    expect(apiCalls).toEqual([]);
+  });
+
+  it('leaves any other channel', async () => {
+    vi.stubEnv('TELEGRAM_CHANNEL_URL', 'https://t.me/in_the_jungle');
+    const { service, apiCalls } = await setup();
+
+    await service.bot.handleUpdate(botPromotedInChannelUpdate('someone_elses_channel'));
+
+    expect(apiCalls).toEqual(['leaveChat']);
+  });
+
+  it('does not try to leave a channel’s direct messages, which Telegram refuses', async () => {
+    const { handled, sendMessage, apiCalls } = await setup();
+
+    await sendMessage(1, { ...supergroupChat, is_direct_messages: true });
+
+    expect(handled).toEqual([]);
+    expect(apiCalls).toEqual([]);
   });
 
   it('handles messages in a private chat', async () => {

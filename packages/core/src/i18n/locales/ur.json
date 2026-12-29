@@ -277,6 +277,13 @@
     "retry": "دوبارہ کوشش کریں",
     "support": "سپورٹ سے رابطہ کریں"
   },
+  "channelGate": {
+    "title": "ہمارے چینل میں شامل ہوں",
+    "description": "مفت ٹرائل حاصل کرنے کے لیے ہمارے Telegram چینل کو سبسکرائب کریں۔",
+    "join": "چینل میں شامل ہوں",
+    "check": "سبسکرپشن چیک کریں",
+    "notSubscribed": "ابھی آپ کی سبسکرپشن نہیں ملی۔ چینل میں شامل ہو کر دوبارہ چیک کریں۔"
+  },
   "connectEmailPage": {
     "enter_email": "ای میل",
     "email_placeholder": "example@gmail.com",

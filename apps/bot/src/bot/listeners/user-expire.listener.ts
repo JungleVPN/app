@@ -108,7 +108,6 @@ export class UserExpireListener {
 
   private async notify(user: UserDto, offset: ExpiryOffset): Promise<void> {
     const audience = await this.messenger.audienceOf(user.id ?? null);
-    console.log(audience);
     const timeline =
       audience === 'trial' && neverHadTrial(user) ? PAY_FIRST_TIMELINE : TIMELINES[audience];
     const message = timeline.get(offset);

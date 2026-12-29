@@ -139,3 +139,31 @@ export const botMembershipUpdate = ({
       status === 'kicked' ? { status, user: botUser, until_date: 0 } : { status, user: botUser },
   },
 });
+
+/** What Telegram sends when the bot is made an admin of a channel. */
+export const botPromotedInChannelUpdate = (username: string): Update => ({
+  update_id: 5,
+  my_chat_member: {
+    chat: { id: -1002000000001, type: 'channel', title: 'Channel', username },
+    from: { id: 1000, is_bot: false, first_name: 'Admin' },
+    date: 0,
+    old_chat_member: { status: 'left', user: botUser },
+    new_chat_member: {
+      status: 'administrator',
+      user: botUser,
+      can_be_edited: false,
+      is_anonymous: false,
+      can_manage_chat: true,
+      can_delete_messages: false,
+      can_manage_video_chats: false,
+      can_restrict_members: false,
+      can_promote_members: false,
+      can_change_info: false,
+      can_invite_users: false,
+      can_post_stories: false,
+      can_edit_stories: false,
+      can_delete_stories: false,
+      can_send_welcome_messages: false,
+    },
+  },
+});

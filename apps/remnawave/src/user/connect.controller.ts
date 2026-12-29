@@ -1,6 +1,21 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
-import type { CreateUserResponseDto, UpdateUserResponseDto } from '@workspace/types';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type {
+  ChannelSubscriptionDto,
+  CreateUserResponseDto,
+  UpdateUserResponseDto,
+} from '@workspace/types';
 import { AnyCredentialGuard, type AnyCredentialRequest } from '../auth/any-credential.guard';
+import { ChannelGateService } from './channel-gate.service';
 import { assertTelegramMayClaim } from './email-ownership';
 import { UserService } from './user.service';
 
@@ -11,7 +26,22 @@ import { UserService } from './user.service';
  */
 @Controller('users/connect')
 export class ConnectController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly channelGate: ChannelGateService,
+  ) {}
+
+  /**
+   * Whether a newcomer still has to join the channel. Asked before the account
+   * is created; `POST email` enforces the same answer.
+   */
+  @Get('channel')
+  @UseGuards(AnyCredentialGuard)
+  async getChannelSubscription(@Req() req: AnyCredentialRequest): Promise<ChannelSubscriptionDto> {
+    const { authenticatedTelegramId: telegramId } = req;
+    if (!telegramId) return { required: false };
+    return this.channelGate.requirementFor(telegramId);
+  }
 
   /**
    * Find-or-create the remnawave user for an authenticated client.
@@ -21,7 +51,8 @@ export class ConnectController {
    *      when it has no other Telegram id and a login token in Authorization proves
    *      the caller owns the email (409 otherwise).
    *   2. Find by telegramId — if found, save email on it and return it.
-   *   3. Neither found — create a new account with both identifiers.
+   *   3. Neither found — create a new account with both identifiers. A trial signup
+   *      must have joined the channel first (403 `channel_subscription_required`).
    *
    * Web (Authorization: Bearer <jwt>):
    *   Email comes from the verified JWT (client-supplied email is ignored).
@@ -105,6 +136,9 @@ export class ConnectController {
     if (tgUser) {
       return email ? this.userService.updateUser({ id: tgUser.id, email }) : tgUser;
     }
+
+    const { required } = await this.channelGate.requirementFor(telegramId);
+    if (required) throw new ForbiddenException('channel_subscription_required');
 
     return this.userService.createUser({
       email: email || undefined,

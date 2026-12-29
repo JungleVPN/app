@@ -277,6 +277,13 @@
     "retry": "Tekrar dene",
     "support": "Destekle iletişime geç"
   },
+  "channelGate": {
+    "title": "Kanalımıza katılın",
+    "description": "Ücretsiz deneme süreniz için Telegram kanalımıza abone olun.",
+    "join": "Kanala katıl",
+    "check": "Aboneliği kontrol et",
+    "notSubscribed": "Aboneliğinizi henüz bulamadık. Kanala katılıp tekrar kontrol edin."
+  },
   "connectEmailPage": {
     "enter_email": "E-posta",
     "email_placeholder": "example@gmail.com",

@@ -277,6 +277,13 @@
     "retry": "Tentar novamente",
     "support": "Falar com o suporte"
   },
+  "channelGate": {
+    "title": "Entre no nosso canal",
+    "description": "Inscreva-se no nosso canal do Telegram para receber seu teste grátis.",
+    "join": "Entrar no canal",
+    "check": "Verificar inscrição",
+    "notSubscribed": "Ainda não encontramos sua inscrição. Entre no canal e verifique novamente."
+  },
   "connectEmailPage": {
     "enter_email": "E-mail",
     "email_placeholder": "example@gmail.com",

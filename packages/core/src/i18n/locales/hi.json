@@ -277,6 +277,13 @@
     "retry": "फिर से कोशिश करें",
     "support": "सहायता से संपर्क करें"
   },
+  "channelGate": {
+    "title": "हमारे चैनल से जुड़ें",
+    "description": "अपना मुफ़्त ट्रायल पाने के लिए हमारे Telegram चैनल को सब्सक्राइब करें।",
+    "join": "चैनल से जुड़ें",
+    "check": "सदस्यता जाँचें",
+    "notSubscribed": "आपकी सदस्यता अभी नहीं मिली। चैनल से जुड़ें और फिर से जाँचें।"
+  },
   "connectEmailPage": {
     "enter_email": "ईमेल",
     "email_placeholder": "example@gmail.com",

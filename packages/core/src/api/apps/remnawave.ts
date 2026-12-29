@@ -1,5 +1,6 @@
 import {
   apiRoutes,
+  type ChannelSubscriptionDto,
   CreateUserRequestDto,
   CreateUserResponseDto,
   DeleteUserHwidDeviceCommand,
@@ -229,6 +230,11 @@ export function createRemnawaveApi(client: ApiClient) {
      */
     async linkEmail(email: string): Promise<UpdateUserResponseDto | null> {
       return client.post<UpdateUserResponseDto>(apiRoutes.remnawave.meLinkEmail, { email });
+    },
+
+    /** Whether a new TMA user has to join the channel before the account is created. */
+    async getChannelSubscription(): Promise<ChannelSubscriptionDto> {
+      return client.get<ChannelSubscriptionDto>(apiRoutes.remnawave.connectChannel);
     },
 
     /**

@@ -22,6 +22,9 @@ const {
   mockTrackEmailStepViewed,
   mockTrackEmailStepSubmitted,
   mockPhIdentify,
+  mockGetChannelSubscription,
+  mockOpenTelegramLink,
+  mockApplyUserLang,
 } = vi.hoisted(() => ({
   mockBackButtonHide: vi.fn(),
   mockConnectEmail: vi.fn(),
@@ -40,11 +43,17 @@ const {
   mockTrackEmailStepViewed: vi.fn(),
   mockTrackEmailStepSubmitted: vi.fn(),
   mockPhIdentify: vi.fn(),
+  mockGetChannelSubscription: vi.fn(async (): Promise<object> => ({ required: false })),
+  mockOpenTelegramLink: vi.fn(),
+  mockApplyUserLang: vi.fn(),
 }));
 
 vi.mock('@tma.js/sdk-react', () => ({
   backButton: { hide: mockBackButtonHide },
+  openTelegramLink: mockOpenTelegramLink,
 }));
+
+vi.mock('../../../../i18n', () => ({ applyUserLang: mockApplyUserLang }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -55,6 +64,7 @@ vi.mock('../../../../api', async (importOriginal) => ({
   useRemnawaveApi: () => ({
     connectEmail: mockConnectEmail,
     upsertMyMetadata: mockUpsertMyMetadata,
+    getChannelSubscription: mockGetChannelSubscription,
   }),
   useAnalyticsApi: () => ({
     trackUserCreated: mockTrackUserCreated,
@@ -257,6 +267,7 @@ describe('useTelegramAutoConnect', () => {
 
       const { rerender } = openMiniApp();
       rerender();
+      await waitFor(() => expect(mockConnectEmail).toHaveBeenCalled());
       rerender();
 
       expect(mockConnectEmail).toHaveBeenCalledTimes(1);
@@ -360,6 +371,119 @@ describe('useTelegramAutoConnect', () => {
       await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription'));
       expect(mockTrackEmailStepViewed).not.toHaveBeenCalled();
       expect(mockTrackEmailStepSubmitted).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('joining the channel first', () => {
+    const channelUrl = 'https://t.me/in_the_jungle';
+    const REQUIRED = { required: true, channelUrl };
+
+    const openOutsideTheChannel = async () => {
+      mockGetChannelSubscription.mockResolvedValue(REQUIRED);
+      setAuthState({ tgUser: createTgUser({ id: 777, language_code: 'ru' }) });
+      setPlatform('telegram');
+      const view = renderHook(() => useTelegramAutoConnect());
+      await waitFor(() => expect(view.result.current.channelGate).not.toBeNull());
+      return view;
+    };
+
+    const events = () => mockPhCapture.mock.calls.map(([event]) => event);
+
+    it('asks to join instead of creating the account', async () => {
+      const { result } = await openOutsideTheChannel();
+
+      expect(result.current.channelGate).toMatchObject({
+        isChecking: false,
+        notSubscribed: false,
+      });
+      expect(result.current.isConnecting).toBe(false);
+      expect(mockConnectEmail).not.toHaveBeenCalled();
+      expect(events()).toContain('channel_gate_shown');
+    });
+
+    it('asks in the Telegram language', async () => {
+      await openOutsideTheChannel();
+
+      expect(mockApplyUserLang).toHaveBeenCalledWith('ru');
+    });
+
+    it('opens the channel inside Telegram', async () => {
+      const { result } = await openOutsideTheChannel();
+
+      act(() => result.current.channelGate?.join());
+
+      expect(mockOpenTelegramLink).toHaveBeenCalledWith(channelUrl);
+      expect(events()).toContain('channel_gate_join_clicked');
+    });
+
+    it('says so when the check finds no subscription', async () => {
+      const { result } = await openOutsideTheChannel();
+
+      act(() => result.current.channelGate?.check());
+      expect(result.current.channelGate?.isChecking).toBe(true);
+
+      await waitFor(() => expect(result.current.channelGate?.notSubscribed).toBe(true));
+      expect(result.current.channelGate?.isChecking).toBe(false);
+      expect(mockConnectEmail).not.toHaveBeenCalled();
+      expect(events().filter((event) => event === 'channel_gate_shown')).toHaveLength(1);
+      expect(events()).toContain('channel_gate_check_failed');
+      expect(events()).not.toContain('channel_gate_passed');
+    });
+
+    it('hides the last answer while checking again', async () => {
+      const { result } = await openOutsideTheChannel();
+      act(() => result.current.channelGate?.check());
+      await waitFor(() => expect(result.current.channelGate?.notSubscribed).toBe(true));
+
+      act(() => result.current.channelGate?.check());
+
+      expect(result.current.channelGate?.notSubscribed).toBe(false);
+      await waitFor(() => expect(result.current.channelGate?.notSubscribed).toBe(true));
+    });
+
+    it('creates the account once the check passes', async () => {
+      const { result } = await openOutsideTheChannel();
+      mockGetChannelSubscription.mockResolvedValue({ required: false });
+      mockConnectEmail.mockResolvedValue(createRemnaUser({ telegramId: 777 }));
+
+      act(() => result.current.channelGate?.check());
+
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription'));
+      expect(mockConnectEmail).toHaveBeenCalledTimes(1);
+      expect(result.current.channelGate).toBeNull();
+      expect(events()).toContain('channel_gate_passed');
+    });
+
+    it('records no gate for someone who never had to join', async () => {
+      mockConnectEmail.mockResolvedValue(createRemnaUser({ telegramId: 777 }));
+      setAuthState({ tgUser: createTgUser() });
+      setPlatform('telegram');
+
+      renderHook(() => useTelegramAutoConnect());
+
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/profile/subscription'));
+      expect(events().filter((event) => String(event).startsWith('channel_gate'))).toEqual([]);
+    });
+
+    it('offers a retry when the subscription cannot be asked about', async () => {
+      mockGetChannelSubscription.mockRejectedValue(new Error('network down'));
+      setAuthState({ tgUser: createTgUser() });
+      setPlatform('telegram');
+
+      const { result } = renderHook(() => useTelegramAutoConnect());
+
+      await waitFor(() => expect(result.current.connectFailed).toBe(true));
+      expect(mockConnectEmail).not.toHaveBeenCalled();
+    });
+
+    it('drops the question when a later check cannot be asked, leaving the retry', async () => {
+      const { result } = await openOutsideTheChannel();
+      mockGetChannelSubscription.mockRejectedValue(new Error('network down'));
+
+      act(() => result.current.channelGate?.check());
+
+      await waitFor(() => expect(result.current.connectFailed).toBe(true));
+      expect(result.current.channelGate).toBeNull();
     });
   });
 });

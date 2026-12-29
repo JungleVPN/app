@@ -96,5 +96,6 @@ export const apiRoutes = {
     meLinkEmail: '/users/me/link-email',
     // ── TMA registration (TelegramCredentialGuard — user may not exist yet) ─
     connectEmail: '/users/connect/email',
+    connectChannel: '/users/connect/channel',
   },
 } as const;

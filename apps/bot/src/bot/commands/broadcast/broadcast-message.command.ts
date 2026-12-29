@@ -96,8 +96,6 @@ export class BroadcastMessageCommand extends BroadcastBase {
 
       const isError = typeof result === 'string';
 
-      console.log(isError && result);
-
       if (isError) {
         const isInvalidUser = await this.remnaService.handleInvalidUserRemoval(user, result);
 
